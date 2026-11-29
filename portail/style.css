@@ -98,6 +98,24 @@ body.trophees-ouvert { overflow: hidden; }
 .appli--chimie .appli__titre, .appli--chimie .appli__texte { text-shadow: 0 0 8px rgba(240,248,255,.95); }
 .appli--chimie .appli__texte { font-family: 'Nunito', sans-serif; color: #33587A; }
 
+/* L'Énergie : panneaux solaires et éoliennes dans un paysage de plein jour */
+.appli--energie {
+  --fond: url("encadre-energie.jpg");
+  --voile: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(246,251,255,.86), rgba(234,245,252,.5) 60%, rgba(234,245,252,0) 100%);
+  color: #1D4A6E; font-family: 'Fredoka', 'Nunito', sans-serif;
+}
+.appli--energie .appli__titre, .appli--energie .appli__texte { text-shadow: 0 0 8px rgba(246,251,255,.95); }
+.appli--energie .appli__texte { font-family: 'Nunito', sans-serif; color: #2F5F82; }
+
+/* Les Bases de la Physique : laboratoire de physique rouge (même appli que la chimie) */
+.appli--physique {
+  --fond: url("encadre-physique.jpg");
+  --voile: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(255,245,243,.86), rgba(255,232,228,.5) 60%, rgba(255,232,228,0) 100%);
+  color: #6B1D15; font-family: 'Fredoka', 'Nunito', sans-serif;
+}
+.appli--physique .appli__titre, .appli--physique .appli__texte { text-shadow: 0 0 8px rgba(255,245,243,.95); }
+.appli--physique .appli__texte { font-family: 'Nunito', sans-serif; color: #8C3127; }
+
 /* Entraînement aux conversions : tableau blanc couvert de formules au feutre */
 .appli--conversions {
   --fond: url("encadre-conversions.jpg");

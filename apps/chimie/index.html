@@ -6,13 +6,16 @@
 <title>Les Bases de la Chimie</title>
 <link rel="stylesheet" href="../../portail/polices/polices.css">
 <link rel="stylesheet" href="style.css">
+<!-- Deux modules dans cette appli : Les Bases de la Chimie (par défaut) et Les Bases de la Physique
+     (index.html?physique ou index.html#physique ; Physique Chimie en poche pose directement data-module sur <html>) -->
+<script>(function () { var h = document.documentElement; if (!h.getAttribute('data-module')) h.setAttribute('data-module', /physique/i.test(location.search + location.hash) ? 'physique' : 'chimie'); })();</script>
 </head>
 <body data-theme="home">
 
   <!-- ÉCRAN : ACCUEIL -->
   <section id="screen-home" class="screen active">
-    <h1 class="app-title">Les Bases de la Chimie</h1>
-    <p class="app-subtitle">Tout ce qu'il faut savoir sur la matière, les molécules et les atomes au collège</p>
+    <h1 class="app-title" id="home-title">Les Bases de la Chimie</h1>
+    <p class="app-subtitle" id="home-sub">Tout ce qu'il faut savoir sur les molécules, les atomes et les ions au collège</p>
 
     <div class="mode-list">
       <button type="button" id="btn-lessons" class="mode-btn mode-btn--blue mode-btn--icon">
@@ -22,7 +25,7 @@
       </button>
       <button type="button" id="btn-labo" class="mode-btn mode-btn--green mode-btn--icon">
         <span class="mode-btn__title">Laboratoires</span>
-        <span class="mode-btn__subtitle">Des paillasses libres pour manipuler la matière, les molécules et les atomes</span>
+        <span class="mode-btn__subtitle" id="labo-sub">Des paillasses libres pour manipuler les molécules, les atomes et les ions</span>
         <svg class="mode-btn__ico" viewBox="0 0 48 48" aria-hidden="true"><path d="M19 6h10M21 6v13L10 38a3 3 0 0 0 2.6 4.5h22.8A3 3 0 0 0 38 38L27 19V6" fill="#fff" fill-opacity=".5" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M14.5 31h19l3.3 6a2 2 0 0 1-1.8 3H13a2 2 0 0 1-1.8-3z" fill="currentColor" fill-opacity=".35"/><circle cx="21" cy="35" r="1.8" fill="#fff"/><circle cx="27" cy="33" r="1.3" fill="#fff"/></svg>
       </button>
       <button type="button" id="btn-challenge" class="mode-btn mode-btn--yellow mode-btn--trophy">

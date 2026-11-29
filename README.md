@@ -1,8 +1,15 @@
 # Physique Chimie en Poche
 
 Les applis de physique-chimie du collège réunies dans une seule appli web :
-Les Bases de la Chimie, Entraînement aux conversions, Les Ondes Sonores et L'électricité (modules de cours),
-puis Questions Scientifiques et Réalité augmentée (modules supplémentaires).
+Les Bases de la Chimie, Les Bases de la Physique, Les Ondes Sonores, L'Électricité, L'Énergie et Entraînement aux
+conversions (modules de cours, dans cet ordre), puis Questions Scientifiques et Réalité augmentée (modules supplémentaires).
+
+**Les Bases de la Physique** n'a pas de dossier d'origine à elle : c'est l'appli `Les Bases de la chimie` ouverte en
+module physique (leçons et paillasses sur la matière : changements d'état, températures, gaz). `mettre_a_jour.py` en fait
+une deuxième copie, `apps/physique`, avec `data-module="physique"` sur `<html>` (hors de l'appli : `index.html?physique`).
+Le Challenge est commun aux deux modules (mêmes questions mélangées, mêmes meilleurs scores et médailles), et la
+progression des leçons est enregistrée au même endroit. Les leçons d'un module se rangent par leur groupe
+(`GROUPS` de `js/lessons-data.js`, champ `module`), les paillasses par leur module (`BENCHES` de `js/app.js`).
 
 Les modules supplémentaires restent toujours **sous** les modules de cours, regroupés sous le petit texte
 « Des applications supplémentaires pour les curieux ». Une nouvelle appli s'ajoute dans la bonne liste de `index.html`,

@@ -43,6 +43,16 @@ window.App = (function () {
     'screen-piston': function () { if (window.PistonLab) window.PistonLab.stop(); }
   };
 
+  // Module affiché (attribut data-module de <html>, posé dans le <head> de index.html) : chaque module a ses leçons
+  // et ses paillasses ; le Challenge est commun aux deux (mêmes questions mélangées, mêmes meilleurs scores et médailles).
+  var MODULE = document.documentElement.getAttribute('data-module') === 'physique' ? 'physique' : 'chimie';
+  var TEXTS = {
+    chimie: { title: 'Les Bases de la Chimie', sub: 'Tout ce qu\'il faut savoir sur les molécules, les atomes et les ions au collège',
+      labo: 'Des paillasses libres pour manipuler les molécules, les atomes et les ions' },
+    physique: { title: 'Les Bases de la Physique', sub: 'Tout ce qu\'il faut savoir sur la matière, ses états et ses propriétés au collège',
+      labo: 'Des paillasses libres pour chauffer, refroidir, comprimer et observer la matière' }
+  };
+
   var current = 'screen-home', returnTo = 'screen-home', listeners = [];
 
   function showScreen(id) {
@@ -78,16 +88,16 @@ window.App = (function () {
     'btn-back-to-mode3-pi', 'btn-back-ph', 'btn-back-qcm'
   ];
 
-  // Paillasses du laboratoire : [titre, sous-titre, couleur, écran, démarrage]
+  // Paillasses du laboratoire : [titre, sous-titre, couleur, écran, démarrage, module]
   var BENCHES = [
-    ['Changements d\'état', 'Chauffe et refroidis l\'eau, observe-la au microscope', 'r1', 'screen-states', function () { window.States.start(); }],
-    ['Températures', 'Suis la température de différentes substances qui changent d\'état', 'r2', 'screen-temp', function () { window.TempLab.start('free'); }],
-    ['Piston', 'Comprime, étire, chauffe et refroidis solides, liquides et gaz', 'r3', 'screen-piston', function () { window.PistonLab.start(); }],
-    ['Molécules', 'Assemble des atomes et découvre la formule de tes molécules', 'b2', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }],
-    ['Atomes', 'Ajoute protons, neutrons et électrons pour construire un atome', 'k1', 'screen-atom-cours', function () { window.AtomCours.reset(); }],
-    ['Tests d\'ions', 'Soude, nitrate d\'argent et flamme', 'k3', 'screen-lab', function () { window.Lab.free.start(); }],
-    ['Mesurer le pH', 'Mesure le pH de différentes solutions avec du papier pH', 'k4', 'screen-phlab', function () { window.PhLab.bench.start(); }]
-  ];
+    ['Changements d\'état', 'Chauffe et refroidis l\'eau, observe-la au microscope', 'r1', 'screen-states', function () { window.States.start(); }, 'physique'],
+    ['Températures', 'Suis la température de différentes substances qui changent d\'état', 'r2', 'screen-temp', function () { window.TempLab.start('free'); }, 'physique'],
+    ['Piston', 'Comprime, étire, chauffe et refroidis solides, liquides et gaz', 'r3', 'screen-piston', function () { window.PistonLab.start(); }, 'physique'],
+    ['Molécules', 'Assemble des atomes et découvre la formule de tes molécules', 'b2', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }, 'chimie'],
+    ['Atomes', 'Ajoute protons, neutrons et électrons pour construire un atome', 'k1', 'screen-atom-cours', function () { window.AtomCours.reset(); }, 'chimie'],
+    ['Tests d\'ions', 'Soude, nitrate d\'argent et flamme', 'k3', 'screen-lab', function () { window.Lab.free.start(); }, 'chimie'],
+    ['Mesurer le pH', 'Mesure le pH de différentes solutions avec du papier pH', 'k4', 'screen-phlab', function () { window.PhLab.bench.start(); }, 'chimie']
+  ].filter(function (b) { return b[5] === MODULE; });
   var sandbox = null;
 
   function buildLabo() {
@@ -105,6 +115,11 @@ window.App = (function () {
   }
 
   function init() {
+    var tx = TEXTS[MODULE];
+    document.title = tx.title;
+    document.getElementById('home-title').textContent = tx.title;
+    document.getElementById('home-sub').textContent = tx.sub;
+    document.getElementById('labo-sub').textContent = tx.labo;
     wire('btn-lessons', function () { window.Lessons.openMenu(); });
     wire('btn-labo', function () { showScreen('screen-labo'); });
     wire('btn-challenge', function () { window.Challenge.openPage(); });
@@ -133,6 +148,7 @@ window.App = (function () {
     open: open,
     back: back,
     current: function () { return current; },
+    module: MODULE,
     onShow: function (fn) { listeners.push(fn); },
     sandbox: function () { return sandbox; }
   };

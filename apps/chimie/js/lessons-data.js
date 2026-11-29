@@ -15,10 +15,11 @@
 window.LessonsData = (function () {
   'use strict';
 
+  // module : Les Bases de la Physique ou Les Bases de la Chimie (voir js/app.js) ; chaque module numérote ses leçons à partir de 1
   var GROUPS = [
-    { name: 'La matière', level: '4e' },
-    { name: 'Molécules et transformations', level: '4e' },
-    { name: 'Atomes et ions', level: '3e' }
+    { name: 'La matière', level: '4e', module: 'physique' },
+    { name: 'Molécules et transformations', level: '4e', module: 'chimie' },
+    { name: 'Atomes et ions', level: '3e', module: 'chimie' }
   ];
 
   // ---------- Petites aides ----------
@@ -367,5 +368,7 @@ window.LessonsData = (function () {
   ];
 
   L.GROUPS = GROUPS;
+  // Leçons d'un module, dans l'ordre (sert aussi aux trophées de Physique Chimie en poche)
+  L.ofModule = function (m) { return L.filter(function (l) { return GROUPS[l.group].module === m; }); };
   return L;
 })();

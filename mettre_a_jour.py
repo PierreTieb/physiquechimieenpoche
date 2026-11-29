@@ -15,11 +15,13 @@ VS_CODE = ICI.parent
 # couleurs du lien par-dessus la pastille en verre dépoli de portail/retour.js
 APPLIS = {
     'chimie':      ('Les Bases de la chimie', '#screen-home', 'btn-back', ''),
+    'physique':    ('Les Bases de la chimie', '#screen-home', 'btn-back', ''),
     'conversions': ('Conversion training', '#screen-home .home-inner', 'btn-text home-back', ''),
     'ondes':       ('Les Ondes Sonores', '#screen-home', 'btn-back',
                     'color:#FFE2C2;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);'
                     'box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.18)'),
     'electricite': ('Electricité', '#screen-home', 'btn-back', ''),
+    'energie':     ("L'énergie", '#screen-home', '', 'color:#1D4A6E'),
     'questions':   ('Questions', '#start .start-in', '', 'color:#24502E'),
     'realite':     ('Réalité augmentée', '#screen-home .home-top', '',
                     'color:#fff;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);'
@@ -28,6 +30,12 @@ APPLIS = {
 # '*.mid' : morceaux MIDI d'origine des Ondes Sonores, déjà transcrits dans songs.js
 IGNORER = shutil.ignore_patterns('.git', '.github', '.claude', '.vscode', '__pycache__', '*.md', '*.py', '*.bat', '*.mid', 'Thumbs.db', '.DS_Store')
 
+# Les Bases de la Physique n'a pas de dossier à elle : c'est Les Bases de la chimie ouverte en module physique
+# (attribut data-module posé sur <html> de la copie ; mêmes leçons faites, même Challenge, mêmes trophées).
+MODULES = {'physique': 'physique'}
+# Observateur des trophées partagé : la copie physique utilise celui de la chimie (il connaît le module affiché)
+OBSERVATEUR = {'physique': 'chimie'}
+
 # Trophées : portail/trophees.js (commun) et portail/trophees/<nom>.js (observateur de l'appli) sont ajoutés aux copies
 # seulement. Par défaut en fin de page ; pour l'Électricité, juste après js/lab.js, pour suivre les labos dès leur création.
 TROPHEES_APRES = {'electricite': 'js/lab.js'}
@@ -35,7 +43,9 @@ TROPHEES_APRES = {'electricite': 'js/lab.js'}
 # le trophée correspondant ne pourra plus être gagné et le script le signale.
 SURVEILLE = {
     'chimie': ['ch-pass', 'ch-run', 'eq-coef', 'chimie-duel-launch', 'ch-res__duel', 'chimie-lessons-done',
-               'window.LessonsData', 'window.TempLab', "test: 'flame'", 'flame: {'],
+               'window.LessonsData', 'window.TempLab', "test: 'flame'", 'flame: {', 'L.ofModule', "getAttribute('data-module')"],
+    'physique': ['chimie-lessons-done', 'window.LessonsData', 'window.TempLab', 'L.ofModule', "getAttribute('data-module')",
+                 "module: 'physique'"],
     'conversions': ['duel-launch', 'screen-exercise', 'screen-mixed', 'duel-ico--big', 'screen-challenge'],
     'ondes': ['mu-go', 'mu-inst', 'mu-song', 'mu-spd', 'fq-val', 'screen-music', 'screen-freq',
               'screen-sonar', 'const Sim', 'emissions:', 'recus', 'echos', 'dataset.scen', 'id="id-res"', 'id-res--', 'r.dataset.type = kind',
@@ -76,13 +86,18 @@ def copier(nom, source, accueil, classe, style):
     shutil.copytree(src, dst, ignore=IGNORER)
     page = dst / 'index.html'
     html = polices_locales(page.read_text(encoding='utf-8'), nom)
+    if nom in MODULES:
+        html, n = re.subn(r'<html\b', '<html data-module="%s"' % MODULES[nom], html, count=1)
+        if not n:
+            print('  !! %s : balise <html> introuvable, module %s non posé' % (nom, MODULES[nom]))
     # clavier.js : pas de zoom automatique sur iPhone quand on touche une case de texte
     lien = '<script src="../../portail/clavier.js"></script>\n'
     lien += '<script src="../../portail/retour.js" data-home="%s" data-class="%s"%s></script>\n' % (
         accueil, classe, ' data-style="%s"' % style if style else '')
     trophees = '<script src="../../portail/trophees.js" data-app="%s"></script>\n' % nom
-    if (ICI / 'portail' / 'trophees' / (nom + '.js')).exists():
-        trophees += '<script src="../../portail/trophees/%s.js"></script>\n' % nom
+    obs = OBSERVATEUR.get(nom, nom)
+    if (ICI / 'portail' / 'trophees' / (obs + '.js')).exists():
+        trophees += '<script src="../../portail/trophees/%s.js"></script>\n' % obs
     if nom in TROPHEES_APRES:
         m = re.search(r'<script[^>]*src="%s"[^>]*></script>\n?' % re.escape(TROPHEES_APRES[nom]), html)
         if m:

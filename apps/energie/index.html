@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr" data-ambiance="jour">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4A8FD6">
+<!-- Mode appli web : le décor passe sous la barre d'état (heure, batterie) au lieu d'une bande de couleur fixe -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="L'Énergie">
+<title>L'Énergie sous toutes ses formes</title>
+<link rel="stylesheet" href="../../portail/polices/polices.css">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/chaine.css">
+<link rel="stylesheet" href="css/lecons.css">
+</head>
+<body>
+
+  <!-- ===== DÉCOR : ciel + paysage (fixe, derrière tout) ===== -->
+  <div class="sky" aria-hidden="true">
+    <div class="sky__stars"></div>
+    <div class="sky__clouds"></div>
+    <div class="sky__snow"></div>
+    <div class="sky__flash"></div>
+  </div>
+  <div class="land" aria-hidden="true">
+    <svg class="land__layer" viewBox="0 0 1000 400" preserveAspectRatio="none">
+      <path style="fill:var(--hill-far)" d="M0 170C120 120 220 110 330 140C440 170 520 100 640 90C760 80 860 130 1000 120V400H0Z"/>
+    </svg>
+    <!-- Éoliennes posées sur la colline du fond -->
+    <div class="turbine" style="left:64%; top:22.5%; --h:12vh; --spin:7s"><svg viewBox="0 0 60 100"><path d="M28.6 30h2.8l1.6 70h-6z"/><rect x="26" y="27" width="9" height="5" rx="2.2"/><g class="turbine__rotor"><path d="M30 30 L28.4 4 Q30 1 31.6 4Z"/><path d="M30 30 L28.4 4 Q30 1 31.6 4Z" transform="rotate(120 30 30)"/><path d="M30 30 L28.4 4 Q30 1 31.6 4Z" transform="rotate(240 30 30)"/><circle cx="30" cy="30" r="2.6"/></g></svg></div>
+    <div class="turbine" style="left:33%; top:35%; --h:8vh; --spin:9s"><svg viewBox="0 0 60 100"><path d="M28.6 30h2.8l1.6 70h-6z"/><rect x="26" y="27" width="9" height="5" rx="2.2"/><g class="turbine__rotor"><path d="M30 30 L28.4 4 Q30 1 31.6 4Z" transform="rotate(40 30 30)"/><path d="M30 30 L28.4 4 Q30 1 31.6 4Z" transform="rotate(160 30 30)"/><path d="M30 30 L28.4 4 Q30 1 31.6 4Z" transform="rotate(280 30 30)"/><circle cx="30" cy="30" r="2.6"/></g></svg></div>
+    <svg class="land__layer" viewBox="0 0 1000 400" preserveAspectRatio="none">
+      <path style="fill:var(--hill-mid)" d="M0 240C140 200 260 190 380 215C500 240 600 210 720 190C840 172 920 200 1000 210V400H0Z"/>
+      <path style="fill:var(--hill-near)" d="M0 310C150 280 300 290 450 305C600 320 760 290 1000 300V400H0Z"/>
+    </svg>
+  </div>
+
+  <!-- Filtre « pastel » partagé par toutes les icônes : bords tremblés + grain de craie -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="pastel" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="4" result="warp"/>
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="wobbly"/>
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="9" result="grain"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.9 0 0 0 2.05" result="grainMask"/>
+        <feComposite in="wobbly" in2="grainMask" operator="in"/>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- ===== ÉCRAN : ACCUEIL ===== -->
+  <section id="screen-home" class="screen active">
+    <h1 class="app-title">L'Énergie <span class="app-title__line">sous toutes ses formes</span></h1>
+    <p class="app-subtitle">Travailler la notion d'énergie, de sa production à sa consommation</p>
+
+    <div class="mode-list">
+      <!-- Leçons : crépuscule, soleil orangé à droite -->
+      <button type="button" id="btn-lessons" class="mode-btn mode-btn--crepuscule mode-btn--icon">
+        <span class="mode-btn__title">Leçons</span>
+        <span class="mode-btn__subtitle">Comprendre pas à pas les formes, les sources et les conversions d'énergie, jusqu'à l'énergie mécanique</span>
+        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+          <path d="M31 12C24 9 16 12 15 19C9 20 6 27 9 32C5 37 8 45 14 46C15 52 23 55 28 51C30 53 31 52 31 50Z" fill="#F7B9CB"/>
+          <path d="M33 12C40 9 48 12 49 19C55 20 58 27 55 32C59 37 56 45 50 46C49 52 41 55 36 51C34 53 33 52 33 50Z" fill="#F4A9BF"/>
+          <path d="M31 12C24 9 16 12 15 19C9 20 6 27 9 32C5 37 8 45 14 46C15 52 23 55 28 51C30 53 31 52 31 50ZM33 12C40 9 48 12 49 19C55 20 58 27 55 32C59 37 56 45 50 46C49 52 41 55 36 51C34 53 33 52 33 50Z" fill="none" stroke="#C4698A" stroke-width="2.4" stroke-linejoin="round"/>
+          <g fill="none" stroke="#C4698A" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M20 21q6 1 7 7M13 32q6-3 10 2M19 43q4-4 9-2M44 21q-6 1-7 7M51 32q-6-3-10 2M45 43q-4-4-9-2"/></g>
+          <path d="M18 16q4-3 9-3M12 25q1-3 3-4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".75"/>
+        </g></svg>
+      </button>
+
+      <!-- Bac à sable : plein jour, soleil tout juste visible au sommet -->
+      <button type="button" id="btn-sandbox" class="mode-btn mode-btn--jour mode-btn--icon">
+        <span class="mode-btn__title">Bac à sable</span>
+        <span class="mode-btn__subtitle">Expérimenter librement avec les chaînes d'énergie et la conservation de l'énergie</span>
+        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+          <path d="M3 59q10-8 24-4t34-1V63H3z" fill="#F3D9A0" stroke="#C9A464" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M15 25C17 9 39 9 41 25" fill="none" stroke="#4A86B8" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M13 27H43L39 55H17Z" fill="#9ECDF4" stroke="#4A86B8" stroke-width="2.4" stroke-linejoin="round"/>
+          <rect x="11" y="22" width="34" height="6" rx="3" fill="#C3E2F8" stroke="#4A86B8" stroke-width="2.2"/>
+          <path d="M18 40h20" stroke="#4A86B8" stroke-width="1.8" stroke-linecap="round" opacity=".7"/>
+          <path d="M55 8L50 39" stroke="#C86464" stroke-width="3.4" stroke-linecap="round"/>
+          <path d="M44 37L56 39L53 53Q47 57 42 51Z" fill="#F7A8A8" stroke="#C86464" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M18 31v8M47 41l-1 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+        </g></svg>
+      </button>
+
+      <!-- Mode histoire : l'orage (nuages sombres, éclairs, pas de pluie) -->
+      <button type="button" id="btn-story" class="mode-btn mode-btn--orage mode-btn--icon">
+        <svg class="mode-btn__bolt" viewBox="0 0 40 40" aria-hidden="true"><g filter="url(#pastel)"><path d="M23 2L9 22h9l-4 16 17-22h-9l5-14z" fill="#FFE58A" stroke="#D6A93A" stroke-width="1.6" stroke-linejoin="round"/></g></svg>
+        <span class="mode-btn__title">Mode histoire</span>
+        <span class="mode-btn__subtitle">Suivre l'énergie de sa production jusqu'à chez toi, chapitre après chapitre</span>
+        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+          <path d="M5 20L32 24L59 20V51L32 55L5 51Z" fill="#F4A98A"/>
+          <path d="M9 16C17 13 26 15 32 21V51C26 46 17 45 9 47Z" fill="#FFF3DA"/>
+          <path d="M55 16C47 13 38 15 32 21V51C38 46 47 45 55 47Z" fill="#FBE7C2"/>
+          <path d="M9 16C17 13 26 15 32 21C38 15 47 13 55 16V47C47 45 38 46 32 51C26 46 17 45 9 47Z" fill="none" stroke="#9C7A55" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M32 21V51" stroke="#9C7A55" stroke-width="2"/>
+          <g stroke="#C7A27C" stroke-width="1.8" stroke-linecap="round"><path d="M14 24q6-1 13 2M14 30q6-1 13 2M14 36q6-1 13 2M37 26q7-3 13-2M37 32q7-3 13-2M37 38q5-2 9-2"/></g>
+          <path d="M44 15v13l3-3 3 3V14.6" fill="#EE8E8E" stroke="#C86464" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M5 20L32 24L59 20V51L32 55L5 51Z" fill="none" stroke="#C9714F" stroke-width="2" stroke-linejoin="round" opacity=".75"/>
+        </g></svg>
+      </button>
+
+      <!-- Challenge : la nuit, lune en haut à droite -->
+      <button type="button" id="btn-challenge" class="mode-btn mode-btn--nuit mode-btn--icon">
+        <svg class="mode-btn__deco" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="#fff"><circle cx="70" cy="5" r=".9" opacity=".6"/><circle cx="112" cy="8" r="1.1" opacity=".75"/><circle cx="36" cy="4" r=".7" opacity=".45"/><circle cx="150" cy="16" r=".8" opacity=".5"/><circle cx="128" cy="96" r=".8" opacity=".45"/><circle cx="60" cy="97" r=".7" opacity=".4"/><circle cx="196" cy="62" r=".8" opacity=".5"/>
+          <path d="M138 4l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" opacity=".7"/><path d="M96 93l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" opacity=".5"/></g>
+        </svg>
+        <svg class="mode-btn__moon" viewBox="0 0 40 40" aria-hidden="true"><g filter="url(#pastel)"><path d="M26 5A15 15 0 1 0 35 27 12 12 0 1 1 26 5Z" fill="#F8F3DC"/><circle cx="17" cy="27" r="2" fill="#E0D8B8"/><circle cx="12" cy="19" r="1.4" fill="#E0D8B8"/></g></svg>
+        <span class="mode-btn__title">Challenge</span>
+        <span class="mode-btn__subtitle">Relève des défis et gagne un maximum de points</span>
+        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+          <path d="M18 14H10C9 25 14 29 21 30M46 14H54C55 25 50 29 43 30" fill="none" stroke="#E2B24A" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M17 9H47V22C47 32 40 39 32 39C24 39 17 32 17 22Z" fill="#F8D877"/>
+          <path d="M28.5 38h7v8h-7z" fill="#EFC45C"/>
+          <path d="M21 46H43L45 55H19Z" fill="#C9A27A"/>
+          <path d="M17 9H47V22C47 32 40 39 32 39C24 39 17 32 17 22ZM21 46H43L45 55H19Z" fill="none" stroke="#B88A2E" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M32 16l2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8z" fill="#FFF6D2"/>
+          <path d="M22 13v9q1 6 5 10" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+        </g></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== ÉCRAN : LEÇONS ===== -->
+  <section id="screen-lessons" class="screen">
+    <div class="screen-head">
+      <button type="button" class="back-btn" data-go="screen-home" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Leçons</h1>
+    </div>
+
+    <div class="lesson-list" id="lesson-list"></div>
+  </section>
+
+  <!-- ===== ÉCRAN : BAC À SABLE ===== -->
+  <section id="screen-sandbox" class="screen">
+    <div class="screen-head">
+      <button type="button" class="back-btn" data-go="screen-home" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Bac à sable</h1>
+    </div>
+
+    <div class="mode-list">
+      <!-- Chaîne d'énergie : l'hiver, neige qui tombe et congères -->
+      <button type="button" id="btn-chaine" class="mode-btn mode-btn--hiver mode-btn--icon">
+        <svg class="mode-btn__deco" viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path d="M0 90q50-12 110-4t120-2 100 0 70 4V100H0Z" fill="#FFFFFF" opacity=".95"/>
+          <path d="M0 95q70-6 150-1t150 0 100-1V100H0Z" fill="#E3EEF7"/>
+          <g fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".95">
+            <g transform="translate(150 20)"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/></g>
+            <g transform="translate(232 62) scale(.7)"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/></g>
+            <g transform="translate(288 16) scale(.85)"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/></g>
+            <g transform="translate(92 72) scale(.6)"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/></g>
+            <g transform="translate(20 20) scale(.75)"><path d="M0-6V6M-5.2-3L5.2 3M-5.2 3L5.2-3"/></g>
+          </g>
+        </svg>
+        <span class="mode-btn__title">Chaîne d'énergie</span>
+        <span class="mode-btn__subtitle">Assemble sources, convertisseurs et formes d'énergie pour construire des chaînes qui ont du sens</span>
+        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+          <rect x="2" y="21" width="17" height="22" rx="3.5" fill="#FFE58A" stroke="#C9A43A" stroke-width="2.2"/>
+          <path d="M20 27H29V21L39 32L29 43V37H20Z" fill="#5F7CCB" stroke="#2E4690" stroke-width="2" stroke-linejoin="round"/>
+          <ellipse cx="51" cy="32" rx="11" ry="14" fill="#FFFFFF" stroke="#7FA3BF" stroke-width="2.2"/>
+          <path d="M47 27l3 5-3 5M53 27l3 5-3 5" fill="none" stroke="#9ECDF4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M5 25v6M46 22q2-3 5-4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>
+        </g></svg>
+      </button>
+
+      <!-- Conservation de l'énergie : la canicule, soleil écrasant, air qui ondule -->
+      <button type="button" id="btn-conservation" class="mode-btn mode-btn--canicule mode-btn--icon">
+        <svg class="mode-btn__deco" viewBox="0 0 400 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <path d="M0 91q60-6 130-2t140 1 130-1V100H0Z" fill="#E2AE5C" opacity=".8"/>
+          <g fill="none" stroke="#B9802E" stroke-width="1.3" stroke-linecap="round" opacity=".5"><path d="M60 96l8 2 5-2M190 95l6 3 7-1M318 96l5 2 6-2"/></g>
+          <g class="heat-waves" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity=".5">
+            <path d="M20 80q6-4 12 0t12 0 12 0"/><path d="M120 70q6-4 12 0t12 0 12 0"/><path d="M228 81q6-4 12 0t12 0 12 0"/>
+          </g>
+        </svg>
+        <span class="mode-btn__title">Conservation de l'énergie</span>
+        <span class="mode-btn__subtitle">Fais rouler un objet sur une piste : masse, hauteur, gravité et frottements, à toi de choisir</span>
+        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+          <path d="M4 12Q8 50 32 50Q56 50 60 12V60H4Z" fill="#FFF1D6"/>
+          <path d="M4 12Q8 50 32 50Q56 50 60 12" fill="none" stroke="#B9874F" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M20 40Q32 48 45 39" fill="none" stroke="#7A5A30" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 5" opacity=".7"/>
+          <path d="M42 35l5 2.5-1 5" fill="none" stroke="#7A5A30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>
+          <circle cx="11" cy="25" r="7" fill="#9ECDF4" stroke="#3F86C8" stroke-width="2.4"/>
+          <path d="M8 22q2-2 5-2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+        </g></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== ÉCRAN : CHAÎNE D'ÉNERGIE (bac à sable) ===== -->
+  <section id="screen-chaine" class="screen screen--full">
+    <header class="ch-bar">
+      <button type="button" class="back-btn back-btn--small" data-go="screen-sandbox" aria-label="Retour au bac à sable">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="ch-bar__title">Chaîne d'énergie</h1>
+      <p class="ch-bar__info">Glisse les pièces, elles s'aimantent. Une chaîne correcte devient <b class="ok-word">verte</b>.</p>
+      <button type="button" class="ch-btn" id="ch-clear">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13M10.5 11v5.5M13.5 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Tout effacer
+      </button>
+    </header>
+
+    <div class="ch-host" id="chaine-host"></div>
+  </section>
+
+  <!-- ===== ÉCRAN : CONSERVATION DE L'ÉNERGIE (bac à sable) ===== -->
+  <section id="screen-conservation" class="screen screen--full">
+    <header class="ch-bar">
+      <button type="button" class="back-btn back-btn--small" data-go="screen-sandbox" aria-label="Retour au bac à sable">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="ch-bar__title">Conservation de l'énergie</h1>
+      <p class="ch-bar__info">Choisis l'objet, l'astre, la hauteur et le revêtement, puis lâche l'objet et observe les énergies.</p>
+    </header>
+    <div class="cs-host" id="conservation-host"></div>
+  </section>
+
+  <!-- ===== ÉCRAN : UNE LEÇON ===== -->
+  <section id="screen-lecon" class="screen screen--full">
+    <header class="lc-head">
+      <button type="button" class="back-btn back-btn--small" id="lc-quit" aria-label="Quitter la leçon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="lc-titles"><p class="lc-kicker" id="lc-kicker"></p><h1 class="lc-title" id="lc-title"></h1></div>
+      <div class="lc-bar" id="lc-bar">
+        <button type="button" class="lc-step" id="lc-step" aria-haspopup="true" aria-expanded="false" aria-label="Liste des étapes"></button>
+        <button type="button" class="lc-goal" id="lc-goal" aria-label="Revoir la consigne"><span id="lc-task"></span></button>
+        <button type="button" class="lc-redo" id="lc-redo" title="Recommencer l'étape" aria-label="Recommencer l'étape">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="lc-btn lc-next" id="lc-next" hidden>Étape suivante</button>
+        <div class="lc-steps" id="lc-steps" hidden></div>
+      </div>
+    </header>
+    <div class="lc-work" id="lc-work"></div>
+    <div class="lc-modal" id="lc-modal" hidden><div class="lc-card" id="lc-card" role="dialog" aria-modal="true"></div></div>
+    <div class="lc-badge" id="lc-badge" hidden aria-hidden="true">
+      <svg viewBox="0 0 64 64"><g filter="url(#pastel)"><circle cx="32" cy="32" r="28" fill="#A8DC8E" stroke="#4F8F3A" stroke-width="3"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    </div>
+  </section>
+
+  <!-- Bandeau flou sous l'heure et la batterie du téléphone : il reprend la couleur du ciel -->
+  <div class="safe-top" aria-hidden="true"></div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/chaine-data.js"></script>
+<script src="js/icones.js"></script>
+<script src="js/chaine.js"></script>
+<script src="js/conservation.js"></script>
+<script src="js/confetti.js"></script>
+<script src="js/activites.js"></script>
+<script src="js/lecons-data.js"></script>
+<script src="js/lecons.js"></script>
+<script src="js/app.js"></script>
+<script src="../../portail/clavier.js"></script>
+<script src="../../portail/retour.js" data-home="#screen-home" data-class="" data-style="color:#1D4A6E"></script>
+<script src="../../portail/trophees.js" data-app="energie"></script>
+</body>
+</html>

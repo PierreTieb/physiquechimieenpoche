@@ -24,12 +24,15 @@ window.Lessons = (function () {
     try { localStorage.setItem(KEY_STEPS, JSON.stringify(m)); } catch (e) { /* stockage indisponible */ }
   }
   function byId(id) { return D.filter(function (l) { return l.id === id; })[0]; }
-  function num(l) { return D.indexOf(l) + 1; }
+  // Module affiché (data-module de <html>, voir js/app.js) ; les leçons sont numérotées dans leur module
+  function mod() { return document.documentElement.getAttribute('data-module') === 'physique' ? 'physique' : 'chimie'; }
+  function num(l) { return D.ofModule(D.GROUPS[l.group].module).indexOf(l) + 1; }
 
   /* ---------- Menu ---------- */
   function buildMenu() {
     var done = readDone();
     $('lessons-list').innerHTML = D.GROUPS.map(function (g, gi) {
+      if (g.module !== mod()) return '';
       return '<p class="mode-caption">' + g.name + ' <span class="lesson-level">' + g.level + '</span></p><div class="mode-list">' +
         D.filter(function (l) { return l.group === gi; }).map(function (l) {
           return '<button type="button" class="mode-btn mode-btn--' + l.color + ' mode-btn--lesson" data-id="' + l.id + '">' +

@@ -1,0 +1,359 @@
+/* ===== L'Énergie sous toutes ses formes - feuille de style ===== */
+
+/* Couleurs du décor déclarées comme vraies couleurs : le navigateur peut ainsi
+   les faire glisser en douceur d'une ambiance à l'autre. */
+@property --sky-top   { syntax: '<color>'; inherits: true; initial-value: #4A8FD6; }
+@property --sky-mid   { syntax: '<color>'; inherits: true; initial-value: #93C6F0; }
+@property --sky-low   { syntax: '<color>'; inherits: true; initial-value: #E4F3FA; }
+@property --hill-far  { syntax: '<color>'; inherits: true; initial-value: #A9CFA4; }
+@property --hill-mid  { syntax: '<color>'; inherits: true; initial-value: #7DB46A; }
+@property --hill-near { syntax: '<color>'; inherits: true; initial-value: #5A9A47; }
+@property --turbine   { syntax: '<color>'; inherits: true; initial-value: #F4F8FB; }
+@property --glow      { syntax: '<color>'; inherits: true; initial-value: rgba(255,250,220,.55); }
+@property --title     { syntax: '<color>'; inherits: true; initial-value: #FFFFFF; }
+@property --title-shadow { syntax: '<color>'; inherits: true; initial-value: rgba(22,60,110,.45); }
+@property --subtitle  { syntax: '<color>'; inherits: true; initial-value: #F2F8FF; }
+@property --stars     { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --clouds    { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --snow      { syntax: '<number>'; inherits: true; initial-value: 0; }
+
+:root {
+  --ink: #23344A;
+  --ink-soft: #52627A;
+  --success: #2F9E5E;
+  --error: #D9463B;
+  --radius-lg: 26px;
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --shadow-card: 0 10px 26px rgba(20, 40, 60, .18);
+  --ambiance-speed: 1.2s;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { font-family: inherit; -webkit-user-select: none; user-select: none; }
+/* Le fond de <html> peint aussi tout ce qui dépasse de la page (barre d'état, rebond du défilement) :
+   ciel en haut, sol en bas, aux couleurs de l'ambiance. */
+html {
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  background: linear-gradient(180deg, var(--sky-top) 0 50%, var(--hill-near) 50% 100%) fixed var(--sky-top);
+}
+html, body { margin: 0; padding: 0; color: var(--ink); font-family: var(--font-body); font-weight: 600; }
+body { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; position: relative; }
+html {
+  transition: --sky-top var(--ambiance-speed), --sky-mid var(--ambiance-speed), --sky-low var(--ambiance-speed),
+              --hill-far var(--ambiance-speed), --hill-mid var(--ambiance-speed), --hill-near var(--ambiance-speed),
+              --turbine var(--ambiance-speed), --glow var(--ambiance-speed),
+              --title var(--ambiance-speed), --title-shadow var(--ambiance-speed), --subtitle var(--ambiance-speed),
+              --stars var(--ambiance-speed), --clouds var(--ambiance-speed), --snow var(--ambiance-speed);
+}
+
+/* ===== Ambiances (le fond de chaque écran est choisi dans js/app.js) ===== */
+html[data-ambiance="jour"] { /* valeurs initiales ci-dessus */ }
+html[data-ambiance="aube"] {
+  --sky-top: #6C7DC4; --sky-mid: #E6A8BE; --sky-low: #FFE3C9;
+  --hill-far: #B6B7A4; --hill-mid: #87A47A; --hill-near: #5F8A55;
+  --turbine: #FBEFEA; --glow: rgba(255,214,190,.6);
+  --title: #FFFFFF; --title-shadow: rgba(80,50,110,.45); --subtitle: #FFF4F2;
+}
+html[data-ambiance="crepuscule"] {
+  --sky-top: #3E4D8F; --sky-mid: #E98A57; --sky-low: #FFC77E;
+  --hill-far: #9C7E6A; --hill-mid: #6E6F48; --hill-near: #4A5634;
+  --turbine: #FFE2C4; --glow: rgba(255,170,90,.55);
+  --title: #FFF7EC; --title-shadow: rgba(70,30,20,.5); --subtitle: #FFE9D4;
+}
+html[data-ambiance="nuit"] {
+  --sky-top: #070D26; --sky-mid: #18265A; --sky-low: #2F4580;
+  --hill-far: #22355A; --hill-mid: #172B3E; --hill-near: #0F1F2B;
+  --turbine: #8C9BC0; --glow: rgba(150,170,255,.18);
+  --title: #F4F2FF; --title-shadow: rgba(0,0,0,.6); --subtitle: #C9D2F2;
+  --stars: 1;
+}
+html[data-ambiance="orage"] {
+  --sky-top: #3D464F; --sky-mid: #6C7781; --sky-low: #9AA3AA;
+  --hill-far: #7D8A80; --hill-mid: #5B6E5A; --hill-near: #3F5240;
+  --turbine: #D3D9DD; --glow: rgba(200,210,220,.15);
+  --title: #FFFFFF; --title-shadow: rgba(0,0,0,.5); --subtitle: #E6EBEF;
+  --clouds: 1;
+}
+html[data-ambiance="hiver"] {
+  --sky-top: #8FAECB; --sky-mid: #CFDDEA; --sky-low: #F4F8FB;
+  --hill-far: #E3EBF2; --hill-mid: #D2DEE8; --hill-near: #C2D1DE;
+  --turbine: #FFFFFF; --glow: rgba(255,255,255,.5);
+  --title: #FFFFFF; --title-shadow: rgba(40,70,110,.55); --subtitle: #F7FBFF;
+  --snow: 1;
+}
+html[data-ambiance="canicule"] {
+  --sky-top: #5FA6DE; --sky-mid: #F2D79A; --sky-low: #FFF0C2;
+  --hill-far: #CDBB78; --hill-mid: #B49E52; --hill-near: #93803A;
+  --turbine: #FFF9EA; --glow: rgba(255,240,170,.75);
+  --title: #FFFFFF; --title-shadow: rgba(120,70,10,.5); --subtitle: #FFF8E4;
+}
+
+/* ===== Décor : ciel ===== */
+.sky { position: fixed; inset: 0; z-index: -3; pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 42%, var(--sky-low) 62%, var(--hill-far) 82%, var(--hill-near) 100%);
+}
+.sky > div { position: absolute; inset: 0; }
+.sky__stars {
+  opacity: var(--stars);
+  background-image:
+    radial-gradient(1.4px 1.4px at 20px 30px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 90px 70px, rgba(255,255,255,.8) 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 150px 20px, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 60px 120px, rgba(255,255,255,.7) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 130px 140px, rgba(255,255,255,.9) 50%, transparent 51%),
+    radial-gradient(1px 1px at 190px 95px, rgba(255,255,255,.6) 50%, transparent 51%);
+  background-size: 210px 170px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 70%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 70%);
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { filter: brightness(1); } to { filter: brightness(.65); } }
+.sky__clouds {
+  left: -15%; right: -15%; bottom: 40%;
+  opacity: var(--clouds);
+  background:
+    radial-gradient(ellipse 30% 22% at 12% 20%, rgba(52,58,66,.95), transparent 70%),
+    radial-gradient(ellipse 26% 18% at 34% 10%, rgba(70,77,86,.9), transparent 70%),
+    radial-gradient(ellipse 32% 24% at 58% 18%, rgba(48,54,62,.95), transparent 70%),
+    radial-gradient(ellipse 28% 20% at 84% 12%, rgba(66,72,80,.9), transparent 70%),
+    radial-gradient(ellipse 34% 20% at 26% 42%, rgba(88,95,104,.75), transparent 70%),
+    radial-gradient(ellipse 30% 18% at 70% 46%, rgba(80,87,96,.7), transparent 70%),
+    radial-gradient(ellipse 40% 16% at 48% 66%, rgba(110,117,126,.5), transparent 70%);
+  filter: blur(10px);
+  animation: drift 40s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
+.sky__snow {
+  opacity: var(--snow);
+  background-image:
+    radial-gradient(2.4px 2.4px at 30px 40px, #fff 50%, transparent 55%),
+    radial-gradient(1.8px 1.8px at 110px 90px, rgba(255,255,255,.9) 50%, transparent 55%),
+    radial-gradient(2.8px 2.8px at 170px 20px, #fff 50%, transparent 55%),
+    radial-gradient(1.6px 1.6px at 70px 150px, rgba(255,255,255,.85) 50%, transparent 55%),
+    radial-gradient(2.2px 2.2px at 150px 130px, #fff 50%, transparent 55%);
+  background-size: 200px 180px;
+  animation: snow 9s linear infinite;
+}
+@keyframes snow { to { background-position: 40px 180px, -30px 180px, 20px 180px, -20px 180px, 30px 180px; } }
+/* Éclair : seulement pendant l'orage */
+.sky__flash { background: #fff; opacity: 0; }
+html[data-ambiance="orage"] .sky__flash { animation: flash 7s infinite; }
+@keyframes flash { 0%, 88%, 100% { opacity: 0; } 89% { opacity: .55; } 90% { opacity: .05; } 91.5% { opacity: .4; } 94% { opacity: 0; } }
+
+/* ===== Décor : collines et éoliennes ===== */
+.land { position: fixed; left: -3%; right: -3%; bottom: 0; height: 40vh; min-height: 210px; z-index: -2; pointer-events: none; opacity: .38; filter: blur(5px); }
+.land__layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+.turbine { position: absolute; height: var(--h); aspect-ratio: 60 / 100; transform: translate(-50%, -97%); }
+.turbine svg { display: block; width: 100%; height: 100%; fill: var(--turbine); }
+.turbine__rotor { transform-origin: 30px 30px; animation: spin var(--spin) linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .turbine__rotor, .sky__clouds, .sky__snow, .sky__stars, .sky__flash,
+  .mode-btn--orage::before, .mode-btn__bolt, .mode-btn--hiver::before, .heat-waves { animation: none !important; }
+  html { --ambiance-speed: 0s; }
+}
+
+/* ===== Écrans ===== */
+.screen {
+  display: none; width: 100%; max-width: 520px; margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom, 0px));
+}
+.screen.active { display: block; }
+
+.app-title {
+  font-family: var(--font-display); font-weight: 700;
+  font-size: clamp(2.1rem, 9.5vw, 2.9rem); line-height: 1.05;
+  text-align: center; margin: 22px 0 10px; color: var(--title);
+  text-shadow: 0 2px 10px var(--title-shadow), 0 1px 0 var(--title-shadow);
+}
+.app-title__line { display: block; font-size: .56em; font-weight: 600; margin-top: 4px; }
+.app-subtitle {
+  text-align: center; color: var(--subtitle); font-weight: 700;
+  font-size: 1rem; line-height: 1.35; margin: 0 auto 28px; max-width: 34ch;
+  text-shadow: 0 1px 6px var(--title-shadow);
+}
+
+/* ===== Boutons de mode ===== */
+.mode-list { display: flex; flex-direction: column; gap: 20px; }
+.mode-btn {
+  position: relative; overflow: hidden; isolation: isolate;
+  --c-dark: #3D78B8; --c-text: #10345E; --c-inset: rgba(255,255,255,.75); --c-shine: rgba(255,255,255,.5);
+  font-family: var(--font-body); cursor: pointer; border: none; width: 100%;
+  border-radius: var(--radius-lg); padding: 20px 22px; min-height: 104px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  gap: 6px; text-align: left; color: var(--c-text);
+  box-shadow: 0 6px 0 var(--c-dark), 0 14px 22px rgba(20,40,60,.25), inset 0 2px 0 var(--c-inset), inset 0 -2px 0 rgba(0,0,0,.08);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+/* Reflet discret qui glisse au survol */
+.mode-btn::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: linear-gradient(112deg, transparent 32%, var(--c-shine) 44%, rgba(255,255,255,.06) 52%, transparent 60%);
+  transform: translateX(-30%); transition: transform .7s ease;
+}
+.mode-btn:hover::after { transform: translateX(30%); }
+.mode-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--c-dark), 0 6px 12px rgba(20,40,60,.25), inset 0 2px 0 var(--c-inset); }
+.mode-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.mode-btn > span { position: relative; z-index: 1; }
+.mode-btn__title { font-family: var(--font-display); font-size: 1.38rem; font-weight: 600; }
+.mode-btn__subtitle { font-size: .88rem; font-weight: 700; opacity: .88; line-height: 1.3; }
+.mode-btn--icon { padding-right: 90px; }
+.mode-btn__ico { position: absolute; z-index: 1; right: 18px; top: 50%; width: 60px; height: 60px; transform: translateY(-50%); overflow: visible; }
+.mode-btn__deco { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.mode-btn.nudge { animation: nudge .4s ease; }
+@keyframes nudge { 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { transform: none; } }
+
+/* Leçons : crépuscule, soleil orangé qui se couche à droite */
+.mode-btn--crepuscule {
+  --c-dark: #A9573E; --c-text: #321A45;
+  background:
+    radial-gradient(circle at calc(100% - 48px) calc(100% + 2px), #FFE1A2 0 15px, #FFB15C 27px, #F78B3F 31px, rgba(250,140,70,.62) 36px, rgba(250,140,70,.25) 80px, rgba(250,140,70,0) 170px),
+    linear-gradient(180deg, #B6B2E4 0%, #E3AFC3 42%, #F6BC8E 74%, #F39A5E 100%);
+}
+/* Fins nuages étirés devant le soleil couchant */
+.mode-btn--crepuscule::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 120px 4px at calc(100% - 70px) calc(100% - 22px), rgba(150,95,140,.45), transparent 70%),
+    radial-gradient(ellipse 90px 3px at calc(100% - 20px) calc(100% - 12px), rgba(150,95,140,.38), transparent 70%),
+    radial-gradient(ellipse 160px 5px at 55% 22%, rgba(255,255,255,.35), transparent 70%);
+}
+
+/* Bac à sable : plein jour, soleil tout juste visible au sommet, surtout son halo */
+.mode-btn--jour {
+  --c-dark: #3C76B6; --c-text: #0F3360;
+  background:
+    radial-gradient(circle at 62% -22px, #FFFFF6 0 30px, rgba(255,249,210,.95) 40px, rgba(255,240,175,.55) 80px, rgba(255,240,175,.18) 150px, rgba(255,240,175,0) 260px),
+    linear-gradient(180deg, #DDF0FF 0%, #A6D2F5 45%, #6FAAE4 100%);
+}
+.mode-btn--jour::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 93deg at 62% -22px, rgba(255,255,236,.45) 0deg 3deg, transparent 3deg 11deg);
+  -webkit-mask-image: radial-gradient(circle at 62% -22px, transparent 0 34px, #000 44px, transparent 180px);
+          mask-image: radial-gradient(circle at 62% -22px, transparent 0 34px, #000 44px, transparent 180px);
+}
+
+/* Challenge : la nuit, lune en haut à droite */
+.mode-btn--nuit {
+  --c-dark: #04081A; --c-text: #FFF3D6; --c-inset: rgba(255,255,255,.16); --c-shine: rgba(255,255,255,.16);
+  background:
+    radial-gradient(circle at calc(100% - 24px) 20px, rgba(245,240,215,.55) 0 16px, rgba(190,205,255,.32) 34px, rgba(150,170,240,.12) 80px, transparent 170px),
+    linear-gradient(165deg, #26336A 0%, #141C42 55%, #0B112B 100%);
+}
+.mode-btn__moon { position: absolute; z-index: 1; right: 8px; top: 6px; width: 30px; height: 30px; }
+.mode-btn--nuit .mode-btn__ico { top: auto; bottom: 14px; transform: none; }
+
+/* Mode histoire : l'orage, nuages sombres et éclairs (pas de pluie) */
+.mode-btn--orage {
+  --c-dark: #262D33; --c-text: #F3F6F9; --c-inset: rgba(255,255,255,.18); --c-shine: rgba(255,255,255,.18);
+  background:
+    radial-gradient(ellipse 40% 38% at 14% -4%, rgba(38,44,51,.95), transparent 70%),
+    radial-gradient(ellipse 34% 32% at 50% 0%, rgba(54,61,69,.9), transparent 70%),
+    radial-gradient(ellipse 42% 40% at 88% -6%, rgba(34,40,46,.95), transparent 70%),
+    radial-gradient(ellipse 55% 26% at 36% 34%, rgba(92,100,109,.55), transparent 70%),
+    radial-gradient(ellipse 50% 22% at 78% 40%, rgba(84,92,101,.5), transparent 70%),
+    linear-gradient(180deg, #56606A 0%, #6D7882 55%, #8A949C 100%);
+}
+/* L'éclair illumine le bouton de temps en temps */
+.mode-btn--orage::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 75% 110% at calc(100% - 26px) 0%, rgba(255,255,255,.8), rgba(255,255,255,.18) 60%, transparent 85%);
+  animation: flash 6s 1.5s infinite;
+}
+.mode-btn__bolt { position: absolute; z-index: 1; right: 10px; top: 5px; width: 28px; height: 28px; opacity: .6; animation: bolt 6s 1.5s infinite; }
+@keyframes bolt { 0%, 88%, 100% { opacity: .6; } 89%, 91.5% { opacity: 1; } 90% { opacity: .75; } }
+.mode-btn--orage .mode-btn__ico { top: auto; bottom: 12px; transform: none; }
+
+/* Chaîne d'énergie : l'hiver, ciel pâle, neige qui tombe, congères */
+.mode-btn--hiver {
+  --c-dark: #7E9CBA; --c-text: #1C3A5C;
+  background:
+    radial-gradient(circle at 74% -14px, rgba(255,255,255,.95) 0 16px, rgba(255,255,255,.4) 46px, transparent 130px),
+    linear-gradient(180deg, #B4CCE3 0%, #D3E2F0 52%, #EDF4FA 100%);
+}
+.mode-btn--hiver::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(2.2px 2.2px at 20px 18px, #fff 50%, transparent 60%),
+    radial-gradient(1.6px 1.6px at 74px 52px, rgba(255,255,255,.9) 50%, transparent 60%),
+    radial-gradient(2.6px 2.6px at 104px 10px, #fff 50%, transparent 60%),
+    radial-gradient(1.4px 1.4px at 48px 76px, rgba(255,255,255,.85) 50%, transparent 60%);
+  background-size: 130px 96px;
+  animation: btn-snow 8s linear infinite;
+}
+@keyframes btn-snow { to { background-position: 26px 96px; } }
+
+/* Conservation de l'énergie : la canicule, soleil écrasant, air qui ondule */
+.mode-btn--canicule {
+  --c-dark: #BF6E26; --c-text: #4E2504;
+  background:
+    radial-gradient(circle at 64% -16px, #FFFFF0 0 26px, #FFF2A8 34px, rgba(255,226,120,.9) 42px, rgba(255,205,95,.5) 70px, rgba(255,190,80,.18) 130px, transparent 230px),
+    linear-gradient(180deg, #FFD67E 0%, #FFC46A 45%, #F9AE58 80%, #F09D4E 100%);
+}
+.mode-btn--canicule::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 93deg at 64% -16px, rgba(255,250,215,.5) 0deg 4deg, transparent 4deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 64% -16px, transparent 0 40px, #000 50px, transparent 170px);
+          mask-image: radial-gradient(circle at 64% -16px, transparent 0 40px, #000 50px, transparent 170px);
+}
+.mode-btn--canicule .heat-waves { animation: shimmer 2.6s ease-in-out infinite; }
+@keyframes shimmer { 50% { transform: translate(6px, -3px); opacity: .2; } }
+
+/* Leçons : chaque bouton reçoit sa teinte (aube → jour → crépuscule) depuis js/app.js,
+   et le soleil suit un arc d'une leçon à l'autre. */
+.lesson-list { display: flex; flex-direction: column; gap: 14px; }
+.lesson-list .mode-list { gap: 16px; }
+.lesson-level {
+  font-family: var(--font-display); font-weight: 600; font-size: 1.2rem; margin: 12px 4px 0; color: var(--title);
+  text-shadow: 0 2px 8px var(--title-shadow), 0 1px 0 var(--title-shadow);
+}
+.lesson-level:first-child { margin-top: 0; }
+.mode-btn--lecon {
+  min-height: 92px; padding: 16px 20px 16px 80px;
+  background:
+    radial-gradient(circle at var(--sx) var(--sy), var(--sun) 0 14px, var(--glow-a) 24px, var(--glow-b) 60px, transparent 150px),
+    linear-gradient(180deg, var(--b1) 0%, var(--b2) 52%, var(--b3) 100%);
+}
+.mode-btn > .mode-btn__num {
+  position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; color: var(--c-text);
+  background: rgba(255,255,255,.72); box-shadow: 0 2px 0 rgba(0,0,0,.1), inset 0 2px 0 rgba(255,255,255,.8);
+}
+
+/* Progression et record (pour plus tard) */
+.mode-btn__progress { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 800; margin-top: 2px; }
+.mode-btn__bar { width: clamp(70px, 26vw, 120px); height: 9px; border-radius: 999px; background: rgba(255,255,255,.55); overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+.mode-btn__bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7A9A2E, #5E7F1E); }
+.mode-btn__best { white-space: nowrap; font-size: .78rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgba(255,255,255,.55); }
+.mode-btn--nuit .mode-btn__best { background: rgba(255,255,255,.14); }
+.mode-btn [hidden] { display: none; }
+
+/* ===== Bandeau sous l'heure et la batterie du téléphone =====
+   Hauteur nulle sur ordinateur. Sur téléphone, ce qui défile passe dessous en flou,
+   avec la couleur du ciel de l'écran : les boutons du haut restent en dessous, donc touchables. */
+.safe-top {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 38; pointer-events: none;
+  height: max(0px, calc(env(safe-area-inset-top, 0px) - 12px));
+  background: color-mix(in srgb, var(--sky-top) 72%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3);
+}
+
+/* ===== Message court ===== */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  padding: 10px 20px; border-radius: 999px; background: rgba(20,32,48,.88); color: #fff; font-weight: 800;
+  box-shadow: var(--shadow-card); z-index: 50; animation: toast-in .25s ease;
+}
+.toast[hidden] { display: none; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+
+/* ===== Écrans plein cadre (leçons, labos) : le décor du fond, presque entièrement caché, ne s'anime plus.
+   Sinon les éoliennes (dans un calque flouté) et le ciel feraient recalculer le flou à chaque image,
+   ainsi que l'effet « verre dépoli » des bandeaux, et les animations des activités en seraient ralenties. */
+html.is-full .turbine__rotor, html.is-full .sky__stars, html.is-full .sky__clouds,
+html.is-full .sky__snow, html.is-full .sky__flash { animation-play-state: paused; }

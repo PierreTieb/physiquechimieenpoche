@@ -1,4 +1,5 @@
-// Trophées de l'appli Les Bases de la chimie (chargé en fin de page, après les scripts de l'appli)
+// Trophées de l'appli Les Bases de la chimie et de son module Les Bases de la Physique (copie apps/physique, même code,
+// <html data-module="physique">) : chargé en fin de page, après les scripts de l'appli
 (function () {
   'use strict';
   var T = window.Trophees;
@@ -40,12 +41,12 @@
     if (vues.length && toutes.every(function (n) { return vues.indexOf(n) >= 0; })) T.unlock('chaud2');
   }
 
-  // Leçons terminées
+  // Leçons terminées du module affiché (chimie ou physique ; les trophées de leçons ne concernent pour l'instant que la chimie)
   function lecons() {
-    var L = window.LessonsData || [], fait = {};
+    var L = window.LessonsData || [], fait = {}, m = document.documentElement.getAttribute('data-module') === 'physique' ? 'physique' : 'chimie';
     try { fait = JSON.parse(localStorage.getItem('chimie-lessons-done')) || {}; } catch (e) { /* stockage indisponible */ }
-    var liste = L.filter(function (l) { return !l.parent; });
-    T.lecons('chimie', liste.filter(function (l) { return fait[l.id]; }).length, liste.length);
+    var liste = (L.ofModule ? L.ofModule(m) : L).filter(function (l) { return !l.parent; });
+    T.lecons(m, liste.filter(function (l) { return fait[l.id]; }).length, liste.length);
   }
 
   var n = 0;

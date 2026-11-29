@@ -1266,3 +1266,6 @@ body[data-theme="k4"] { --bg-top: #F7F7EC; --bg-bottom: #D2D5AE; }
 .lesson-on #btn-eqc-next-step, .lesson-on #btn-eqc-new,
 .lesson-on #screen-balance .ex-actions, .lesson-on #bal-text,
 .lesson-on #btn-ionc-prev, .lesson-on #btn-ionc-next, .lesson-on #ionc-text, .lesson-on #ionc-instruction, .lesson-on #ionc-tip { display: none !important; }
+
+/* ===== Module Les Bases de la Physique (index.html?physique) : même fond que la chimie, en rouge ===== */
+html[data-module="physique"] body[data-theme="home"] { --bg-top: #FFF1EE; --bg-bottom: #F4BBB2; }

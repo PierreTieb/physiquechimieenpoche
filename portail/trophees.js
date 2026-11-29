@@ -19,7 +19,7 @@ window.Trophees = (function () {
     platine: ['#FFFFFF', '#E2E4FF', '#9CA6E8', '#4A4E96']
   };
   // Les applis comptées par « Premiers pas »
-  var APPLIS = ['chimie', 'conversions', 'ondes', 'electricite', 'questions', 'realite'];
+  var APPLIS = ['chimie', 'physique', 'conversions', 'ondes', 'electricite', 'energie', 'questions', 'realite'];
 
   // secret : la description n'est pas montrée (« ??? ») ; la condition est notée en commentaire
   var TROPHEES = [

@@ -1,0 +1,264 @@
+/* ===== Écrans secondaires + Chaîne d'énergie ===== */
+
+/* ----- En-tête des écrans secondaires ----- */
+.screen-head { display: flex; align-items: center; gap: 12px; margin: 14px 0 22px; }
+.screen-title {
+  font-family: var(--font-display); font-weight: 700; font-size: 2.1rem; margin: 0; color: var(--title);
+  text-shadow: 0 2px 10px var(--title-shadow), 0 1px 0 var(--title-shadow);
+}
+.back-btn {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+  display: grid; place-items: center; color: var(--ink);
+  background: rgba(255,255,255,.85); box-shadow: 0 3px 0 rgba(35,52,74,.25), 0 8px 16px rgba(20,40,60,.18);
+  transition: transform .12s ease;
+}
+.back-btn:hover { transform: translateX(-2px); }
+.back-btn:active { transform: translateY(2px); }
+.back-btn svg { width: 24px; height: 24px; }
+.back-btn--small { width: 40px; height: 40px; box-shadow: 0 2px 0 rgba(35,52,74,.22); }
+
+/* ===== Écran plein cadre : l'espace de travail ===== */
+html.is-full, html.is-full body { overflow: hidden; height: 100%; }
+.screen--full {
+  position: fixed; inset: 0; max-width: none; margin: 0;
+  /* Sous l'heure et la batterie du téléphone : on descend de la hauteur de cette zone, avec un minimum,
+     car la barre repliée du navigateur capte les touchers tout en haut (comme dans Réalité augmentée) */
+  padding: max(10px, calc(env(safe-area-inset-top, 0px) + 8px)) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  flex-direction: column;
+}
+.screen--full.active { display: flex; }
+
+.ch-bar {
+  flex: none; display: flex; align-items: center; gap: 14px;
+  padding: 10px 14px; margin: 10px 10px 8px; border-radius: 18px;
+  background: rgba(255,255,255,.82); box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.ch-bar__title { font-family: var(--font-display); font-weight: 600; font-size: 1.45rem; margin: 0; white-space: nowrap; }
+.ch-bar__info { margin: 0; flex: 1; font-size: .92rem; color: var(--ink-soft); font-weight: 700; }
+.ok-word { color: var(--success); }
+.ch-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: .9rem; color: var(--ink);
+  padding: 8px 14px; border-radius: 999px; border: 2px solid rgba(35,52,74,.18); background: #fff;
+}
+.ch-btn:hover { border-color: var(--error); color: var(--error); }
+.ch-btn svg { width: 18px; height: 18px; }
+
+.ch-stage {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  margin: 0 10px 10px; border-radius: 18px; box-shadow: var(--shadow-card);
+}
+.ch-ws {
+  position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none;
+  background-color: rgba(255,253,246,.93);
+  background-image: radial-gradient(circle, rgba(35,52,74,.17) 1.3px, transparent 1.8px);
+  background-size: 28px 28px;
+}
+.ch-ws.is-panning { cursor: grabbing; }
+.ch-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.ch-world.is-moving { will-change: transform; }
+/* Pendant un glisser, les pièces passent au-dessus du menu */
+.ch-world.is-dragging { z-index: 6; }
+.ch-layer { position: absolute; left: 0; top: 0; }
+
+.ch-hint {
+  position: absolute; left: calc((100% - var(--pal-w)) / 2); top: 50%; transform: translate(-50%, -50%);
+  margin: 0; max-width: 340px; text-align: center; font-size: 1.05rem; line-height: 1.45;
+  color: var(--ink-soft); padding: 18px 22px; border-radius: 18px; border: 2px dashed rgba(35,52,74,.2);
+  pointer-events: none;
+}
+.ch-hint[hidden] { display: none; }
+
+/* Repère d'aimantation */
+.ch-marker {
+  position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
+  border: 3px solid var(--success); background: rgba(47,158,94,.15); pointer-events: none;
+  animation: marker 0.9s ease-in-out infinite;
+}
+.ch-marker[hidden] { display: none; }
+@keyframes marker { 50% { box-shadow: 0 0 0 7px rgba(47,158,94,.18); } }
+
+/* Outils de vue */
+.ch-tools {
+  position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; align-items: center; gap: 4px;
+  padding: 5px; border-radius: 999px; background: rgba(255,255,255,.92); box-shadow: 0 4px 14px rgba(20,40,60,.18);
+}
+.ch-tool { width: 36px; height: 36px; border-radius: 50%; border: none; background: transparent; cursor: pointer; color: var(--ink); display: grid; place-items: center; }
+.ch-tool:hover { background: rgba(35,52,74,.08); }
+.ch-tool svg { width: 20px; height: 20px; }
+.ch-tool__val { min-width: 52px; text-align: center; font-weight: 800; font-size: .85rem; color: var(--ink-soft); }
+
+/* ===== Pièces ===== */
+.piece { position: absolute; left: 0; top: 0; }
+.piece__in {
+  position: relative; width: 100%; height: 100%; cursor: grab;
+  -webkit-user-select: none; user-select: none;
+  transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+.piece.is-lifted .piece__in { cursor: grabbing; }
+.piece--source .piece__in, .piece--conv .piece__in {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 3px solid; box-shadow: 0 4px 0 rgba(35,52,74,.12), 0 8px 16px rgba(20,40,60,.12);
+}
+.piece--source .piece__in { border-radius: 12px; background: #FFFDF4; border-color: #C2AE8A; }
+.piece--conv .piece__in { border-radius: 50%; background: #FFFFFF; border-color: #A9B7C6; padding: 0 16px; }
+.piece__ico { position: relative; width: 46px; height: 46px; flex: none; }
+.piece__ico > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.piece__name { font-size: .78rem; font-weight: 800; line-height: 1.08; text-align: center; max-width: 112px; color: var(--ink); }
+
+/* Chaîne cohérente : vert */
+.piece--source.is-ok .piece__in, .piece--conv.is-ok .piece__in {
+  background: #DDF5E3; border-color: var(--success);
+  box-shadow: 0 4px 0 rgba(47,158,94,.35), 0 0 0 5px rgba(47,158,94,.16), 0 8px 16px rgba(20,40,60,.12);
+}
+.piece--source.is-ok .piece__name, .piece--conv.is-ok .piece__name { color: #1E6B3E; }
+
+/* Flèches */
+.piece--fleche { height: 46px; transform-origin: 0 50%; }
+.piece--fleche .piece__in { filter: drop-shadow(0 3px 3px rgba(20,40,60,.14)); }
+.fl-svg { display: block; overflow: visible; }
+.fl-path { transition: stroke .3s ease; }
+.fl-label {
+  position: absolute; left: 4px; top: 12px; height: 22px; display: flex; align-items: center; justify-content: center;
+  font-size: .8rem; font-weight: 800; white-space: nowrap; pointer-events: none;
+}
+.piece--fleche.is-ok .fl-path { stroke: var(--success); stroke-width: 3.6; }
+.piece--fleche.is-ok .piece__in { filter: drop-shadow(0 0 5px rgba(47,158,94,.55)) drop-shadow(0 3px 3px rgba(20,40,60,.12)); }
+.piece--fleche.is-ok .fl-label::before {
+  content: '✓'; display: inline-grid; place-items: center; width: 15px; height: 15px; margin-right: 4px; border-radius: 50%;
+  background: var(--success); color: #fff; font-size: .62rem;
+}
+
+.piece.is-lifted .piece__in { filter: drop-shadow(0 12px 14px rgba(20,40,60,.25)); }
+
+/* Assemblage faux : la pièce tremble */
+.piece__in.shake { animation: shake .5s ease; }
+@keyframes shake {
+  15% { transform: translateX(-7px) rotate(-2deg); } 30% { transform: translateX(6px) rotate(2deg); }
+  45% { transform: translateX(-5px) rotate(-1.5deg); } 60% { transform: translateX(4px) rotate(1deg); }
+  75% { transform: translateX(-2px); } 100% { transform: none; }
+}
+/* Assemblage juste : petit rebond */
+.piece__in.pop { animation: pop .35s ease; }
+@keyframes pop { 40% { transform: scale(1.07); } 100% { transform: none; } }
+
+/* Bouton « ? » des convertisseurs */
+.q-btn {
+  position: absolute; top: -7px; right: -13px; width: 21px; height: 21px; padding: 0; border-radius: 50%;
+  border: 2px solid #fff; background: #6C8FC7; color: #fff; font: 800 .78rem/1 var(--font-body);
+  cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 4px rgba(20,40,60,.25); z-index: 2;
+}
+.q-btn:hover { background: #4E73B0; transform: scale(1.1); }
+
+/* ===== Menu de droite ===== */
+.ch-stage { --pal-w: 408px; }
+.ch-palette {
+  position: absolute; top: 0; right: 0; bottom: 0; width: var(--pal-w); z-index: 5;
+  display: grid; grid-template-columns: var(--cols, 112px 140px 172px); gap: 6px; padding: 10px 8px 0;
+  background: rgba(255,255,255,.95); border-left: 2px solid rgba(35,52,74,.08);
+  box-shadow: -6px 0 18px rgba(20,40,60,.08);
+}
+.pal-col { display: flex; flex-direction: column; min-height: 0; }
+.pal-col__title {
+  flex: none; margin: 0 0 8px; text-align: center; font-family: var(--font-display); font-weight: 600; font-size: .95rem;
+  padding: 5px 4px; border-radius: 10px; background: rgba(35,52,74,.06);
+}
+.pal-col__list {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 4px 2px 16px;
+  scrollbar-width: thin;
+}
+.pal-item {
+  flex: none; position: relative; cursor: grab; touch-action: pan-y;
+  -webkit-user-select: none; user-select: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.pal-item:hover { transform: translateY(-2px); }
+.pal-item__ico { position: relative; width: 36px; height: 36px; }
+.pal-item__ico > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.pal-item__name { font-size: .7rem; font-weight: 800; line-height: 1.08; text-align: center; color: var(--ink); max-width: 96px; }
+.pal-item--source {
+  width: 100px; min-height: 76px; padding: 6px 4px; border-radius: 10px;
+  background: #FFFDF4; border: 2.5px solid #C2AE8A; box-shadow: 0 3px 0 rgba(35,52,74,.1);
+}
+.pal-item--conv {
+  width: 126px; min-height: 80px; padding: 8px 14px; border-radius: 50%;
+  background: #fff; border: 2.5px solid #A9B7C6; box-shadow: 0 3px 0 rgba(35,52,74,.1);
+}
+.pal-item--conv .q-btn { top: -6px; right: -14px; width: 19px; height: 19px; font-size: .72rem; }
+.pal-item--fleche { width: 124px; height: 46px; }
+.pal-item--fleche svg { position: absolute; inset: 0; width: 124px; height: 46px; overflow: visible; filter: drop-shadow(0 2px 2px rgba(20,40,60,.12)); }
+.pal-item__label { position: relative; margin-right: 26px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+
+/* Zone de retrait (pendant un glisser au-dessus du menu) */
+.pal-trash {
+  position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(217,70,59,.12); border: 3px dashed var(--error); border-radius: 0;
+  color: var(--error); font-weight: 800; font-size: 1.05rem; pointer-events: none;
+}
+.pal-trash svg { width: 40px; height: 40px; }
+.ch-palette.is-trash .pal-trash { display: flex; }
+
+/* ===== Bulle d'aide « ? » ===== */
+.tip {
+  position: fixed; z-index: 60; width: 270px; padding: 12px 14px; border-radius: 14px;
+  background: #fff; color: var(--ink); box-shadow: 0 10px 30px rgba(20,40,60,.28);
+  font-size: .9rem; line-height: 1.4; display: flex; flex-direction: column; gap: 4px;
+  animation: tip-in .15s ease;
+}
+.tip[hidden] { display: none; }
+.tip strong { font-family: var(--font-display); font-weight: 600; font-size: 1.02rem; color: #4E73B0; }
+.tip::after {
+  content: ''; position: absolute; left: var(--arrow-x, 50%); bottom: -7px; width: 14px; height: 14px; margin-left: -7px;
+  background: #fff; transform: rotate(45deg); box-shadow: 3px 3px 5px rgba(20,40,60,.1);
+}
+.tip.tip--below::after { bottom: auto; top: -7px; box-shadow: -3px -3px 5px rgba(20,40,60,.08); }
+@keyframes tip-in { from { opacity: 0; transform: translateY(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .piece__in.shake, .piece__in.pop, .ch-marker { animation: none; }
+}
+
+/* ===== Labo dans un écran de bac à sable ===== */
+.ch-host { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.pal-tabs { display: none; }
+
+/* ===== Téléphone : le menu passe en bas, une colonne à la fois (onglets), qui défile à l'horizontale ===== */
+.ch-stage--phone { --pal-h: 168px; }
+.ch-stage--phone .ch-palette {
+  top: auto; left: 0; right: 0; bottom: 0; width: auto; height: var(--pal-h);
+  display: flex; flex-direction: column; padding: 6px 6px 0; border-left: none; border-top: 2px solid rgba(35,52,74,.08);
+  box-shadow: 0 -6px 18px rgba(20,40,60,.08);
+}
+.ch-stage--phone .pal-tabs { display: flex; gap: 4px; flex: none; margin-bottom: 6px; }
+.pal-tab {
+  flex: 1; min-height: 34px; padding: 4px 6px; border-radius: 10px; border: none; cursor: pointer;
+  font: inherit; font-family: var(--font-display); font-weight: 600; font-size: .86rem; color: var(--ink); background: rgba(35,52,74,.06);
+}
+.pal-tab[aria-selected="true"] { background: #FFE7A6; color: #4E2504; box-shadow: inset 0 0 0 2px #E2A43E; }
+.ch-stage--phone .pal-col { display: none; flex: 1; min-height: 0; }
+.ch-stage--phone .ch-palette[data-tab="source"] .pal-col[data-col="source"],
+.ch-stage--phone .ch-palette[data-tab="conv"] .pal-col[data-col="conv"],
+.ch-stage--phone .ch-palette[data-tab="fleche"] .pal-col[data-col="fleche"] { display: flex; }
+.ch-stage--phone .pal-col__title { display: none; }
+.ch-stage--phone .pal-col__list {
+  flex-direction: row; align-items: center; overflow-x: auto; overflow-y: hidden; padding: 4px 6px 10px;
+  touch-action: pan-x; overscroll-behavior-x: contain;
+}
+.ch-stage--phone .pal-item { touch-action: pan-x; }
+.ch-stage--phone .ch-tools { left: auto; right: 10px; top: 10px; bottom: auto; }
+.ch-stage--phone .ch-hint { left: 50%; top: calc((100% - var(--pal-h)) / 2); max-width: 80%; font-size: .95rem; }
+.is-phone .ch-bar__info { display: none; }
+
+/* Téléphone : les six flèches toujours visibles d'un coup (grille 2 × 3, sans défilement de côté) */
+.ch-stage--phone .pal-tabs[hidden] { display: none; }
+.ch-stage--phone .ch-palette[data-tab="fleche"] { height: auto; }
+.ch-stage--phone .pal-col[data-col="fleche"] .pal-col__list {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 4px 6px;
+  overflow: hidden; padding: 2px 4px 8px; touch-action: none;
+}
+.ch-stage--phone .pal-col[data-col="fleche"] .pal-item { touch-action: none; }
+.ch-stage--phone .ch-tool__val { display: none; }
+.ch-stage--phone .ch-tool { width: 32px; height: 32px; }
