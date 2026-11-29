@@ -50,6 +50,7 @@ window.Trophees = (function () {
     { id: 'pile-poil', metal: 'or', titre: '(Pi)le poil la bonne fréquence', secret: true },      // rester à 314 Hz pendant au moins 3,14 s
     { id: 'trop', metal: 'or', titre: 'Non là c\'est trop', secret: true },                      // des coefficients 9 dans toutes les cases d'une équation à équilibrer
     { id: 'chaud3', metal: 'or', titre: 'Attention super chaud !!!', secret: true },             // atteindre la température maximale (500 °C) du graphique de température
+    { id: 'boom', metal: 'or', titre: 'ET BOOM !', secret: true },                                // une animation complète de l'effet Doppler à 340 m/s pile, voiture qui arrive au récepteur (approche ou les deux)
     { id: 'competition', metal: 'platine', titre: 'Esprit de compétition', desc: 'Termine 5 parties en mode Duel' },
     { id: 'chimie-augmentee', metal: 'platine', titre: 'Chimie augmentée', desc: 'Équilibre une équation chimique en réalité augmentée' },
     { id: 'armada', metal: 'platine', titre: 'Armada !', secret: true },                         // mode libre : 10 obstacles ou plus, une émission dont tous les échos reviennent au sonar

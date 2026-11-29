@@ -1,0 +1,2 @@
+# Script Linux : fins de ligne Unix obligatoires (avec celles de Windows, bash refuse de le lancer)
+*.sh text eol=lf

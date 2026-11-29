@@ -253,3 +253,42 @@ input[type=range].thin::-moz-range-thumb{width:18px;height:18px}
 .screen--blue{--acc-light:#BFD4F4;--acc-mid:#7FA8E4;--acc-dark:#3E6196;--acc-text:#0B1830;--acc-hi:#9DC2F5}
 /* Fond des écrans bleus : lueur et bas de page bleus (le papier peint et l'onde du fond sont teintés par js/app.js) */
 body[data-theme="blue"],body[data-theme="sonar"]{--bg-bottom:#102746;--glow:radial-gradient(ellipse 120% 42% at 50% 100%,rgba(80,145,235,.55),transparent 75%)}
+
+/* ===== L'effet Doppler : violet prune (3e famille de couleurs, en triade avec les oranges et les bleus) ===== */
+.mode-btn--doppler{--c-light:#D9BCEB;--c-mid:#A97CCB;--c-dark:#683E8C;--c-text:#1F0B30}
+.screen--doppler{--acc-light:#E4CCF5;--acc-mid:#B68AE0;--acc-dark:#6A4394;--acc-text:#1C0A2C;--acc-hi:#CFA8F4}
+body[data-theme="doppler"]{--bg-bottom:#2C1442;--glow:radial-gradient(ellipse 120% 42% at 50% 100%,rgba(170,105,230,.5),transparent 75%)}
+.dp-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin:0 2px 12px}
+.dp-speed{display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.dp-speed .field{width:92px;padding:6px 8px}
+.dp-sw-row{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:.9rem;color:var(--ink-soft)}
+.dp-sw-row span{transition:color .15s}.dp-sw-row span.on{color:var(--acc-hi)}
+/* interrupteur à deux positions : les deux côtés sont des choix, la pastille garde la couleur du thème */
+.dp-sw,.dp-sw[aria-checked=true]{background:color-mix(in srgb,var(--acc-mid) 22%,#0A0F13);border-color:var(--acc-mid)}
+.dp-sw::after,.dp-sw[aria-checked=true]::after{background:var(--acc-light)}
+.dp-sw:disabled{background:#0A0F13;border-color:rgba(255,255,255,.2)}.dp-sw:disabled::after{background:var(--ink-soft)}
+.dp-sw-row.off span{opacity:.45}
+#dp-scene{height:260px}
+.dp-graph-card canvas{height:150px}
+.dp-leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.78rem;font-weight:800}
+.dp-leg span{display:inline-flex;align-items:center;gap:6px}
+.dp-leg span::before{content:'';width:18px;height:4px;border-radius:2px}
+.dp-leg__e{color:#FFB26B}.dp-leg__e::before{background:#FFB26B}
+.dp-leg__r{color:#5FE0D2}.dp-leg__r::before{background:#5FE0D2}
+.dp-actions{align-items:center}
+.t-dpe{color:#FFB26B}.t-dpr{color:#5FE0D2}.t-dpv{color:#CFA8F4}.t-dps{color:#9CC6FA}
+.dp-eqn{font-family:var(--font-display);font-size:1.5rem;display:flex;justify-content:center;align-items:center;gap:4px;margin:14px 0}
+.dp-eqn .frac{gap:4px}.dp-eqn .frac span{padding:0 6px}
+.dp-def{list-style:none;padding:0;margin:8px 0}.dp-def li{margin:4px 0;line-height:1.45}
+.dp-ex{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:10px 0}
+.dp-ex p{margin:4px 0}
+@media(max-width:400px){.dp-top{justify-content:center}.dp-speed .field{width:80px}#dp-scene{height:230px}.dp-eqn{font-size:1.25rem}}
+/* Sens de la voiture : interrupteur à 3 crans (approche / les deux / éloignement) */
+.dp-tri-col{display:inline-flex}
+.dp-tri{position:relative;display:block;width:84px;height:30px;border-radius:99px;border:2px solid var(--acc-mid);background:color-mix(in srgb,var(--acc-mid) 22%,#0A0F13);cursor:pointer;touch-action:none}
+.dp-tri i{position:absolute;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:rgba(255,255,255,.35)}
+.dp-tri i:nth-child(1){left:13px}.dp-tri i:nth-child(2){left:50%}.dp-tri i:nth-child(3){left:calc(100% - 13px)}
+.dp-tri__k{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--acc-light);box-shadow:0 0 10px color-mix(in srgb,var(--acc-mid) 60%,transparent);transition:left .15s}
+.dp-tri[aria-valuenow="1"] .dp-tri__k{left:calc(50% - 10px)}.dp-tri[aria-valuenow="2"] .dp-tri__k{left:calc(100% - 23px)}
+.dp-tri:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#dp-l-app,#dp-l-elo{cursor:pointer}

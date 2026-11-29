@@ -14,6 +14,9 @@ et dans `APPLIS` de `mettre_a_jour.py`.
   `portail/encadre-questions.svg` : fond de « ? » de l'encadré Questions Scientifiques.
   `portail/encadre-realite.svg` : tableau noir et figures à la craie de l'encadré Réalité augmentée.
 - `manifest.webmanifest` et `portail/icone-*.png` : nom et icône de l'appli quand elle est ajoutée à l'écran d'accueil du téléphone.
+- Raccourci sur un PC : `Créer le raccourci bureau.bat` (Windows, via `portail/creer-raccourci.ps1`) ;
+  `creer-raccourci-linux.sh` (Linux : clic droit dans le dossier > « Ouvrir dans un terminal », puis `bash creer-raccourci-linux.sh`).
+  Les deux ouvrent l'appli dans sa propre fenêtre (Chrome, Chromium ou Edge) ; à relancer si le dossier est déplacé.
 - `portail/stockage.js` (page principale) : demande au navigateur de protéger les données de tout le site.
   Accordée surtout à l'appli installée sur l'écran d'accueil (ou, sur Android, mise en favori ou souvent utilisée) ;
   jamais en navigation privée.

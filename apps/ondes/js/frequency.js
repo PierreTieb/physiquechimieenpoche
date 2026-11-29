@@ -180,7 +180,7 @@ window.Freq=(function(){
       svg(104,panel(8,6,2,18,'#4DD6C8','Peu de vagues : grave',false)+panel(164,6,8,18,'#4DD6C8','Beaucoup de vagues : aigu',false))}}
   };
   var ov=$('modal');
-  function openHelp(k){$('md-t').textContent=HELP[k].t;$('md-b').innerHTML=HELP[k].b();ov.classList.add('open');$('md-x').focus({preventScroll:true});document.querySelector('#modal .ov-panel').scrollTop=0}
+  function openHelp(k){document.querySelector('#modal .ov-panel').className='ov-panel screen--orange';$('md-t').textContent=HELP[k].t;$('md-b').innerHTML=HELP[k].b();ov.classList.add('open');$('md-x').focus({preventScroll:true});document.querySelector('#modal .ov-panel').scrollTop=0}
   function closeHelp(){ov.classList.remove('open')}
   document.querySelectorAll('[data-help]').forEach(function(b){b.addEventListener('click',function(){openHelp(b.dataset.help)})});
   ov.addEventListener('click',function(e){if(e.target===ov)closeHelp()});$('md-x').addEventListener('click',closeHelp);

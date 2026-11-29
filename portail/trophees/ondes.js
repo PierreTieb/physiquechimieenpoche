@@ -32,6 +32,7 @@
     else if (performance.now() - depuis >= 3140) T.unlock('pile-poil');
 
     sonar();
+    doppler();
   }, 100);
 
   // Sonar et Écho (js/sonar/) : la simulation Sim et l'écran #screen-sonar, dont data-scen vaut 'libre' ou le n° du scénario
@@ -52,5 +53,13 @@
     // Ça va, il est loin / Il arrive... : bonne distance ou bonne vitesse validée dans un scénario
     var r = $('id-res');
     if (r && !r.hidden && m !== 'libre' && r.classList.contains('id-res--ok')) T.unlock(r.dataset.type === 'distance' ? 'loin' : 'arrive');
+  }
+
+  // L'effet Doppler (js/doppler.js) : l'écran #screen-doppler porte data-etat (idle / run / done), data-vitesse et data-sens.
+  // « done » n'est atteint qu'à la fin d'une animation complète (changer un réglage la remet à « idle »).
+  // ET BOOM ! : une animation complète à 340 m/s pile où la voiture arrive au récepteur (approche, ou approche puis éloignement)
+  function doppler() {
+    var e = $('screen-doppler');
+    if (e && e.dataset.etat === 'done' && e.dataset.vitesse === '340' && e.dataset.sens !== 'eloignement') T.unlock('boom');
   }
 })();

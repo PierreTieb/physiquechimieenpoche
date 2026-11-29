@@ -26,7 +26,36 @@
     <button class="mode-btn mode-btn--blue" id="go-prop" aria-label="Découvrir la propagation du son"><span class="mode-btn__title">Découvrir la propagation du son</span><span class="mode-btn__subtitle">Fais éclater un pétard et chronomètre l'arrivée du son.</span></button>
     <button class="mode-btn mode-btn--sonar" id="go-sonar" aria-label="Sonar et Écho"><span class="mode-btn__title">Sonar et Écho</span><span class="mode-btn__subtitle">Utiliser les ondes sonores pour repérer les obstacles.</span></button>
   </div>
+  <div class="mode-caption" style="margin-top:30px">Le son en mouvement</div>
+  <div class="mode-list">
+    <button class="mode-btn mode-btn--doppler" id="go-doppler" aria-label="L'effet Doppler"><span class="mode-btn__title">L'effet Doppler</span><span class="mode-btn__subtitle">Pourquoi le klaxon d'une voiture change quand elle roule vers toi ou s'éloigne.</span></button>
+  </div>
 
+</section>
+
+<!-- L'effet Doppler (js/doppler.js). data-etat : idle / run / done ; data-vitesse et data-sens : réglages de l'animation en cours -->
+<section class="screen screen--wide screen--doppler" id="screen-doppler" data-etat="idle">
+  <button class="btn-back" data-go="screen-home" aria-label="Retour au menu">← Retour</button>
+  <h2 class="app-title app-title--small">L'effet Doppler</h2>
+  <p class="app-subtitle" style="margin-bottom:14px;max-width:44ch">Règle la vitesse de la voiture et choisis si elle s'approche ou s'éloigne du récepteur, puis fais-la rouler en klaxonnant.</p>
+  <div class="card">
+    <div class="dp-top">
+      <label class="dp-speed"><span>Vitesse</span><input class="field" id="dp-v" inputmode="decimal" autocomplete="off" aria-label="Vitesse de la voiture en mètres par seconde" value="25"><span>m/s</span></label>
+      <div class="dp-sw-row"><span id="dp-l-app">Approche</span><span class="dp-tri-col"><span class="dp-tri" id="dp-sens" role="slider" tabindex="0" aria-label="Sens de la voiture" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Approche"><i></i><i></i><i></i><b class="dp-tri__k"></b></span></span><span id="dp-l-elo">Éloignement</span></div>
+    </div>
+    <div class="stage"><canvas id="dp-scene" role="img" aria-label="Voiture qui klaxonne et ondes sonores qui se propagent jusqu'au récepteur"></canvas><button class="btn-primary act" id="dp-go">Démarrer</button></div>
+  </div>
+  <div class="ex-feedback" id="dp-msg" aria-live="polite"></div>
+  <div class="card graph-card dp-graph-card">
+    <div class="dp-leg"><span class="dp-leg__e">Son émis par la voiture</span><span class="dp-leg__r">Son reçu par le récepteur</span></div>
+    <canvas id="dp-graph" role="img" aria-label="Graphique : sinusoïde émise et sinusoïde reçue superposées"></canvas>
+    <p class="small" id="dp-cap" style="margin:6px 0 0;min-height:1.3em"></p>
+  </div>
+  <div class="ex-actions dp-actions">
+    <button class="btn-primary btn-primary--alt" id="dp-audio" aria-pressed="false">Écouter</button>
+    <div class="dp-sw-row" id="dp-who-row"><span id="dp-l-src">Source</span><button class="sw dp-sw" id="dp-who" role="switch" aria-checked="false" aria-label="Écouter le récepteur" disabled></button><span id="dp-l-rec">Récepteur</span></div>
+    <button class="btn-primary" id="dp-formule">Formule</button>
+  </div>
 </section>
 
 <section class="screen screen--wide screen--blue" id="screen-prop">
@@ -267,6 +296,7 @@
 <script src="js/songs.js"></script>
 <script src="js/instruments.js"></script>
 <script src="js/music.js"></script>
+<script src="js/doppler.js"></script>
 <script src="js/sonar/qrcode.min.js"></script>
 <script src="js/sonar/outils.js"></script>
 <script src="js/sonar/scenarios.js"></script>
