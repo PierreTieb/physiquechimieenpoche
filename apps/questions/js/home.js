@@ -43,3 +43,15 @@
     sky.forEach((e,j)=>e.setAttribute('stop-color',css(S[j])));sun.forEach((e,j)=>e.setAttribute('stop-color',css(G[Math.min(j,2)])));
     floor.setAttribute('stop-color',css(mix(FL,S[7],.3)));rays.setAttribute('opacity',(.02+.1*((hs+7)/6.5)**2).toFixed(3))}
   let last=-1e9;const loop=ms=>{if(!start.hidden&&ms-last>50){last=ms;draw(-7+6.5*(1-Math.cos(ms/40000*2*Math.PI))/2)}requestAnimationFrame(loop)};requestAnimationFrame(loop)})();
+
+/* Carte « aimants » : l'aimant reste immobile ; de petites flèches jaunes glissent le long des lignes de champ, du pôle Nord vers le pôle Sud
+   (chaque ligne est échantillonnée une fois, un point par unité de longueur). En pause hors de l'accueil, figé si l'on préfère réduire les animations. */
+(()=>{const g=document.getElementById('mg-arrows'),start=document.getElementById('start');if(!g)return;const NS='http://www.w3.org/2000/svg',GAP=30,V=14;
+  const L=[...document.querySelectorAll('#mg-lines path')].map(p=>{const n=Math.floor(p.getTotalLength()),pts=[];for(let i=0;i<=n;i++){const q=p.getPointAtLength(i);pts.push([q.x,q.y])}
+    const k=Math.max(1,Math.round(n/GAP)),arr=[];for(let j=0;j<k;j++){const e=document.createElementNS(NS,'path');e.setAttribute('d','M3.4 0L-2.6 -2.8L-1.2 0L-2.6 2.8Z');g.append(e);arr.push(e)}
+    return{pts,n,arr,gap:n/k}});
+  function draw(ms){const s=ms/1000*V;for(const l of L)l.arr.forEach((e,j)=>{const d=(s+j*l.gap)%l.n,i=Math.floor(d),a=l.pts[i],b=l.pts[Math.min(l.n,i+2)],
+      ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;e.setAttribute('transform',`translate(${a[0].toFixed(1)} ${a[1].toFixed(1)}) rotate(${ang.toFixed(0)})`);
+      e.setAttribute('opacity',Math.max(0,Math.min(1,d/12,(l.n-d)/12)).toFixed(2))})}
+  draw(0);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const loop=ms=>{if(!start.hidden)draw(ms);requestAnimationFrame(loop)};requestAnimationFrame(loop)})();

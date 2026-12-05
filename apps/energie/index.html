@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/chaine.css">
 <link rel="stylesheet" href="css/lecons.css">
+<link rel="stylesheet" href="css/histoire.css">
 </head>
 <body>
 
@@ -246,6 +247,69 @@
     </div>
   </section>
 
+  <!-- ===== ÉCRAN : MODE HISTOIRE (vue à la première personne) ===== -->
+  <section id="screen-histoire" class="screen screen--full screen--histoire">
+    <div class="hs" id="hs">
+      <div class="hs-scene" id="hs-scene" aria-hidden="true"></div>
+      <!-- Obscurité : derrière les objets tenus (la flamme reste visible) -->
+      <div class="hs-fx" aria-hidden="true">
+        <div class="hs-fx__noir"></div>
+        <div class="hs-fx__plein"></div>
+      </div>
+      <!-- Objet tenu, tout près de la caméra (en bas à droite) ; objets du décor ou du sac (colonne de droite) -->
+      <div class="hs-tenu" id="hs-tenu"></div>
+      <div class="hs-objets" id="hs-objets"></div>
+      <!-- Ressenti : devant tout ce qu'on voit, sous l'ATH (froid et chaud comme dans « Les Bases de la chimie ») -->
+      <div class="hs-fx hs-fx--vue" aria-hidden="true">
+        <div class="hs-fx__chaud" id="hs-chaud"></div>
+        <div class="hs-fx__froid" id="hs-froid"></div>
+        <div class="hs-fx__teinte"></div>
+        <div class="hs-fx__fatigue"></div>
+      </div>
+
+      <div class="hs-gauche">
+      <div class="hs-corps" id="hs-corps" hidden>
+        <div class="hs-corps__t"><span id="hs-corps-ico"></span>Mon corps</div>
+        <div class="hs-g hs-g--reserve"><span class="hs-g__lab">Réserve d'énergie</span><div class="hs-g__bar"><i class="hs-g__fill"></i><i class="hs-g__ghost"></i></div></div>
+        <div class="hs-ch">
+          <span class="hs-g__lab">Chaleur du corps</span>
+          <div class="hs-ch__track"><i class="hs-ch__mark"></i><i class="hs-ch__ghost"></i></div>
+          <div class="hs-ch__ends"><span>trop froid</span><span>bien</span><span>trop chaud</span></div>
+        </div>
+        <div class="hs-corps__fl"></div>
+      </div>
+      <div class="hs-actions" id="hs-actions"></div>
+      </div>
+
+      <div class="hs-haut">
+        <div class="hs-but"><span class="hs-but__k">Objectif</span><b class="hs-but__t" id="hs-but-t"></b><div class="hs-but__cpt" id="hs-but-cpt"></div></div>
+        <button type="button" class="hs-rond" id="hs-mem" aria-label="Mémoire : tableaux et chaînes trouvées" title="Mémoire"></button>
+        <button type="button" class="hs-dev" id="hs-dev" tabindex="-1" aria-hidden="true"></button>
+        <button type="button" class="hs-rond" id="hs-quit" aria-label="Quitter le mode histoire" title="Quitter">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="hs-prep" id="hs-prep" hidden></div>
+      <div class="hs-dit is-vide" id="hs-dit" aria-live="polite"></div>
+
+      <div class="hs-reveal" id="hs-reveal" hidden></div>
+      <div class="hs-voile" id="hs-voile" hidden></div>
+      <div class="hs-chaine" id="hs-chaine" hidden></div>
+    </div>
+    <div class="lc-modal hs-modal" id="hs-modal" hidden><div class="lc-card" id="hs-card" role="dialog" aria-modal="true"></div></div>
+    <div class="lc-badge" id="hs-badge" hidden aria-hidden="true">
+      <svg viewBox="0 0 64 64"><g filter="url(#pastel)"><circle cx="32" cy="32" r="28" fill="#A8DC8E" stroke="#4F8F3A" stroke-width="3"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    </div>
+    <!-- Téléphone tenu droit : le mode histoire se joue à l'horizontale -->
+    <div class="hs-tourne">
+      <svg class="hs-tourne__ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M29 44h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 54q-6-10 2-20M8 37l4-3 3 4" fill="none" stroke="#FFE58A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p class="hs-tourne__t">Tourne ton téléphone</p>
+      <p class="hs-tourne__s">Le mode histoire se joue à l'horizontale.</p>
+      <button type="button" class="lc-btn" data-go="screen-home">Retour à l'accueil</button>
+    </div>
+  </section>
+
   <!-- Bandeau flou sous l'heure et la batterie du téléphone : il reprend la couleur du ciel -->
   <div class="safe-top" aria-hidden="true"></div>
 
@@ -259,6 +323,8 @@
 <script src="js/activites.js"></script>
 <script src="js/lecons-data.js"></script>
 <script src="js/lecons.js"></script>
+<script src="js/histoire-data.js"></script>
+<script src="js/histoire.js"></script>
 <script src="js/app.js"></script>
 <script src="../../portail/clavier.js"></script>
 <script src="../../portail/retour.js" data-home="#screen-home" data-class="" data-style="color:#1D4A6E"></script>

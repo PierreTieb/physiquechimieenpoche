@@ -13,7 +13,8 @@
     'screen-lessons': 'aube',
     'screen-sandbox': 'jour',
     'screen-chaine': 'hiver',
-    'screen-conservation': 'canicule'
+    'screen-conservation': 'canicule',
+    'screen-histoire': 'orage'
   };
 
   var root = document.documentElement;
@@ -22,11 +23,15 @@
   // ----- Support : téléphone ou ordinateur -----
   //  - is-phone : écran étroit (téléphone tenu droit, ou fenêtre étroite) → disposition « téléphone »
   //  - is-short : écran peu haut (téléphone tourné) → disposition « ordinateur », en plus compact
+  //  - is-handset : vrai téléphone (écran tactile dont le petit côté est court) ; une tablette n'en est pas un
   // On ne demande jamais de tourner le téléphone : les deux sens fonctionnent.
+  // Seule exception : le mode histoire, qui se joue à l'horizontale sur téléphone (voir css/histoire.css).
   function detect() {
+    var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     root.classList.toggle('is-phone', window.innerWidth < 700);
     root.classList.toggle('is-short', window.innerHeight < 500 && window.innerWidth >= 700);
-    root.classList.toggle('is-touch', window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    root.classList.toggle('is-touch', touch);
+    root.classList.toggle('is-handset', touch && Math.min(screen.width, screen.height) < 520);
   }
   detect();
   window.addEventListener('resize', detect);
@@ -134,7 +139,7 @@
   }
 
   // ----- Modules pas encore construits -----
-  ['btn-story', 'btn-challenge'].forEach(function (id) {
+  ['btn-challenge'].forEach(function (id) {
     var btn = document.getElementById(id);
     btn.addEventListener('click', function () { soon(btn); });
   });
@@ -160,13 +165,14 @@
   // ----- Navigation entre écrans -----
   var HASH = {
     'screen-lessons': '#lecons', 'screen-sandbox': '#bac-a-sable',
-    'screen-chaine': '#chaine', 'screen-conservation': '#conservation'
+    'screen-chaine': '#chaine', 'screen-conservation': '#conservation', 'screen-histoire': '#histoire'
   };
-  var FULL = { 'screen-chaine': 1, 'screen-conservation': 1, 'screen-lecon': 1 };
+  var FULL = { 'screen-chaine': 1, 'screen-conservation': 1, 'screen-lecon': 1, 'screen-histoire': 1 };
   var current = 'screen-home';
   function show(id) {
     closeLab(current);
     if (current === 'screen-lecon' && id !== 'screen-lecon' && window.Lecons) window.Lecons.leave();
+    if (current === 'screen-histoire' && id !== 'screen-histoire' && window.Histoire) window.Histoire.leave();
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i++) screens[i].classList.toggle('active', screens[i].id === id);
     root.classList.toggle('is-full', !!FULL[id]);
@@ -184,6 +190,7 @@
   document.getElementById('btn-sandbox').addEventListener('click', function () { show('screen-sandbox'); });
   document.getElementById('btn-chaine').addEventListener('click', function () { show('screen-chaine'); });
   document.getElementById('btn-conservation').addEventListener('click', function () { show('screen-conservation'); });
+  document.getElementById('btn-story').addEventListener('click', function () { if (window.Histoire) window.Histoire.open(); });
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-go]');
     if (b) show(b.dataset.go);
@@ -198,6 +205,7 @@
       var k = (window.LECONS || []).map(function (l) { return l.id; }).indexOf(m[1]);
       if (k >= 0) { window.Lecons.open(k); return; }
     }
+    if (location.hash === '#histoire' && window.Histoire) { window.Histoire.open(); return; }
     Object.keys(HASH).forEach(function (id) { if (location.hash === HASH[id]) show(id); });
   });
 })();

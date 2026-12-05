@@ -201,6 +201,14 @@ html.is-full, html.is-full body { overflow: hidden; height: 100%; }
 .pal-trash svg { width: 40px; height: 40px; }
 .ch-palette.is-trash .pal-trash { display: flex; }
 
+/* Menu serré (mode histoire, écran peu haut) */
+.ch-stage--compact .pal-col__title { font-size: .82rem; margin-bottom: 4px; padding: 3px 4px; }
+.ch-stage--compact .pal-col__list { gap: 6px; }
+.ch-stage--compact .pal-item--source { width: 86px; min-height: 58px; padding: 4px; }
+.ch-stage--compact .pal-item--conv { width: 108px; min-height: 60px; padding: 6px 12px; }
+.ch-stage--compact .pal-item__ico { width: 28px; height: 28px; }
+.ch-stage--compact .pal-item__name { font-size: .64rem; max-width: 84px; }
+
 /* ===== Bulle d'aide « ? » ===== */
 .tip {
   position: fixed; z-index: 60; width: 270px; padding: 12px 14px; border-radius: 14px;
