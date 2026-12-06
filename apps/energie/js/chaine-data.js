@@ -121,8 +121,34 @@
         '<rect x="5" y="9" width="54" height="37" rx="5" fill="#7D8AA8" stroke="#4E5A75" stroke-width="2.4"/>' +
         '<rect x="10" y="14" width="44" height="27" rx="3" fill="#BFE3F7"/>' +
         '<path d="M10 33l11-9 8 7 9-10 16 13v7H10z" fill="#A9D98B"/><circle cx="20" cy="20" r="3" fill="#FFE58A"/>' + REFLET('M14 18l5-1') },
-    { id: 'batterie', nom: 'Batterie qui se recharge', in: 'electrique', out: ['chimique'],
-      aide: 'Branchée au chargeur, la batterie consomme de l\'électricité et la stocke en transformant les substances qu\'elle contient (une réaction chimique).',
+    { id: 'moteurelec', nom: 'Moteur électrique', in: 'electrique', out: ['mecanique', 'thermique'],
+      aide: 'Alimenté par de l\'électricité (une pile, une prise…), le moteur électrique se met à tourner et peut entraîner une roue, une hélice… Il chauffe un peu en tournant.',
+      icon: '<path d="M3 25h8M3 41h8" stroke="#C9A030" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<rect x="10" y="15" width="34" height="36" rx="7" fill="#C9D1DA" stroke="#6D7682" stroke-width="2.4"/>' +
+        '<path d="M10 24h34M10 42h34" stroke="#9AA3AD" stroke-width="1.8"/>' +
+        '<rect x="44" y="27" width="6" height="12" rx="1.5" fill="#AAB4BF" stroke="#6D7682" stroke-width="2"/>' +
+        '<path d="M50 33h11" stroke="#6D7682" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<path d="M54 22q7 4 7 11M54 44q7-4 7-11" fill="none" stroke="#3F86C8" stroke-width="2.2" stroke-linecap="round"/>' + REFLET('M15 21v24') },
+    { id: 'electrolyse', nom: 'Cuve d\'électrolyse', in: 'electrique', out: ['chimique'],
+      aide: 'Dans la cuve, l\'électricité décompose l\'eau : des bulles de gaz se forment autour des deux tiges. Ce gaz pourra brûler plus tard.',
+      icon: '<path d="M22 14V6h20v8" fill="none" stroke="#E2603A" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M30 1l-4 6h3l-2 5 6-7h-3l2-4z" fill="#FFE066" stroke="#C9A030" stroke-width="1.2" stroke-linejoin="round"/>' +
+        '<path d="M10 22h44v30q0 7-7 7H17q-7 0-7-7z" fill="#EEF7FD" stroke="#5E8FB8" stroke-width="2.4"/>' +
+        '<path d="M10 32h44v20q0 7-7 7H17q-7 0-7-7z" fill="#A4D6F3"/>' +
+        '<path d="M22 14v36M42 14v36" stroke="#6D7682" stroke-width="4.4" stroke-linecap="round"/>' +
+        '<g fill="#fff" stroke="#5E8FB8" stroke-width="1.2"><circle cx="26" cy="44" r="2.2"/><circle cx="26.5" cy="36" r="1.8"/><circle cx="25.5" cy="29" r="1.4"/><circle cx="38" cy="46" r="2.2"/><circle cx="37.5" cy="38" r="1.8"/></g>' },
+    // Science simplifiée (choix de l'enseignant) : le chargeur « remplit » la batterie, la batterie la « vide »
+    { id: 'chargeur', nom: 'Chargeur', in: 'electrique', out: ['chimique'],
+      aide: 'Branché sur une prise, le chargeur recharge la batterie : l\'électricité qu\'il consomme transforme les substances de la batterie (une réaction chimique), qui la gardent en réserve.',
+      icon: '<path d="M14 9V3M26 9V3" stroke="#7D8896" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<rect x="7" y="9" width="26" height="24" rx="5" fill="#F4F6F9" stroke="#7D8896" stroke-width="2.4"/>' +
+        '<path d="M22 14l-6 9h5l-3 7 8-10h-5l3-6z" fill="#FFE066" stroke="#C9A030" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M20 33v8q0 9 10 9h10" fill="none" stroke="#55585F" stroke-width="3" stroke-linecap="round"/>' +
+        '<rect x="40" y="26" width="19" height="34" rx="4" fill="#3E4A5C" stroke="#232B36" stroke-width="2.2"/>' +
+        '<rect x="43" y="30" width="13" height="22" rx="2" fill="#E2F3D6"/>' +
+        '<g fill="#A9D98B"><rect x="45" y="44" width="9" height="6" rx="1"/><rect x="45" y="37" width="9" height="5" rx="1"/></g>' + REFLET('M11 14v10') },
+    { id: 'batterie', nom: 'Batterie', in: 'chimique', out: ['electrique'],
+      aide: 'La batterie (d\'un téléphone, d\'une voiture électrique…) contient des substances qui réagissent entre elles (une réaction chimique) : elle fournit de l\'électricité. Une fois vide, on la recharge avec un chargeur.',
       icon: '<rect x="6" y="19" width="44" height="26" rx="5" fill="#E2F3D6" stroke="#5E9C46" stroke-width="2.4"/>' +
         '<rect x="50" y="26" width="6" height="12" rx="2" fill="#5E9C46"/>' +
         '<g fill="#A9D98B"><rect x="10" y="23" width="9" height="18" rx="2"/><rect x="21" y="23" width="9" height="18" rx="2"/></g>' +
@@ -133,8 +159,8 @@
         '<rect x="20" y="11" width="24" height="48" rx="5" fill="#8C8F9C" stroke="#55585F" stroke-width="2.4"/>' +
         '<path d="M20 16a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v14H20z" fill="#F6C26B" stroke="#55585F" stroke-width="2.4"/>' +
         '<path d="M32 16v8M28 20h8" stroke="#7A5418" stroke-width="2.4" stroke-linecap="round"/><path d="M28 47h8" stroke="#E8EAEE" stroke-width="2.4" stroke-linecap="round"/>' + REFLET('M24 34v18') },
-    { id: 'photovoltaique', nom: 'Panneau photovoltaïque', in: 'lumineuse', out: ['electrique'],
-      aide: 'Le panneau photovoltaïque capte la lumière du Soleil et fournit de l\'électricité à la maison.',
+    { id: 'photovoltaique', nom: 'Panneau solaire', in: 'lumineuse', out: ['electrique'],
+      aide: 'Le panneau solaire capte la lumière du Soleil et fournit de l\'électricité à la maison.',
       icon: '<circle cx="11" cy="11" r="6" fill="#FFDB70" stroke="#E0A33A" stroke-width="2"/>' +
         '<path d="M32 42v13M23 57h18" stroke="#7D8896" stroke-width="3" stroke-linecap="round"/>' +
         '<path d="M8 44l13-27h35l-13 27z" fill="#8FB3E6" stroke="#4B6FA8" stroke-width="2.4" stroke-linejoin="round"/>' +
@@ -160,6 +186,15 @@
         '<g fill="#F3F8FC" stroke="#5A7D99" stroke-width="2" stroke-linejoin="round"><path d="M32 32L30 18q2-3 4 0Z"/><path d="M32 32L30 18q2-3 4 0Z" transform="rotate(120 32 32)"/><path d="M32 32L30 18q2-3 4 0Z" transform="rotate(240 32 32)"/></g>' +
         '<circle cx="32" cy="32" r="3" fill="#7D8896"/>' +
         '<g fill="none" stroke="#7FB8DF" stroke-width="2" stroke-linecap="round"><path d="M8 28h8M7 36h10M50 26h7"/></g>' },
+    { id: 'barrage', nom: 'Barrage hydraulique', in: 'mecanique', out: ['electrique'],
+      aide: 'L\'eau retenue derrière le barrage tombe dans de grands tuyaux et fait tourner des turbines reliées à des alternateurs : le barrage fournit de l\'électricité.',
+      icon: '<path d="M3 22h22v36H3z" fill="#A4D6F3"/>' +
+        '<g fill="none" stroke="#4F97C9" stroke-width="2" stroke-linecap="round"><path d="M6 30q3-2 6 0t6 0M6 40q3-2 6 0t6 0"/></g>' +
+        '<path d="M24 12h10l9 46H24z" fill="#D2D9E1" stroke="#7D8896" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<rect x="25" y="6" width="8" height="6" rx="1" fill="#E6EEF5" stroke="#7D8896" stroke-width="1.6"/>' +
+        '<path d="M41 50q9 0 20 4v4H41z" fill="#A4D6F3" stroke="#4F97C9" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '<path d="M50 24l-6 10h5l-3 8 8-11h-5l3-7z" fill="#FFE066" stroke="#C9A030" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M2 58h60" stroke="#7D8896" stroke-width="2.4" stroke-linecap="round"/>' },
     { id: 'alternateur', nom: 'Alternateur', in: 'mecanique', out: ['electrique', 'thermique'],
       aide: 'Quand on fait tourner l\'axe de l\'alternateur (avec une turbine, un moteur…), il fournit de l\'électricité. Il chauffe un peu en tournant.',
       icon: '<path d="M18 13q14-9 28 0" fill="none" stroke="#7D8896" stroke-width="2.6" stroke-linecap="round"/><path d="M46 13l-1-6M46 13l-6 1" stroke="#7D8896" stroke-width="2.6" stroke-linecap="round"/>' +
@@ -173,6 +208,14 @@
         '<g stroke="#9AA6B4" stroke-width="1.6"><path d="M26 18v40M6 38h40M12 24l28 28M40 24L12 52"/></g><circle cx="26" cy="38" r="3.5" fill="#7D8896"/>' +
         '<rect x="40" y="4" width="11" height="22" rx="5.5" fill="#F2C56B" stroke="#B98544" stroke-width="2.2" transform="rotate(35 45.5 15)"/>' +
         '<circle cx="42" cy="21" r="2.4" fill="#55585F"/>' },
+    { id: 'lampedynamo', nom: 'Lampe dynamo', in: 'mecanique', out: ['lumineuse', 'thermique'],
+      aide: 'En tournant la manivelle, on fait tourner une petite dynamo cachée dans la lampe : elle allume l\'ampoule, sans pile. L\'ampoule chauffe un peu.',
+      icon: '<g stroke="#F2C94C" stroke-width="2.6" stroke-linecap="round"><path d="M8 20l-5-4M6 34H1M8 48l-5 4"/></g>' +
+        '<path d="M44 26V12h10" fill="none" stroke="#3B3B44" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect x="51" y="6" width="7" height="13" rx="2.5" fill="#8C8F9C" stroke="#3B3B44" stroke-width="1.8"/>' +
+        '<path d="M18 24h32q9 0 9 9v2q0 9-9 9H18z" fill="#55585F" stroke="#3B3B44" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<ellipse cx="16" cy="34" rx="7" ry="12" fill="#FFF3B0" stroke="#3B3B44" stroke-width="2.4"/>' +
+        '<path d="M28 29h18" stroke="#8C8F9C" stroke-width="2" stroke-linecap="round"/>' + REFLET('M13 28v6') },
     { id: 'reacteur', nom: 'Réacteur nucléaire', in: 'nucleaire', out: ['thermique'],
       aide: 'Dans le réacteur, les noyaux des atomes d\'uranium se cassent (réaction nucléaire) et dégagent énormément de chaleur, qui fait bouillir de l\'eau.',
       icon: '<path d="M8 56V34a24 24 0 0 1 48 0v22z" fill="#E3E6EC" stroke="#7C8798" stroke-width="2.4" stroke-linejoin="round"/>' +
@@ -186,14 +229,31 @@
         '<circle cx="23" cy="18" r="4.5" fill="#fff" stroke="#A77E5E" stroke-width="1.8"/><path d="M23 18l2-2" stroke="#C96A5E" stroke-width="1.6" stroke-linecap="round"/>' +
         '<rect x="20" y="29" width="24" height="20" rx="3.5" fill="#5E4A44" stroke="#A77E5E" stroke-width="2"/>' +
         '<path d="M32 32c4 5 7 7 7 10.5a7 7 0 0 1-14 0c0-3.5 3-5.5 7-10.5z" fill="#F7A35C"/><path d="M32 38c2 2.5 3 3.5 3 5a3 3 0 0 1-6 0c0-1.5 1-2.5 3-5z" fill="#FFE58A"/>' },
+    { id: 'gaziniere', nom: 'Gazinière', in: 'chimique', out: ['thermique', 'lumineuse'],
+      aide: 'La gazinière brûle du gaz (une combustion, réaction chimique). Ses petites flammes bleues chauffent la casserole.',
+      icon: '<g fill="#8FC3F5" stroke="#3F6FC8" stroke-width="1.6" stroke-linejoin="round">' +
+        '<path d="M16 40c-3-6 0-10 2-15 1 5 4 8 3 15z"/><path d="M26 40c-3-7 0-12 3-17 1 6 4 9 3 17z"/><path d="M36 40c-3-7 0-12 3-17 1 6 4 9 3 17z"/><path d="M46 40c-3-6 0-10 2-15 1 5 4 8 3 15z"/></g>' +
+        '<ellipse cx="32" cy="42" rx="20" ry="5" fill="#8C8F9C" stroke="#3B3B44" stroke-width="2.2"/>' +
+        '<path d="M6 38h12M46 38h12" stroke="#3B3B44" stroke-width="3" stroke-linecap="round"/>' +
+        '<rect x="3" y="46" width="58" height="13" rx="3" fill="#55585F" stroke="#3B3B44" stroke-width="2.2"/>' +
+        '<g fill="#BAC4D0" stroke="#3B3B44" stroke-width="1.4"><circle cx="16" cy="52.5" r="3"/><circle cx="48" cy="52.5" r="3"/></g>' },
     { id: 'turbine', nom: 'Turbine à vapeur', in: 'thermique', out: ['mecanique'],
       aide: 'La vapeur très chaude et sous pression souffle sur les ailettes de la turbine et la fait tourner très vite.',
       icon: '<g fill="#EEF2F6" stroke="#A9B7C6" stroke-width="1.8"><circle cx="9" cy="24" r="5"/><circle cx="7" cy="34" r="5.5"/><circle cx="10" cy="44" r="4.5"/></g>' +
         '<path d="M54 31h8v6h-8z" fill="#BAC4D0" stroke="#7D8896" stroke-width="1.8"/>' +
         '<path d="M15 23l39-9v40l-39-9z" fill="#CBD5E1" stroke="#6B7A8F" stroke-width="2.4" stroke-linejoin="round"/>' +
         '<g stroke="#6B7A8F" stroke-width="2" stroke-linecap="round"><path d="M23 22v24M31 20v28M39 18v32M47 16v36"/></g>' + REFLET('M19 27l8-2') },
-    { id: 'voiture', nom: 'Moteur de voiture', in: 'chimique', out: ['mecanique', 'thermique'],
-      aide: 'Le moteur brûle l\'essence (une combustion, réaction chimique) pour faire avancer la voiture. Il devient aussi très chaud.',
+    { id: 'geothermie', nom: 'Centrale géothermique', in: 'thermique', out: ['electrique'],
+      aide: 'La chaleur des profondeurs de la Terre fait bouillir de l\'eau. La vapeur fait tourner une turbine reliée à un alternateur, qui fournit de l\'électricité.',
+      icon: '<path d="M2 50h60v12H2z" fill="#D98A6A"/>' +
+        '<path d="M6 56q6-4 12 0t12 0 12 0 12 0" fill="none" stroke="#F4908A" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<g fill="#FFFFFF" stroke="#B9C3CF" stroke-width="1.6"><circle cx="47" cy="15" r="6"/><circle cx="54" cy="8" r="4.6"/><circle cx="42" cy="7" r="3.8"/></g>' +
+        '<path d="M42 50V22h10v28" fill="#CBD7E3" stroke="#7D8896" stroke-width="2.2"/>' +
+        '<path d="M6 50V32h32v18z" fill="#E3E8ED" stroke="#7D8896" stroke-width="2.4"/>' +
+        '<path d="M24 35l-5 8h4l-2 6 7-9h-4l2-5z" fill="#FFE066" stroke="#C9A030" stroke-width="1.3" stroke-linejoin="round"/>' +
+        '<path d="M2 50h60" stroke="#9A5A40" stroke-width="2.4"/>' },
+    { id: 'voiture', nom: 'Moteur thermique', in: 'chimique', out: ['mecanique', 'thermique'],
+      aide: 'Le moteur thermique (celui d\'une voiture, d\'un camion…) brûle de l\'essence, du gazole ou du gaz (une combustion, réaction chimique) pour faire tourner les roues. Il devient aussi très chaud.',
       icon: '<g fill="#E3E8EE" stroke="#A9B7C6" stroke-width="1.6"><circle cx="5" cy="44" r="3"/><circle cx="4" cy="36" r="2.2"/></g>' +
         '<path d="M8 44l6-13q2-5 8-5h20q5 0 8 4l8 10q3 1 3 4v6H8z" fill="#F5A3A3" stroke="#C9605F" stroke-width="2.4" stroke-linejoin="round"/>' +
         '<path d="M18 32q1-2 4-2h7v9H15zM33 30h8q2 0 4 2l5 7H33z" fill="#D5ECF8" stroke="#C9605F" stroke-width="1.8" stroke-linejoin="round"/>' +
@@ -212,6 +272,12 @@
         '<path d="M32 26v4" stroke="#55585F" stroke-width="2" stroke-linecap="round"/>' +
         '<path d="M23 30h18v26a3 3 0 0 1-3 3H26a3 3 0 0 1-3-3z" fill="#FBE3EC" stroke="#C98AA5" stroke-width="2.4" stroke-linejoin="round"/>' +
         '<path d="M23 31h18v4q-3 0-3 4t-3 0-3-2-3 1-3-2-3 0z" fill="#F8D2E0"/>' + REFLET('M27 40v12') },
+    { id: 'batonlumineux', nom: 'Bâton lumineux', in: 'chimique', out: ['lumineuse'],
+      aide: 'Quand on plie le bâton, deux liquides se mélangent et réagissent (une réaction chimique) : le bâton brille d\'une lumière colorée, sans chauffer.',
+      icon: '<circle cx="32" cy="32" r="27" fill="#DFFFC7" opacity=".75"/>' +
+        '<g transform="rotate(35 32 32)"><rect x="26" y="5" width="12" height="54" rx="6" fill="#A6F07A" stroke="#4F9E2E" stroke-width="2.4"/>' +
+        '<rect x="26" y="5" width="12" height="7" rx="3" fill="#E8F7DD" stroke="#4F9E2E" stroke-width="2"/><rect x="26" y="52" width="12" height="7" rx="3" fill="#E8F7DD" stroke="#4F9E2E" stroke-width="2"/>' +
+        '<path d="M30 16v30" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/></g>' },
     { id: 'humain', nom: 'Être humain', in: 'chimique', out: ['mecanique', 'thermique'],
       aide: 'Grâce aux aliments que nous mangeons et digérons, nos muscles peuvent nous faire bouger. Notre corps produit aussi de la chaleur : on transpire quand on fait du sport.',
       icon: '<circle cx="38" cy="10" r="6.5" fill="#F6CFA8" stroke="#B98A5E" stroke-width="2.2"/>' +
@@ -224,6 +290,14 @@
       icon: '<path d="M32 44V20" stroke="#5E9C46" stroke-width="3" stroke-linecap="round"/>' +
         '<g fill="#A9D98B" stroke="#5E9C46" stroke-width="2.2" stroke-linejoin="round"><path d="M32 32c-11 0-16-7-16-14 9 0 16 5 16 14z"/><path d="M32 26c10 0 15-6 15-13-9 0-15 5-15 13z"/><path d="M32 20c-3-5-1-12 0-15 2 3 4 10 0 15z"/></g>' +
         '<path d="M18 44h28l-4 15H22z" fill="#E7A67D" stroke="#A8653E" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 44h32" stroke="#A8653E" stroke-width="3" stroke-linecap="round"/>' },
+    { id: 'photolyse', nom: 'Photolyse', in: 'lumineuse', out: ['chimique'],
+      aide: 'Grâce à une substance spéciale, la lumière décompose l\'eau : des bulles de gaz se forment. Ce gaz pourra brûler plus tard.',
+      icon: '<circle cx="11" cy="11" r="7" fill="#FFDB70" stroke="#E0A33A" stroke-width="2"/>' +
+        '<g stroke="#F2B544" stroke-width="2.6" stroke-linecap="round"><path d="M20 18l8 8M13 22l3 9M22 11l9 3"/></g>' +
+        '<path d="M22 30h36v22q0 7-7 7H29q-7 0-7-7z" fill="#A4D6F3" stroke="#5E8FB8" stroke-width="2.4"/>' +
+        '<path d="M22 30h36" stroke="#5E8FB8" stroke-width="2.4"/>' +
+        '<rect x="30" y="48" width="20" height="6" rx="2" fill="#7FB08A" stroke="#4E7F5E" stroke-width="1.6"/>' +
+        '<g fill="#fff" stroke="#5E8FB8" stroke-width="1.2"><circle cx="34" cy="42" r="2.2"/><circle cx="41" cy="37" r="1.8"/><circle cx="46" cy="43" r="2"/><circle cx="38" cy="25" r="1.8"/><circle cx="45" cy="21" r="1.4"/></g>' },
     { id: 'frein', nom: 'Frein', in: 'mecanique', out: ['thermique'],
       aide: 'Le frein frotte contre la roue qui tourne pour la ralentir. Ce frottement fait beaucoup chauffer le disque.',
       icon: '<circle cx="28" cy="36" r="22" fill="#D6DCE3" stroke="#6D7D90" stroke-width="2.4"/>' +
@@ -237,7 +311,15 @@
         '<path d="M32 4c-6 0-9 9-9 19 0 9 3 16 5 23h8c2-7 5-14 5-23 0-10-3-19-9-19z" fill="#FFE58A" stroke="#C4698A" stroke-width="1.8"/>' +
         '<path d="M27 46l1 7M37 46l-1 7" stroke="#8A5E36" stroke-width="1.6"/>' +
         '<rect x="26" y="53" width="12" height="8" rx="2" fill="#C99A6B" stroke="#8A5E36" stroke-width="2"/>' + REFLET('M17 18q2-7 9-10') },
-    // Ajoutés avec le mode histoire (époque 1)
+    { id: 'cuisson', nom: 'Viande qui cuit', in: 'thermique', out: ['chimique'],
+      aide: 'Dans la poêle chaude, la chaleur transforme la viande (des réactions chimiques) : sa couleur, son goût et ses nutriments changent.',
+      icon: '<g fill="none" stroke="#C9CED6" stroke-width="2.4" stroke-linecap="round"><path d="M20 22q-4-5 0-9t0-9M32 20q-4-5 0-9t0-9M44 22q-4-5 0-9t0-9"/></g>' +
+        '<path d="M48 44h14" stroke="#3B3B44" stroke-width="5" stroke-linecap="round"/>' +
+        '<path d="M3 40h47q0 14-12 14H15Q3 54 3 40z" fill="#55585F" stroke="#3B3B44" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M10 40q-1-12 16-13 15-1 17 7 1 6-5 6z" fill="#B5654A" stroke="#7A3A26" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<g stroke="#6E2E1C" stroke-width="2" stroke-linecap="round"><path d="M17 37l6-7M25 37l6-7M33 37l5-6"/></g>' +
+        '<path d="M8 58q4-3 8 0t8 0 8 0 8 0" fill="none" stroke="#F4908A" stroke-width="2.2" stroke-linecap="round"/>' },
+    // Feu de camp et bâtons frottés
     { id: 'feudecamp', nom: 'Feu de camp', in: 'chimique', out: ['thermique', 'lumineuse'],
       aide: 'Le bois brûle (une combustion, réaction chimique). On fait un feu de camp surtout pour se réchauffer ; il éclaire aussi.',
       icon: '<path d="M32 6c6 9 14 15 14 26a14 14 0 0 1-28 0c0-7 4-10 6-15 2 4 4 6 6 6 0-6 0-11 2-17z" fill="#FFB347" stroke="#E2603A" stroke-width="2.2" stroke-linejoin="round"/>' +
@@ -250,7 +332,7 @@
         '<path d="M4 50h56" stroke="#8A5E36" stroke-width="8" stroke-linecap="round"/><path d="M4 50h56" stroke="#C99A6B" stroke-width="4" stroke-linecap="round"/>' +
         '<path d="M14 60L50 14" stroke="#8A5E36" stroke-width="7" stroke-linecap="round"/><path d="M14 60L50 14" stroke="#D9B07C" stroke-width="3.4" stroke-linecap="round"/>' +
         '<g fill="#FFB347" stroke="#E2603A" stroke-width="1"><circle cx="18" cy="43" r="2.6"/><circle cx="27" cy="44" r="2"/><circle cx="23" cy="38" r="1.6"/></g>' },
-    // Ajoutés avec le mode histoire (époque 2)
+    // Bœuf et moulin à eau
     { id: 'boeuf', nom: 'Bœuf', in: 'chimique', out: ['mecanique', 'thermique'],
       aide: 'Comme nous, le bœuf tire son énergie de ce qu\'il mange (l\'herbe). Ses muscles lui permettent de tirer une charrue ou une charrette ; son corps produit aussi de la chaleur.',
       icon: '<g stroke="#6E4524" stroke-width="5" stroke-linecap="round"><path d="M22 42v14M29 43v14M44 43v14M51 42v14"/></g>' +
@@ -272,21 +354,7 @@
         '<circle cx="18" cy="38" r="15" fill="none" stroke="#7A5530" stroke-width="3.4"/>' +
         '<g stroke="#B9874F" stroke-width="2.2"><path d="M18 23v30M3 38h30M7.4 27.4l21.2 21.2M28.6 27.4L7.4 48.6"/></g>' +
         '<g fill="#C99A6B" stroke="#7A5530" stroke-width="1.6"><rect x="15" y="19" width="6" height="6" rx="1"/><rect x="15" y="51" width="6" height="6" rx="1"/><rect x="-1" y="35" width="6" height="6" rx="1"/><rect x="31" y="35" width="6" height="6" rx="1"/></g>' +
-        '<circle cx="18" cy="38" r="3.4" fill="#7A5530"/>' },
-    // Seulement dans le mode histoire : même fonctionnement et même but qu'une bougie (pas dans le menu du labo)
-    { id: 'torche', nom: 'Torche', in: 'chimique', out: ['thermique', 'lumineuse'], cache: true,
-      aide: 'Le bois de la torche brûle (une combustion, réaction chimique). Sa grande flamme chauffe beaucoup et éclaire un peu.',
-      icon: '<path d="M29 62l5-30" stroke="#8A5E36" stroke-width="6.4" stroke-linecap="round"/><path d="M29 62l5-30" stroke="#C99A6B" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<path d="M33 3c8 9 13 14 13 21a12 12 0 0 1-24 0c0-6 3-9 6-13 2 3 3 5 5 5 0-5-1-9 0-13z" fill="#FFB347" stroke="#E2603A" stroke-width="2.2" stroke-linejoin="round"/>' +
-        '<path d="M34 15c3 3 6 6 6 9a6 6 0 0 1-12 0c0-3 3-6 6-9z" fill="#FFE58A"/>' +
-        '<path d="M26 31h15l-2 8H28z" fill="#C9A27A" stroke="#8A5E36" stroke-width="2" stroke-linejoin="round"/><path d="M28 35h12" stroke="#8A5E36" stroke-width="1.6"/>' },
-    { id: 'lampegraisse', nom: 'Lampe à graisse', in: 'chimique', out: ['thermique', 'lumineuse'], cache: true,
-      aide: 'Une pierre creusée remplie de graisse, avec une mèche. La graisse brûle doucement (une combustion, réaction chimique) : la petite flamme éclaire longtemps.',
-      icon: '<path d="M45 14c4 5 7 8 7 12a7 7 0 0 1-14 0c0-4 3-7 7-12z" fill="#FFB347" stroke="#E2603A" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M45 21c2 2 3 4 3 6a3 3 0 0 1-6 0c0-2 1-4 3-6z" fill="#FFE58A"/>' +
-        '<path d="M41 40l4-6" stroke="#55585F" stroke-width="2.2" stroke-linecap="round"/>' +
-        '<path d="M5 39q27 6 54 0-3 19-27 19T5 39z" fill="#C9C1B4" stroke="#7D7466" stroke-width="2.4" stroke-linejoin="round"/>' +
-        '<ellipse cx="32" cy="39.5" rx="26" ry="4.5" fill="#F3E3B5" stroke="#7D7466" stroke-width="2"/>' + REFLET('M12 46q6 6 14 7') }
+        '<circle cx="18" cy="38" r="3.4" fill="#7A5530"/>' }
   ];
 
   window.CHAINE_DATA = { FORMES: FORMES, ORDRE_FORMES: ORDRE_FORMES, SOURCES: SOURCES, CONVERTISSEURS: CONVERTISSEURS };

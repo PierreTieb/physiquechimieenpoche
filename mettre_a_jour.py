@@ -51,7 +51,12 @@ SURVEILLE = {
               'screen-sonar', 'const Sim', 'emissions:', 'recus', 'echos', 'dataset.scen', 'id="id-res"', 'id-res--', 'r.dataset.type = kind',
               'screen-doppler', 'dataset.etat', "dataset.vitesse=String(st.v)", 'dataset.sens=SENS[st.mode]', "elo:'eloignement'"],
     'electricite': ['lab-host', "fire('burn')", "'surtension'", 'relation:', 'names:', 'elec-lessons-done', 'window.LessonsData'],
-    'questions': ['id="lvl"', 'Noyau d’atome', 'Atome d’oxygène', 'Voie lactée', "classList.add('strike')", 'c-sun', 'dataset.x', 'OBS=[270,240]'],
+    'energie': ['window.Chaine = { create', 'function paths()', 'ok: nodeOk(n)', 'link: n.kind', "'screen-course'", 'cc-kicker',
+                "'Duel ' + run.duel + ' · '", 'cc-res', 'cc-duo', 'energie.challenge.record', 'MEDAILLES', 'window.CHALLENGE_DATA',
+                'energie.lecons.finies', 'window.LECONS', "niveau: '5e'",
+                'window.Conservation = { create', 'conservation-host', '[60, 16]', 'state: state', 'running: S.running', 'stopped: S.stopped', 'h: y(S.x)'],
+    'questions': ['id="lvl"', 'Noyau d’atome', 'Atome d’oxygène', 'Voie lactée', "classList.add('strike')", 'c-sun', 'dataset.x', 'OBS=[270,240]',
+                  'id="mag"', 'dataset.sujet=cur', 'dataset.lus=s.P.filter', "terre:{le:'la Terre'"],
     'realite': ["'rx-banner rx-banner--'", 'Transformation équilibrée !'],
 }
 

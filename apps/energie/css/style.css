@@ -68,13 +68,6 @@ html[data-ambiance="nuit"] {
   --title: #F4F2FF; --title-shadow: rgba(0,0,0,.6); --subtitle: #C9D2F2;
   --stars: 1;
 }
-html[data-ambiance="orage"] {
-  --sky-top: #3D464F; --sky-mid: #6C7781; --sky-low: #9AA3AA;
-  --hill-far: #7D8A80; --hill-mid: #5B6E5A; --hill-near: #3F5240;
-  --turbine: #D3D9DD; --glow: rgba(200,210,220,.15);
-  --title: #FFFFFF; --title-shadow: rgba(0,0,0,.5); --subtitle: #E6EBEF;
-  --clouds: 1;
-}
 html[data-ambiance="hiver"] {
   --sky-top: #8FAECB; --sky-mid: #CFDDEA; --sky-low: #F4F8FB;
   --hill-far: #E3EBF2; --hill-mid: #D2DEE8; --hill-near: #C2D1DE;
@@ -138,10 +131,6 @@ html[data-ambiance="canicule"] {
   animation: snow 9s linear infinite;
 }
 @keyframes snow { to { background-position: 40px 180px, -30px 180px, 20px 180px, -20px 180px, 30px 180px; } }
-/* Éclair : seulement pendant l'orage */
-.sky__flash { background: #fff; opacity: 0; }
-html[data-ambiance="orage"] .sky__flash { animation: flash 7s infinite; }
-@keyframes flash { 0%, 88%, 100% { opacity: 0; } 89% { opacity: .55; } 90% { opacity: .05; } 91.5% { opacity: .4; } 94% { opacity: 0; } }
 
 /* ===== Décor : collines et éoliennes ===== */
 .land { position: fixed; left: -3%; right: -3%; bottom: 0; height: 40vh; min-height: 210px; z-index: -2; pointer-events: none; opacity: .38; filter: blur(5px); }
@@ -152,8 +141,8 @@ html[data-ambiance="orage"] .sky__flash { animation: flash 7s infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .turbine__rotor, .sky__clouds, .sky__snow, .sky__stars, .sky__flash,
-  .mode-btn--orage::before, .mode-btn__bolt, .mode-btn--hiver::before, .heat-waves { animation: none !important; }
+  .turbine__rotor, .sky__clouds, .sky__snow, .sky__stars,
+  .mode-btn--hiver::before, .heat-waves { animation: none !important; }
   html { --ambiance-speed: 0s; }
 }
 
@@ -247,27 +236,6 @@ html[data-ambiance="orage"] .sky__flash { animation: flash 7s infinite; }
 .mode-btn__moon { position: absolute; z-index: 1; right: 8px; top: 6px; width: 30px; height: 30px; }
 .mode-btn--nuit .mode-btn__ico { top: auto; bottom: 14px; transform: none; }
 
-/* Mode histoire : l'orage, nuages sombres et éclairs (pas de pluie) */
-.mode-btn--orage {
-  --c-dark: #262D33; --c-text: #F3F6F9; --c-inset: rgba(255,255,255,.18); --c-shine: rgba(255,255,255,.18);
-  background:
-    radial-gradient(ellipse 40% 38% at 14% -4%, rgba(38,44,51,.95), transparent 70%),
-    radial-gradient(ellipse 34% 32% at 50% 0%, rgba(54,61,69,.9), transparent 70%),
-    radial-gradient(ellipse 42% 40% at 88% -6%, rgba(34,40,46,.95), transparent 70%),
-    radial-gradient(ellipse 55% 26% at 36% 34%, rgba(92,100,109,.55), transparent 70%),
-    radial-gradient(ellipse 50% 22% at 78% 40%, rgba(84,92,101,.5), transparent 70%),
-    linear-gradient(180deg, #56606A 0%, #6D7882 55%, #8A949C 100%);
-}
-/* L'éclair illumine le bouton de temps en temps */
-.mode-btn--orage::before {
-  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
-  background: radial-gradient(ellipse 75% 110% at calc(100% - 26px) 0%, rgba(255,255,255,.8), rgba(255,255,255,.18) 60%, transparent 85%);
-  animation: flash 6s 1.5s infinite;
-}
-.mode-btn__bolt { position: absolute; z-index: 1; right: 10px; top: 5px; width: 28px; height: 28px; opacity: .6; animation: bolt 6s 1.5s infinite; }
-@keyframes bolt { 0%, 88%, 100% { opacity: .6; } 89%, 91.5% { opacity: 1; } 90% { opacity: .75; } }
-.mode-btn--orage .mode-btn__ico { top: auto; bottom: 12px; transform: none; }
-
 /* Chaîne d'énergie : l'hiver, ciel pâle, neige qui tombe, congères */
 .mode-btn--hiver {
   --c-dark: #7E9CBA; --c-text: #1C3A5C;
@@ -356,4 +324,4 @@ html[data-ambiance="orage"] .sky__flash { animation: flash 7s infinite; }
    Sinon les éoliennes (dans un calque flouté) et le ciel feraient recalculer le flou à chaque image,
    ainsi que l'effet « verre dépoli » des bandeaux, et les animations des activités en seraient ralenties. */
 html.is-full .turbine__rotor, html.is-full .sky__stars, html.is-full .sky__clouds,
-html.is-full .sky__snow, html.is-full .sky__flash { animation-play-state: paused; }
+html.is-full .sky__snow { animation-play-state: paused; }

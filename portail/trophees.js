@@ -26,13 +26,16 @@ window.Trophees = (function () {
     { id: 'premiers-pas', metal: 'bronze', titre: 'Premiers pas', desc: 'Ouvre au moins une fois toutes les applications' },
     { id: 'chimiste-herbe', metal: 'bronze', titre: 'Chimiste en herbe', desc: 'Termine 3 leçons de Chimie' },
     { id: 'electricien-herbe', metal: 'bronze', titre: 'Électricien(ne) en herbe', desc: 'Termine 3 leçons d\'Électricité' },
+    { id: 'energie-herbe', metal: 'bronze', titre: 'Énergéticien(ne) en herbe', desc: 'Termine 3 leçons d\'Énergie' },
     { id: 'obstacle-repere', metal: 'bronze', titre: 'Obstacle repéré !', desc: 'Repère un obstacle avec ton sonar' },
     { id: 'bon-debut', metal: 'bronze', titre: 'Un bon début', desc: 'Obtiens 3 médailles de bronze' },
     { id: 'petit-pas', metal: 'bronze', titre: 'Un petit pas pour l\'Homme...', desc: 'Passe de l\'atome à la galaxie pour la première fois' },
     { id: 'chaud1', metal: 'bronze', titre: 'Attention c\'est chaud !', secret: true },          // brûler complètement un fil par court-circuit, au Laboratoire de l'Électricité
     { id: 'nullos', metal: 'bronze', titre: 'Nullos', secret: true },                            // passer 5 questions dans une même partie du Challenge de Chimie
+    { id: 'retour-maison', metal: 'bronze', titre: 'Retour maison !', secret: true },            // ouvrir le dernier point lumineux de la Terre (6e secret, les animaux) dans « Comment marchent les aimants ? » de Questions
     { id: 'chimiste-cale', metal: 'argent', titre: 'Chimiste calé(e)', desc: 'Termine 6 leçons de Chimie' },
     { id: 'electricien-cale', metal: 'argent', titre: 'Électricien(ne) calé(e)', desc: 'Termine 6 leçons d\'Électricité' },
+    { id: 'energie-cale', metal: 'argent', titre: 'Énergéticien(ne) calé(e)', desc: 'Termine toutes les leçons de 5e d\'Énergie' },
     { id: 'musique', metal: 'argent', titre: 'La musique dans la peau', desc: 'Joue un morceau de musique en entier' },
     { id: 'belle-avancee', metal: 'argent', titre: 'Une belle avancée', desc: 'Obtiens 3 médailles d\'argent' },
     { id: 'chargez', metal: 'argent', titre: 'Chargez !', desc: 'Fais tomber la foudre' },
@@ -40,8 +43,10 @@ window.Trophees = (function () {
     { id: 'perdre', metal: 'argent', titre: 'Je peux pas le perdre', secret: true },             // 30 émissions sur le même scénario (mode libre compris)
     { id: 'chaud2', metal: 'argent', titre: 'Attention très chaud !!', secret: true },            // voir toutes les couleurs de flamme des ions au bec Bunsen
     { id: 'tremblotte', metal: 'argent', titre: 'J\'ai la tremblotte', secret: true },          // une lampe, un moteur et une DEL qui tremblent en même temps
+    { id: 'equilibriste', metal: 'argent', titre: 'Équilibriste', secret: true },                // laisser l'objet 3 s au sommet de la bosse centrale, au labo de l'énergie mécanique de l'Énergie (16 m sans frottement…)
     { id: 'specialiste-chimie', metal: 'or', titre: 'Spécialiste de la Chimie', desc: 'Termine toutes les leçons de Chimie' },
     { id: 'specialiste-elec', metal: 'or', titre: 'Spécialiste de l\'Électricité', desc: 'Termine toutes les leçons d\'Électricité' },
+    { id: 'specialiste-energie', metal: 'or', titre: 'Spécialiste de l\'Énergie', desc: 'Termine toutes les leçons d\'Énergie' },
     { id: 'pas-mal', metal: 'or', titre: 'Pas mal du tout !', desc: 'Obtiens 3 médailles d\'or' },
     { id: 'maestro', metal: 'or', titre: 'Maestro !', desc: 'Branche 6 buzzers en dérivation en même temps' },
     { id: 'duelliste', metal: 'or', titre: 'Joyeux duelliste', desc: 'Affronte un adversaire dans un mode Duel' },
@@ -50,8 +55,10 @@ window.Trophees = (function () {
     { id: 'pile-poil', metal: 'or', titre: '(Pi)le poil la bonne fréquence', secret: true },      // rester à 314 Hz pendant au moins 3,14 s
     { id: 'trop', metal: 'or', titre: 'Non là c\'est trop', secret: true },                      // des coefficients 9 dans toutes les cases d'une équation à équilibrer
     { id: 'chaud3', metal: 'or', titre: 'Attention super chaud !!!', secret: true },             // atteindre la température maximale (500 °C) du graphique de température
+    { id: 'unlimited', metal: 'or', titre: 'Unlimited power !', secret: true },                  // une chaîne d'énergie qui marche et repasse par le même convertisseur (éolienne → ventilateur → éolienne, panneau solaire → lampe → panneau solaire…)
     { id: 'boom', metal: 'or', titre: 'ET BOOM !', secret: true },                                // une animation complète de l'effet Doppler à 340 m/s pile, voiture qui arrive au récepteur (approche ou les deux)
     { id: 'competition', metal: 'platine', titre: 'Esprit de compétition', desc: 'Termine 5 parties en mode Duel' },
+    { id: 'recyclage', metal: 'platine', titre: 'Recyclage', desc: 'Construis une chaîne d\'énergie qui marche avec au moins 10 convertisseurs différents' },
     { id: 'chimie-augmentee', metal: 'platine', titre: 'Chimie augmentée', desc: 'Équilibre une équation chimique en réalité augmentée' },
     { id: 'armada', metal: 'platine', titre: 'Armada !', secret: true },                         // mode libre : 10 obstacles ou plus, une émission dont tous les échos reviennent au sonar
     { id: 'respect', metal: 'platine', titre: 'Alors là, respect !', secret: true },             // obtenir 3 médailles de platine
@@ -91,24 +98,36 @@ window.Trophees = (function () {
     verifier();
     return s[nom];
   }
-  // Leçons terminées d'une appli (calculées par son observateur, qui connaît la liste des leçons)
+  // Leçons terminées d'une appli (calculées par son observateur, qui connaît la liste des leçons).
+  // L'Énergie ajoute ses leçons de 5e : faites, total, faites en 5e, total de 5e
   function lecons(appli, faites, total) {
     var s = lire(KEY_SUIVI);
     s.lecons = s.lecons || {};
-    s.lecons[appli] = [faites, total];
+    s.lecons[appli] = [].slice.call(arguments, 1);
+    ecrire(KEY_SUIVI, s);
+    verifier();
+  }
+  // Médaille du record d'une appli qui ne l'enregistre pas elle-même (l'Énergie ne garde que son meilleur temps :
+  // son observateur calcule la médaille avec les seuils de l'appli) ; '' : pas de médaille
+  function medaille(appli, metal) {
+    var s = lire(KEY_SUIVI);
+    s.medailles = s.medailles || {};
+    if (s.medailles[appli] === metal) return;
+    s.medailles[appli] = metal;
     ecrire(KEY_SUIVI, s);
     verifier();
   }
 
   /* ---------- Trophées tirés de ce qui est déjà enregistré ---------- */
   var RANG = { bronze: 1, argent: 2, or: 3, platine: 4 };
-  // Meilleure médaille de chaque challenge (Chimie : 4e, 3e, La totale ; Conversions : 4e, 3e ; Électricité).
+  // Meilleure médaille de chaque challenge (Chimie : 4e, 3e, La totale ; Conversions : 4e, 3e ; Électricité ; Énergie).
   // Une médaille compte aussi pour les métaux inférieurs ; les duels n'enregistrent pas de record.
   function medailles() {
     var rangs = [], ch = lire('chimie-challenge-best'), cv = lire('conv-challenge-best'), el = lire('elec-challenge-best');
     Object.keys(ch).forEach(function (k) { rangs.push(RANG[ch[k] && ch[k].medal] || 0); });
     Object.keys(cv).forEach(function (k) { rangs.push(RANG[cv[k] && cv[k].medal] || 0); });
     rangs.push(RANG[el.medal] || 0);
+    rangs.push(RANG[(lire(KEY_SUIVI).medailles || {}).energie] || 0);
     return function (metal) { return rangs.filter(function (r) { return r >= RANG[metal]; }).length; };
   }
   function verifier() {
@@ -125,6 +144,13 @@ window.Trophees = (function () {
       if (n[0] >= 6) unlock(a[2]);
       if (n[1] && n[0] >= n[1]) unlock(a[3]);
     });
+    // Énergie (7 leçons : 4 de 5e, 3 de 3e) : 3 leçons, puis toutes celles de 5e, puis toutes
+    var en = l.energie;
+    if (en) {
+      if (en[0] >= 3) unlock('energie-herbe');
+      if (en[3] && en[2] >= en[3]) unlock('energie-cale');
+      if (en[1] && en[0] >= en[1]) unlock('specialiste-energie');
+    }
     if ((s.duels || 0) >= 5) unlock('competition');
   }
 
@@ -228,6 +254,6 @@ window.Trophees = (function () {
 
   return {
     TROPHEES: TROPHEES, METAUX: METAUX, TEINTES: TEINTES,
-    unlock: unlock, obtenus: obtenus, ajoute: ajoute, compteur: compteur, lecons: lecons, verifier: verifier, svg: svg
+    unlock: unlock, obtenus: obtenus, ajoute: ajoute, compteur: compteur, lecons: lecons, medaille: medaille, verifier: verifier, svg: svg
   };
 })();

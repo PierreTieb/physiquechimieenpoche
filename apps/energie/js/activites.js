@@ -105,6 +105,8 @@
     return '<div class="mini">' + items.map(function (p) {
       if (p[0] === 'fleche') return fleche(p[1], p[2]);
       if (p[0] === 'fourche') return '<span class="mini-fork">' + p[1].map(function (f) { return fleche(f[0], f[1]); }).join('') + '</span>';
+      // Convertisseur à retrouver (Challenge) : un ovale vide avec un « ? »
+      if (p[0] === 'cache') return '<span class="mini-p mini-p--conv mini-p--cache"><span class="mini-q">?</span></span>';
       var d = Chaine.REF[p[0] + ':' + p[1]];
       return '<span class="mini-p mini-p--' + p[0] + '">' + ico(p[1], 'mini-p__ico') + '<span>' + (p[2] || (d && d.nom) || p[1]) + '</span></span>';
     }).join('') + '</div>';

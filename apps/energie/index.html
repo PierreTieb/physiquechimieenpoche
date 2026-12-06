@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/chaine.css">
 <link rel="stylesheet" href="css/lecons.css">
-<link rel="stylesheet" href="css/histoire.css">
+<link rel="stylesheet" href="css/challenge.css">
 </head>
 <body>
 
@@ -23,7 +23,6 @@
     <div class="sky__stars"></div>
     <div class="sky__clouds"></div>
     <div class="sky__snow"></div>
-    <div class="sky__flash"></div>
   </div>
   <div class="land" aria-hidden="true">
     <svg class="land__layer" viewBox="0 0 1000 400" preserveAspectRatio="none">
@@ -86,23 +85,6 @@
         </g></svg>
       </button>
 
-      <!-- Mode histoire : l'orage (nuages sombres, éclairs, pas de pluie) -->
-      <button type="button" id="btn-story" class="mode-btn mode-btn--orage mode-btn--icon">
-        <svg class="mode-btn__bolt" viewBox="0 0 40 40" aria-hidden="true"><g filter="url(#pastel)"><path d="M23 2L9 22h9l-4 16 17-22h-9l5-14z" fill="#FFE58A" stroke="#D6A93A" stroke-width="1.6" stroke-linejoin="round"/></g></svg>
-        <span class="mode-btn__title">Mode histoire</span>
-        <span class="mode-btn__subtitle">Suivre l'énergie de sa production jusqu'à chez toi, chapitre après chapitre</span>
-        <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
-          <path d="M5 20L32 24L59 20V51L32 55L5 51Z" fill="#F4A98A"/>
-          <path d="M9 16C17 13 26 15 32 21V51C26 46 17 45 9 47Z" fill="#FFF3DA"/>
-          <path d="M55 16C47 13 38 15 32 21V51C38 46 47 45 55 47Z" fill="#FBE7C2"/>
-          <path d="M9 16C17 13 26 15 32 21C38 15 47 13 55 16V47C47 45 38 46 32 51C26 46 17 45 9 47Z" fill="none" stroke="#9C7A55" stroke-width="2.2" stroke-linejoin="round"/>
-          <path d="M32 21V51" stroke="#9C7A55" stroke-width="2"/>
-          <g stroke="#C7A27C" stroke-width="1.8" stroke-linecap="round"><path d="M14 24q6-1 13 2M14 30q6-1 13 2M14 36q6-1 13 2M37 26q7-3 13-2M37 32q7-3 13-2M37 38q5-2 9-2"/></g>
-          <path d="M44 15v13l3-3 3 3V14.6" fill="#EE8E8E" stroke="#C86464" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M5 20L32 24L59 20V51L32 55L5 51Z" fill="none" stroke="#C9714F" stroke-width="2" stroke-linejoin="round" opacity=".75"/>
-        </g></svg>
-      </button>
-
       <!-- Challenge : la nuit, lune en haut à droite -->
       <button type="button" id="btn-challenge" class="mode-btn mode-btn--nuit mode-btn--icon">
         <svg class="mode-btn__deco" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -111,7 +93,8 @@
         </svg>
         <svg class="mode-btn__moon" viewBox="0 0 40 40" aria-hidden="true"><g filter="url(#pastel)"><path d="M26 5A15 15 0 1 0 35 27 12 12 0 1 1 26 5Z" fill="#F8F3DC"/><circle cx="17" cy="27" r="2" fill="#E0D8B8"/><circle cx="12" cy="19" r="1.4" fill="#E0D8B8"/></g></svg>
         <span class="mode-btn__title">Challenge</span>
-        <span class="mode-btn__subtitle">Relève des défis et gagne un maximum de points</span>
+        <span class="mode-btn__best" hidden></span>
+        <span class="cc-btn-medal" aria-hidden="true"></span>
         <svg class="mode-btn__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
           <path d="M18 14H10C9 25 14 29 21 30M46 14H54C55 25 50 29 43 30" fill="none" stroke="#E2B24A" stroke-width="3.6" stroke-linecap="round"/>
           <path d="M17 9H47V22C47 32 40 39 32 39C24 39 17 32 17 22Z" fill="#F8D877"/>
@@ -247,68 +230,65 @@
     </div>
   </section>
 
-  <!-- ===== ÉCRAN : MODE HISTOIRE (vue à la première personne) ===== -->
-  <section id="screen-histoire" class="screen screen--full screen--histoire">
-    <div class="hs" id="hs">
-      <div class="hs-scene" id="hs-scene" aria-hidden="true"></div>
-      <!-- Obscurité : derrière les objets tenus (la flamme reste visible) -->
-      <div class="hs-fx" aria-hidden="true">
-        <div class="hs-fx__noir"></div>
-        <div class="hs-fx__plein"></div>
-      </div>
-      <!-- Objet tenu, tout près de la caméra (en bas à droite) ; objets du décor ou du sac (colonne de droite) -->
-      <div class="hs-tenu" id="hs-tenu"></div>
-      <div class="hs-objets" id="hs-objets"></div>
-      <!-- Ressenti : devant tout ce qu'on voit, sous l'ATH (froid et chaud comme dans « Les Bases de la chimie ») -->
-      <div class="hs-fx hs-fx--vue" aria-hidden="true">
-        <div class="hs-fx__chaud" id="hs-chaud"></div>
-        <div class="hs-fx__froid" id="hs-froid"></div>
-        <div class="hs-fx__teinte"></div>
-        <div class="hs-fx__fatigue"></div>
-      </div>
+  <!-- ===== ÉCRAN : CHALLENGE (présentation et record) ===== -->
+  <section id="screen-challenge" class="screen">
+    <div class="screen-head">
+      <button type="button" class="back-btn" data-go="screen-home" aria-label="Retour à l'accueil">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h1 class="screen-title">Challenge</h1>
+    </div>
 
-      <div class="hs-gauche">
-      <div class="hs-corps" id="hs-corps" hidden>
-        <div class="hs-corps__t"><span id="hs-corps-ico"></span>Mon corps</div>
-        <div class="hs-g hs-g--reserve"><span class="hs-g__lab">Réserve d'énergie</span><div class="hs-g__bar"><i class="hs-g__fill"></i><i class="hs-g__ghost"></i></div></div>
-        <div class="hs-ch">
-          <span class="hs-g__lab">Chaleur du corps</span>
-          <div class="hs-ch__track"><i class="hs-ch__mark"></i><i class="hs-ch__ghost"></i></div>
-          <div class="hs-ch__ends"><span>trop froid</span><span>bien</span><span>trop chaud</span></div>
-        </div>
-        <div class="hs-corps__fl"></div>
-      </div>
-      <div class="hs-actions" id="hs-actions"></div>
-      </div>
-
-      <div class="hs-haut">
-        <div class="hs-but"><span class="hs-but__k">Objectif</span><b class="hs-but__t" id="hs-but-t"></b><div class="hs-but__cpt" id="hs-but-cpt"></div></div>
-        <button type="button" class="hs-rond" id="hs-mem" aria-label="Mémoire : tableaux et chaînes trouvées" title="Mémoire"></button>
-        <button type="button" class="hs-dev" id="hs-dev" tabindex="-1" aria-hidden="true"></button>
-        <button type="button" class="hs-rond" id="hs-quit" aria-label="Quitter le mode histoire" title="Quitter">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+    <div class="cc-intro">
+      <svg class="cc-intro__ico" viewBox="0 0 64 64" aria-hidden="true"><g filter="url(#pastel)">
+        <path d="M27 5h10M32 5v6M48 14l4-4" fill="none" stroke="#7D8896" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="23" fill="#FFF6D8" stroke="#B88A2E" stroke-width="3"/>
+        <circle cx="32" cy="36" r="17" fill="#fff" stroke="#E2B24A" stroke-width="1.6"/>
+        <path d="M32 36V23M32 36l8 6" fill="none" stroke="#23344A" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="2.6" fill="#D9463B"/>
+        <path d="M17 27q3-7 10-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+      </g></svg>
+      <h2 class="cc-intro__title">Une course contre la montre</h2>
+      <div class="cc-intro__rec" id="cc-record"></div>
+      <div class="cc-modes">
+        <button type="button" class="cc-mode cc-mode--solo" id="cc-solo">
+          <svg viewBox="0 0 120 56" aria-hidden="true"><circle cx="60" cy="15" r="9" fill="currentColor"/><path d="M44 54v-8a16 16 0 0 1 32 0v8z" fill="currentColor"/></svg>
+          <b>Mode Solo</b><span>Bats ton record</span>
+        </button>
+        <button type="button" class="cc-mode cc-mode--duel" id="cc-duel">
+          <svg viewBox="0 0 120 56" aria-hidden="true"><circle cx="24" cy="15" r="9" fill="currentColor"/><path d="M8 54v-8a16 16 0 0 1 32 0v8z" fill="currentColor"/><path d="M64 4L50 30h10l-6 22 18-30H61l7-18z" fill="#FFD84D" stroke="#B8860B" stroke-width="2" stroke-linejoin="round"/><circle cx="96" cy="15" r="9" fill="currentColor"/><path d="M80 54v-8a16 16 0 0 1 32 0v8z" fill="currentColor"/></svg>
+          <b>Mode Duel</b><span>La même course que ton adversaire</span>
         </button>
       </div>
-
-      <div class="hs-prep" id="hs-prep" hidden></div>
-      <div class="hs-dit is-vide" id="hs-dit" aria-live="polite"></div>
-
-      <div class="hs-reveal" id="hs-reveal" hidden></div>
-      <div class="hs-voile" id="hs-voile" hidden></div>
-      <div class="hs-chaine" id="hs-chaine" hidden></div>
-    </div>
-    <div class="lc-modal hs-modal" id="hs-modal" hidden><div class="lc-card" id="hs-card" role="dialog" aria-modal="true"></div></div>
-    <div class="lc-badge" id="hs-badge" hidden aria-hidden="true">
-      <svg viewBox="0 0 64 64"><g filter="url(#pastel)"><circle cx="32" cy="32" r="28" fill="#A8DC8E" stroke="#4F8F3A" stroke-width="3"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
-    </div>
-    <!-- Téléphone tenu droit : le mode histoire se joue à l'horizontale -->
-    <div class="hs-tourne">
-      <svg class="hs-tourne__ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="6" width="24" height="44" rx="5" fill="none" stroke="currentColor" stroke-width="3.4"/><path d="M29 44h6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 54q-6-10 2-20M8 37l4-3 3 4" fill="none" stroke="#FFE58A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <p class="hs-tourne__t">Tourne ton téléphone</p>
-      <p class="hs-tourne__s">Le mode histoire se joue à l'horizontale.</p>
-      <button type="button" class="lc-btn" data-go="screen-home">Retour à l'accueil</button>
     </div>
   </section>
+
+  <!-- ===== ÉCRAN : LA COURSE ===== -->
+  <section id="screen-course" class="screen screen--full">
+    <header class="lc-head cc-head">
+      <button type="button" class="back-btn back-btn--small" id="cc-quit" aria-label="Abandonner la course">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="lc-titles"><p class="lc-kicker" id="cc-kicker"></p><h1 class="lc-title" id="cc-title"></h1></div>
+      <div class="cc-chrono" id="cc-chrono" role="timer" aria-label="Chrono">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 2.5h4M12 2.5v3M12 13.5V9.5M18 6l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span id="cc-time">0:00</span>
+        <i class="cc-pen" id="cc-pen" aria-hidden="true"></i>
+      </div>
+      <div class="cc-actions">
+        <button type="button" class="lc-btn lc-btn--small cc-skip" id="cc-skip">Passer</button>
+        <button type="button" class="lc-btn lc-btn--small lc-btn--go cc-check" id="cc-check" hidden>Valider</button>
+      </div>
+      <div class="lc-bar cc-bar" id="cc-bar" hidden><span class="cc-task" id="cc-task"></span></div>
+    </header>
+    <div class="lc-work cc-work" id="cc-work"></div>
+    <div class="lc-badge" id="cc-badge" hidden aria-hidden="true">
+      <svg viewBox="0 0 64 64"><g filter="url(#pastel)"><circle cx="32" cy="32" r="28" fill="#A8DC8E" stroke="#4F8F3A" stroke-width="3"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    </div>
+  </section>
+
+  <!-- Fenêtre du Challenge (hors des écrans : elle sert sur la présentation et pendant la course) -->
+  <div class="lc-modal" id="cc-modal" hidden><div class="lc-card" id="cc-card" role="dialog" aria-modal="true"></div></div>
 
   <!-- Bandeau flou sous l'heure et la batterie du téléphone : il reprend la couleur du ciel -->
   <div class="safe-top" aria-hidden="true"></div>
@@ -323,11 +303,12 @@
 <script src="js/activites.js"></script>
 <script src="js/lecons-data.js"></script>
 <script src="js/lecons.js"></script>
-<script src="js/histoire-data.js"></script>
-<script src="js/histoire.js"></script>
+<script src="js/challenge-data.js"></script>
+<script src="js/challenge.js"></script>
 <script src="js/app.js"></script>
 <script src="../../portail/clavier.js"></script>
 <script src="../../portail/retour.js" data-home="#screen-home" data-class="" data-style="color:#1D4A6E"></script>
 <script src="../../portail/trophees.js" data-app="energie"></script>
+<script src="../../portail/trophees/energie.js"></script>
 </body>
 </html>

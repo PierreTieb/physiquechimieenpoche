@@ -5,7 +5,7 @@
   // Ambiances du décor. « top » sert aussi de couleur à la barre du navigateur.
   var AMBIANCES = {
     jour: '#4A8FD6', aube: '#6C7DC4', crepuscule: '#3E4D8F', nuit: '#070D26',
-    orage: '#3D464F', hiver: '#8FAECB', canicule: '#5FA6DE'
+    hiver: '#8FAECB', canicule: '#5FA6DE'
   };
   // Le fond de chaque écran (celui d'une leçon est calculé d'après sa place : voir setSky)
   var FOND_ECRAN = {
@@ -14,7 +14,8 @@
     'screen-sandbox': 'jour',
     'screen-chaine': 'hiver',
     'screen-conservation': 'canicule',
-    'screen-histoire': 'orage'
+    'screen-challenge': 'nuit',
+    'screen-course': 'nuit'
   };
 
   var root = document.documentElement;
@@ -23,15 +24,11 @@
   // ----- Support : téléphone ou ordinateur -----
   //  - is-phone : écran étroit (téléphone tenu droit, ou fenêtre étroite) → disposition « téléphone »
   //  - is-short : écran peu haut (téléphone tourné) → disposition « ordinateur », en plus compact
-  //  - is-handset : vrai téléphone (écran tactile dont le petit côté est court) ; une tablette n'en est pas un
   // On ne demande jamais de tourner le téléphone : les deux sens fonctionnent.
-  // Seule exception : le mode histoire, qui se joue à l'horizontale sur téléphone (voir css/histoire.css).
   function detect() {
-    var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     root.classList.toggle('is-phone', window.innerWidth < 700);
     root.classList.toggle('is-short', window.innerHeight < 500 && window.innerWidth >= 700);
-    root.classList.toggle('is-touch', touch);
-    root.classList.toggle('is-handset', touch && Math.min(screen.width, screen.height) < 520);
+    root.classList.toggle('is-touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
   }
   detect();
   window.addEventListener('resize', detect);
@@ -138,12 +135,6 @@
     });
   }
 
-  // ----- Modules pas encore construits -----
-  ['btn-challenge'].forEach(function (id) {
-    var btn = document.getElementById(id);
-    btn.addEventListener('click', function () { soon(btn); });
-  });
-
   // ----- Labos du bac à sable -----
   var chaineLab = null, consLab = null;
   function openLab(id) {
@@ -165,19 +156,21 @@
   // ----- Navigation entre écrans -----
   var HASH = {
     'screen-lessons': '#lecons', 'screen-sandbox': '#bac-a-sable',
-    'screen-chaine': '#chaine', 'screen-conservation': '#conservation', 'screen-histoire': '#histoire'
+    'screen-chaine': '#chaine', 'screen-conservation': '#conservation',
+    'screen-challenge': '#challenge'
   };
-  var FULL = { 'screen-chaine': 1, 'screen-conservation': 1, 'screen-lecon': 1, 'screen-histoire': 1 };
+  var FULL = { 'screen-chaine': 1, 'screen-conservation': 1, 'screen-lecon': 1, 'screen-course': 1 };
   var current = 'screen-home';
   function show(id) {
     closeLab(current);
     if (current === 'screen-lecon' && id !== 'screen-lecon' && window.Lecons) window.Lecons.leave();
-    if (current === 'screen-histoire' && id !== 'screen-histoire' && window.Histoire) window.Histoire.leave();
+    if (current === 'screen-course' && id !== 'screen-course' && window.Challenge) window.Challenge.leave();
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i++) screens[i].classList.toggle('active', screens[i].id === id);
     root.classList.toggle('is-full', !!FULL[id]);
     if (FOND_ECRAN[id]) setAmbiance(FOND_ECRAN[id]);
     if (id === 'screen-lessons') buildLessons();
+    if (id === 'screen-challenge' && window.Challenge) window.Challenge.accueil();
     current = id;
     window.scrollTo(0, 0);
     openLab(id);
@@ -190,7 +183,7 @@
   document.getElementById('btn-sandbox').addEventListener('click', function () { show('screen-sandbox'); });
   document.getElementById('btn-chaine').addEventListener('click', function () { show('screen-chaine'); });
   document.getElementById('btn-conservation').addEventListener('click', function () { show('screen-conservation'); });
-  document.getElementById('btn-story').addEventListener('click', function () { if (window.Histoire) window.Histoire.open(); });
+  document.getElementById('btn-challenge').addEventListener('click', function () { show('screen-challenge'); });
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest('[data-go]');
     if (b) show(b.dataset.go);
@@ -198,14 +191,13 @@
 
   window.App = { show: show, say: say, setSky: setSky, lessonT: lessonT, current: function () { return current; } };
 
-  // Accès direct : …/index.html#lecons, #bac-a-sable, #chaine, #conservation ou #lecon-<id>
+  // Accès direct : …/index.html#lecons, #bac-a-sable, #chaine, #conservation, #challenge ou #lecon-<id>
   window.addEventListener('DOMContentLoaded', function () {
     var m = location.hash.match(/^#lecon-(.+)$/);
     if (m && window.Lecons) {
       var k = (window.LECONS || []).map(function (l) { return l.id; }).indexOf(m[1]);
       if (k >= 0) { window.Lecons.open(k); return; }
     }
-    if (location.hash === '#histoire' && window.Histoire) { window.Histoire.open(); return; }
     Object.keys(HASH).forEach(function (id) { if (location.hash === HASH[id]) show(id); });
   });
 })();

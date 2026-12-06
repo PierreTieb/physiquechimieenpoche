@@ -40,6 +40,9 @@ Des accomplissements à débloquer en explorant toutes les applis, **uniquement 
   la notification de 3 s avec des confettis du métal, et les trophées tirés de ce qui est déjà enregistré (médailles, leçons, applis ouvertes).
   Le tri se fait tout seul : bronze, argent, or, platine, et dans chaque métal les trophées secrets en dernier.
 - `portail/trophees/<appli>.js` : l'observateur de chaque appli, qui regarde ce qui se passe à l'écran et débloque les trophées.
+  L'Énergie ne garde que le meilleur temps de son Challenge : son observateur calcule la médaille avec les seuils de l'appli
+  et la note dans la mémoire des trophées (`Trophees.medaille`). Il lit aussi chaque espace de chaîne d'énergie
+  (`Chaine.create` enveloppé, `paths()`) pour « Recyclage » et « Unlimited power ! ».
 - `portail/trophees-page.js` : le bouton et la liste sur la page principale.
 - `mettre_a_jour.py` ajoute ces scripts dans chaque copie et vérifie que ce que chaque observateur surveille existe encore
   dans l'appli d'origine (liste `SURVEILLE`) : si une appli change, le script signale le trophée qui ne pourra plus être gagné.

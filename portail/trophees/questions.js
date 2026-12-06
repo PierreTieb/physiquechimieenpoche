@@ -16,6 +16,9 @@
     // Chargez ! : l'éclair extra-nuageux frappe la colline (classe « strike » du théâtre de l'orage)
     var th = $('theatre');
     if (th && !th.hidden && th.classList.contains('strike')) T.unlock('chargez');
+    // Retour maison ! : le dernier point lumineux de la Terre est ouvert (js/aimant.js : les points s'ouvrent dans l'ordre, data-lus = nombre de secrets lus)
+    var mg = $('mag');
+    if (mg && !mg.hidden && mg.dataset.sujet === 'terre' && parseInt(mg.dataset.lus, 10) >= 6) T.unlock('retour-maison');
     // Un coucher de Soleil : le Soleil posé sur l'horizon, d'un côté ou de l'autre (js/room.js : observateur en 270, 240)
     var s = $('c-sun');
     if (s && s.dataset.x) {

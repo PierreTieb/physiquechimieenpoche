@@ -9,9 +9,7 @@
 //   options.storeKey : clé de sauvegarde dans le navigateur (aucune sauvegarde sans elle)
 //   options.hint     : texte affiché quand l'espace est vide
 //   options.onChange : appelé après chaque modification
-//   options.side     : menu toujours à droite (jamais en bas, même sur un écran étroit)
-//   options.compact  : menu plus serré
-//   Les convertisseurs marqués « cache » (mode histoire) ne sont proposés que si on les demande.
+//   options.sansVert : aucune indication de justesse (Challenge) : pas de vert, et aucune pièce ne tremble
 // Méthodes : open(), close(), destroy(), reset() (retour aux pièces de départ), clear(), fit(),
 //   paths() : chaque chemin d'une racine à une extrémité, sous forme de jetons
 //             { kind, ref, ok (pièce verte), link (flèche bien reliée des deux côtés), id }
@@ -78,9 +76,6 @@
     var stage = q('.ch-stage'), ws = q('.ch-ws'), world = q('.ch-world');
     var layers = host.querySelectorAll('.ch-layer'), layerA = layers[0], layerB = layers[1];
     var palette = q('.ch-palette'), hint = q('.ch-hint'), marker = q('.ch-marker'), tip = q('.tip'), zoomLabel = q('.ch-tool__val');
-    // options.compact : menu plus serré (écran peu haut, téléphone tourné)
-    var colW = opts.compact ? { source: 96, conv: 116, fleche: 132 } : COL_W;
-    if (opts.compact) stage.classList.add('ch-stage--compact');
     hint.innerHTML = opts.hint || 'Glisse une <b>source</b>, un <b>convertisseur</b> ou une <b>forme d\'énergie</b> depuis le menu de droite.';
 
     // ---------- Outils ----------
@@ -232,7 +227,7 @@
           var s = dims(n);
           e.style.transform = 'translate(' + (n.cx - s.w / 2) + 'px,' + (n.cy - s.h / 2) + 'px)';
         }
-        e.classList.toggle('is-ok', nodeOk(n));
+        e.classList.toggle('is-ok', !opts.sansVert && nodeOk(n));
       });
       hint.hidden = Object.keys(nodes).length > 0;
     }
@@ -365,7 +360,7 @@
     function drop(p) {
       var s = findSnap(p);
       if (!s) return;
-      if (s.type === 'refus') { shake(p); return; }
+      if (s.type === 'refus') { if (!opts.sansVert) shake(p); return; }
       // Une pièce imposée ne bouge pas : c'est l'autre morceau qui vient à elle
       if (s.type === 'pointe' && s.target.locked) { p.x = s.target.cx - dims(s.target).w / 2 + 3 - LX; p.y = s.target.cy; }
       var links = applySnap(p, s);
@@ -381,7 +376,7 @@
         refresh();
       }
       var bad = links.some(function (l) { return l.cote === 'from' ? !okFrom(l.a) : !okTo(l.a); });
-      if (bad) shake(p); else pop(p);
+      if (bad && !opts.sansVert) shake(p); else pop(p);
     }
 
     // ---------- Glisser-déposer ----------
@@ -521,8 +516,7 @@
 
     // ---------- Menu de droite ----------
     function pick(list, all) {
-      // Sans liste : tout le menu, sauf les pièces réservées au mode histoire (cache)
-      if (!list) return all.filter(function (x) { return !x.cache; });
+      if (!list) return all;
       return list.map(function (id) { return all.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
     }
     function buildPalette() {
@@ -535,7 +529,7 @@
       Object.keys(cols).forEach(function (k) {
         var col = palette.querySelector('[data-col="' + k + '"]'), box = col.querySelector('.pal-col__list');
         if (!cols[k].length) { col.remove(); return; }
-        shown.push(colW[k] + 'px'); width += colW[k] + 6;
+        shown.push(COL_W[k] + 'px'); width += COL_W[k] + 6;
         cols[k].forEach(function (x) {
           var it;
           if (k === 'source') it = el('div', 'pal-item pal-item--source', '<span class="pal-item__ico">' + icon(x.icon) + '</span><span class="pal-item__name">' + x.nom + '</span>');
@@ -586,8 +580,7 @@
     // ---------- Téléphone : menu en bas ----------
     var phone = false;
     function checkPhone() {
-      // options.side : le menu reste toujours à droite (mode histoire, joué à l'horizontale)
-      var p = !opts.side && (document.documentElement.classList.contains('is-phone') || host.clientWidth < 700);
+      var p = document.documentElement.classList.contains('is-phone') || host.clientWidth < 700;
       if (p === phone) return;
       phone = p;
       stage.classList.toggle('ch-stage--phone', p);
