@@ -19,7 +19,9 @@ window.LessonsData = (function () {
   var GROUPS = [
     { name: 'La matière', level: '4e', module: 'physique' },
     { name: 'Molécules et transformations', level: '4e', module: 'chimie' },
-    { name: 'Atomes et ions', level: '3e', module: 'chimie' }
+    { name: 'Atomes et ions', level: '3e', module: 'chimie' },
+    // Groupe sur deux niveaux : chaque leçon porte son niveau (sous-titres « Niveau 5e », « Niveau 3e », comme l'Énergie)
+    { name: 'Les mouvements', module: 'physique' }
   ];
 
   // ---------- Petites aides ----------
@@ -47,6 +49,10 @@ window.LessonsData = (function () {
   function gas() { window.PistonLab.choose('gas'); }
   function newPhrase() { window.EquationsCours.startNewReaction(); }
   function freshLab() { window.Lab.free.start(); }
+  // Les mouvements (js/mouvement.js)
+  function MV() { return window.Mouvement; }
+  function MVfrac(a, b) { return window.Mouvement.frac(a, b); }
+  function nb(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 
   // Échelle de pH avec quelques solutions de la vie courante
   var PH_SCALE = '<div class="ph-scale ph-scale--subs">' +
@@ -152,6 +158,142 @@ window.LessonsData = (function () {
       ],
       memo: function () { return document.getElementById('pi-memo-body').innerHTML; },
       train: qcm('les propriétés des gaz', ['gaz'])
+    },
+
+    // ================= Les mouvements (js/mouvement.js) =================
+    // Pas d'entraînement pour l'instant (questions du Challenge à venir) ; le dernier bouton devient « À retenir ».
+    {
+      id: 'trajectoires', group: 3, level: '4e', color: 'o1', title: 'Les trajectoires', sub: 'Rectiligne, circulaire ou curviligne : classer les mouvements',
+      host: 'screen-mv-traj', start: function () { MV().Traj.start(); }, state: function () { return MV().Traj.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'La trajectoire', text: 'Quand un objet se déplace, il occupe une suite de positions. La ligne qui relie toutes ces positions s\'appelle la <b>trajectoire</b>.<br><br>Ici, la voiture est vue de dessus : les points orange marquent ses positions successives. Quand la trajectoire est une <b>ligne droite</b>, elle est <b class="mv-o">rectiligne</b>.',
+          task: 'Observe la trajectoire de la voiture sur la route droite.', setup: function () { MV().Traj.demo('rect'); },
+          check: function (s) { return s.loops.rect >= 1; } },
+        { title: 'Le rond-point', text: 'Sur un rond-point, la voiture tourne autour du centre. Quand la trajectoire est un <b>cercle</b>, elle est <b class="mv-o">circulaire</b>.',
+          task: 'Observe la voiture faire un tour complet du rond-point.', setup: function () { MV().Traj.demo('circ'); },
+          check: function (s) { return s.loops.circ >= 1; } },
+        { title: 'La route sinueuse', text: 'Quand la trajectoire n\'est ni une ligne droite, ni un cercle, elle est <b class="mv-o">curviligne</b>.',
+          task: 'Observe la trajectoire de la voiture sur la route qui serpente.', setup: function () { MV().Traj.demo('curv'); },
+          check: function (s) { return s.loops.curv >= 1; } },
+        { title: 'À toi de classer', text: 'Chacun de ces objets est en mouvement. Observe bien la ligne que suit chacun d\'eux.',
+          task: 'Classe les 9 objets selon leur trajectoire.', setup: function () { MV().Traj.game(); },
+          check: function (s) { return s.placed >= s.total; } }
+      ],
+      memo: function () {
+        function row(path, dots, txt) {
+          return '<div class="mv-memo-row"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="' + path + '" fill="none" stroke="#F0B47A" stroke-width="3" stroke-dasharray="6 5"/>' +
+            dots.map(function (d) { return '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="3.6" fill="#E8590C"/>'; }).join('') + '</svg><p>' + txt + '</p></div>';
+        }
+        var circ = [], curv = [];
+        for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; circ.push([55 + Math.cos(a) * 24, 33 + Math.sin(a) * 24]); }
+        for (var j = 0; j <= 8; j++) { var x = 10 + j * 11.25; curv.push([x, 33 + 20 * Math.sin((x - 10) / 90 * Math.PI * 2.2)]); }
+        var cp = 'M10 33' + curv.map(function (p) { return 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('');
+        return memo('La trajectoire', '<p>La <b>trajectoire</b> est la ligne qui relie toutes les positions occupées par un objet au cours de son mouvement.</p>') +
+          memo('Trois sortes de trajectoires',
+            row('M10 50L100 16', [[10, 50], [25, 44.3], [40, 38.7], [55, 33], [70, 27.3], [85, 21.7], [100, 16]], 'Une <b>ligne droite</b> : trajectoire <b class="mv-o">rectiligne</b>.') +
+            row('M79 33A24 24 0 1 1 79 32.9', circ, 'Un <b>cercle</b> : trajectoire <b class="mv-o">circulaire</b>.') +
+            row(cp, curv, '<b>Toute autre courbe</b> : trajectoire <b class="mv-o">curviligne</b>.'));
+      }
+    },
+    {
+      id: 'referentiels', group: 3, level: '4e', color: 'o2', title: 'Les référentiels', sub: 'Un mouvement dépend de ce que l\'on prend comme référence',
+      host: 'screen-mv-ref', start: function () { MV().Ref.start(); }, state: function () { return MV().Ref.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'Il bouge ou pas ?', text: 'Voici un cycliste qui pédale. Regarde-le bien avant de répondre.',
+          task: 'Le cycliste est-il en mouvement ? Réponds sous l\'animation.', setup: function () { MV().Ref.scene('velo'); },
+          check: function (s) { return s.veloDone; } },
+        { title: 'Le référentiel', text: 'Pour dire si un objet bouge, il faut préciser <b>par rapport à quoi</b>.<br><br>Un mouvement ne s\'observe qu\'en prenant l\'environnement comme référence : on l\'appelle le <b class="mv-o">référentiel</b>.' },
+        { title: 'Dans le train', text: 'Un passager est assis dans un train qui roule.',
+          quiz: { q: 'Par rapport au wagon, le passager est :', choices: ['immobile', 'en mouvement'], answer: 0,
+            explain: 'Il reste toujours à la même place dans le wagon.' } },
+        { title: 'Vu du quai', text: 'Une personne attend sur le quai de la gare et regarde passer le même train.',
+          quiz: { q: 'Par rapport au quai, le passager est :', choices: ['immobile', 'en mouvement'], answer: 1,
+            explain: 'Le train l\'emporte : il s\'éloigne du quai.' } },
+        { title: 'La voiture sur la route', text: 'Une voiture roule sur une longue route. La caméra la suit.',
+          task: 'Quelle est la trajectoire de la voiture ? Réponds sous l\'animation, puis regarde jusqu\'au bout.', setup: function () { MV().Ref.scene('route'); },
+          check: function (s) { return s.routeDone; } },
+        { title: 'Changer de référentiel', text: 'Par rapport à la route (le <b>référentiel terrestre</b>), la trajectoire de la voiture est <b>rectiligne</b>.<br><br>Vue depuis l\'espace, par rapport au centre de la Terre (le <b>référentiel géocentrique</b>), elle est <b>circulaire</b>.<br><br>La trajectoire d\'un objet dépend donc du référentiel choisi.' }
+      ],
+      memo: function () {
+        function row(svg, txt) { return '<div class="mv-memo-row"><svg viewBox="0 0 110 66" aria-hidden="true">' + svg + '</svg><p>' + txt + '</p></div>'; }
+        var spin = function (dur) { return '<animateTransform attributeName="transform" type="rotate" from="0 55 33" to="360 55 33" dur="' + dur + 's" repeatCount="indefinite"/>'; };
+        return memo('L\'importance du référentiel', '<p>Un mouvement ne s\'observe qu\'en prenant l\'environnement comme référence : c\'est le <b class="mv-o">référentiel</b>.</p>' +
+            '<p>Selon le référentiel choisi, un même objet peut être immobile ou en mouvement, et sa trajectoire peut changer : il faut toujours préciser le référentiel.</p>') +
+          memo('Trois référentiels',
+            row('<rect width="110" height="66" fill="#D9EEFB"/><rect y="48" width="110" height="18" fill="#8BC56E"/><rect y="46" width="110" height="5" fill="#6B7580"/>' +
+                '<g transform="translate(18 46)"><rect x="-1.5" y="-14" width="3" height="14" fill="#8A5A35"/><circle cy="-17" r="7" fill="#4F9A45"/></g>' +
+                '<g><animateTransform attributeName="transform" type="translate" from="-30 0" to="125 0" dur="4s" repeatCount="indefinite"/>' +
+                '<rect x="0" y="36" width="24" height="8" rx="3" fill="#E8590C"/><path d="M5 36l3-5h9l3 5z" fill="#E8590C"/><circle cx="6" cy="45" r="2.6" fill="#26303A"/><circle cx="18" cy="45" r="2.6" fill="#26303A"/></g>',
+              '<b>Terrestre</b> : la référence est le sol (la Terre). Pour les mouvements de la vie courante : voiture, cycliste, ballon…') +
+            row('<rect width="110" height="66" fill="#0F1B3D"/><circle cx="55" cy="33" r="24" fill="none" stroke="#4A5A85" stroke-dasharray="3 3"/>' +
+                '<circle cx="55" cy="33" r="10" fill="#2F7FD1"/><ellipse cx="52" cy="30" rx="4" ry="3" fill="#5CB85C"/>' +
+                '<g>' + spin(6) + '<circle cx="79" cy="33" r="4" fill="#D7DEE6"/></g>',
+              '<b>Géocentrique</b> : la référence est le centre de la Terre. Pour le mouvement de la Lune et des satellites autour de la Terre.') +
+            row('<rect width="110" height="66" fill="#0F1B3D"/><circle cx="55" cy="33" r="25" fill="none" stroke="#4A5A85" stroke-dasharray="3 3"/>' +
+                '<circle cx="55" cy="33" r="10" fill="#FFC21A"/><circle cx="55" cy="33" r="13" fill="#FFC21A" opacity=".25"/>' +
+                '<g>' + spin(9) + '<circle cx="80" cy="33" r="4.5" fill="#2F7FD1"/></g>',
+              '<b>Héliocentrique</b> : la référence est le centre du Soleil. Pour le mouvement des planètes autour du Soleil.'));
+      }
+    },
+    {
+      id: 'variation', group: 3, level: '4e', color: 'o3', title: 'La variation de vitesse', sub: 'Accéléré, uniforme ou ralenti : le compteur et le graphique',
+      host: 'screen-mv-var', start: function () { MV().Var.start(); }, state: function () { return MV().Var.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'Décrire un mouvement', text: 'Pour décrire un mouvement, on utilise deux mots : un pour la <b>trajectoire</b> (rectiligne, circulaire ou curviligne), un pour la <b>variation de la vitesse</b> :' +
+            '<br>• la vitesse augmente : mouvement <b class="mv-acc">accéléré</b> ;<br>• la vitesse reste constante : mouvement <b class="mv-uni">uniforme</b> ;<br>• la vitesse diminue : mouvement <b class="mv-ral">ralenti</b>.' },
+        { title: 'Le saut à ski', text: 'Un sauteur à ski dévale la piste d\'élan. Le compteur indique sa vitesse.',
+          task: 'Choisis le mot qui décrit la variation de sa vitesse.', setup: function () { MV().Var.example(0); },
+          check: function (s) { return !!s.answered[0]; } },
+        { title: 'La voiture qui freine', text: 'Cette voiture freine. Observe son compteur de vitesse.',
+          task: 'Choisis le mot qui décrit la variation de sa vitesse.', setup: function () { MV().Var.example(1); },
+          check: function (s) { return !!s.answered[1]; } },
+        { title: 'Le train', text: 'Un train roule sur une voie droite. Observe son compteur de vitesse.',
+          task: 'Choisis le mot qui décrit la variation de sa vitesse.', setup: function () { MV().Var.example(2); },
+          check: function (s) { return !!s.answered[2]; } },
+        { title: 'Le graphique de la vitesse', text: 'Le graphique trace la vitesse de la voiture au cours du temps. La courbe est <b class="mv-acc">rouge</b> quand elle monte (accéléré), <b class="mv-uni">verte</b> quand elle reste plate (uniforme) et <b class="mv-ral">bleue</b> quand elle descend (ralenti).',
+          task: 'Fais évoluer la vitesse de la voiture avec le levier : fais apparaître les trois couleurs sur le graphique.', setup: function () { MV().Var.graph(); },
+          check: function (s) { return s.seen.acc && s.seen.uni && s.seen.ral; } }
+      ],
+      memo: function () {
+        function row(path, col, txt) {
+          return '<div class="mv-memo-row"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M14 6V56H104" fill="none" stroke="#2E3A46" stroke-width="2"/>' +
+            '<path d="' + path + '" fill="none" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/>' +
+            '<text x="104" y="64" font-size="7" font-weight="800" text-anchor="end" fill="#2E3A46">temps</text><text x="4" y="10" font-size="7" font-weight="800" fill="#2E3A46">v</text></svg><p>' + txt + '</p></div>';
+        }
+        return memo('Décrire un mouvement', '<p>Un mouvement se décrit avec deux mots : un pour la <b>trajectoire</b>, un pour la <b>variation de la vitesse</b>.</p>' +
+            '<p>Exemple : un sauteur à ski qui dévale une piste droite a un mouvement <b>rectiligne accéléré</b>.</p>') +
+          memo('La variation de vitesse',
+            row('M18 50L98 12', '#E5382B', 'La vitesse augmente : mouvement <b class="mv-acc">accéléré</b>.') +
+            row('M18 30H98', '#2F9E5E', 'La vitesse reste constante : mouvement <b class="mv-uni">uniforme</b>.') +
+            row('M18 12L98 50', '#2F6FD0', 'La vitesse diminue : mouvement <b class="mv-ral">ralenti</b>.'));
+      }
+    },
+    {
+      id: 'vitesse', group: 3, level: '3e', color: 'o4', title: 'Calculer une vitesse', sub: 'Vitesse, distance et temps de parcours',
+      host: 'screen-vitesse', start: function () { MV().Vitesse.start(); }, state: function () { return MV().Vitesse.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'La vitesse', text: 'La <b>vitesse</b> est la distance parcourue par unité de temps. Son symbole est <b>v</b>.<br>Son unité officielle est le <b>mètre par seconde (m/s)</b> ; le km/h est aussi utilisé.<br><br>On la calcule en divisant la distance <b>d</b> (en m) par le temps de parcours <b>t</b> (en s) :' +
+            '<p class="lesson-eq"><b>v</b> = ' + MVfrac('<b>d</b>', '<b>t</b>') + '</p>' },
+        { title: 'Calculer une vitesse', text: 'Dans le labo, la distance et le temps sont déjà écrits. Calcule la vitesse avec la formule, écris-la dans sa case puis vérifie.',
+          setup: function (ctx) { ctx.p = MV().Vitesse.problem(); MV().Vitesse.ask(ctx.p, 'v'); },
+          task: function (ctx) { return ctx.p.who + ' parcourt ' + nb(ctx.p.d) + ' m en ' + nb(ctx.p.t) + ' s. Calcule sa vitesse.'; },
+          check: function (s) { return s.solved === 'v'; } },
+        { title: 'Calculer une distance', text: 'En transformant la formule de la vitesse, on obtient la distance parcourue :<p class="lesson-eq"><b>d</b> = <b>v</b> × <b>t</b></p>' },
+        { title: 'Calcule la distance', text: 'Cette fois, la vitesse et le temps sont donnés.',
+          setup: function (ctx) { ctx.p = MV().Vitesse.problem(); MV().Vitesse.ask(ctx.p, 'd'); },
+          task: function (ctx) { return ctx.p.who + ' se déplace à ' + nb(ctx.p.v) + ' m/s pendant ' + nb(ctx.p.t) + ' s. Calcule la distance parcourue.'; },
+          check: function (s) { return s.solved === 'd'; } },
+        { title: 'Calculer un temps', text: 'On peut aussi trouver le temps de parcours :<p class="lesson-eq"><b>t</b> = ' + MVfrac('<b>d</b>', '<b>v</b>') + '</p>' },
+        { title: 'Calcule le temps', text: 'Il ne reste plus que le temps à trouver.',
+          setup: function (ctx) { ctx.p = MV().Vitesse.problem(); MV().Vitesse.ask(ctx.p, 't'); },
+          task: function (ctx) { return ctx.p.who + ' parcourt ' + nb(ctx.p.d) + ' m à ' + nb(ctx.p.v) + ' m/s. Calcule le temps de parcours.'; },
+          check: function (s) { return s.solved === 't'; } }
+      ],
+      memo: function () {
+        return memo('La vitesse', '<p>La <b>vitesse</b> est la distance parcourue par unité de temps. Son unité officielle est le <b>m/s</b> (le km/h est aussi utilisé).</p>') +
+          memo('Les trois formules', MV().FORMULAS);
+      },
+      train: { button: 'Aller au labo', label: 'Calcule librement dans le labo Vitesse', screen: 'screen-vitesse', start: function () { MV().Vitesse.start(); } }
     },
 
     // ================= 4. Atomes et molécules =================

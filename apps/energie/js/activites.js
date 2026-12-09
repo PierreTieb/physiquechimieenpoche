@@ -142,7 +142,15 @@
     var drag = null, picked = null;
     function targetAt(x, y) {
       var e = document.elementFromPoint(x, y), t = e && e.closest(o.target);
-      return t && root.contains(t) ? t : null;
+      t = t && root.contains(t) ? t : null;
+      // Pointeur hors d'une case : c'est le centre de la pièce glissée qui compte (la pièce est au-dessus de la case)
+      if (!t && drag && drag.ghost) {
+        var r = drag.ghost.getBoundingClientRect();
+        e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        t = e && e.closest(o.target);
+        t = t && root.contains(t) ? t : null;
+      }
+      return t;
     }
     function over(t) { root.querySelectorAll(o.target).forEach(function (x) { x.classList.toggle('is-over', x === t); }); }
     function down(ev) {
@@ -162,21 +170,25 @@
         drag.ghost.classList.remove('shake', 'pop', 'is-picked', 'is-dragged');
         drag.ghost.classList.add('dnd-ghost');
         drag.ghost.style.width = r.width + 'px'; drag.ghost.style.height = r.height + 'px';
-        drag.dx = ev.clientX - r.left; drag.dy = ev.clientY - r.top;
+        // la pièce reste tenue à l'endroit où on l'a attrapée (point d'appui, pas la position après les premiers pixels)
+        drag.dx = drag.sx - r.left; drag.dy = drag.sy - r.top;
         document.body.appendChild(drag.ghost);
         drag.it.classList.add('is-dragged');
         unpick();
       }
-      drag.ghost.style.transform = 'translate(' + (ev.clientX - drag.dx) + 'px,' + (ev.clientY - drag.dy) + 'px)';
+      // légère inclinaison autour du point tenu (dans le même transform : une propriété rotate séparée
+      // s'appliquerait après le déplacement et écarterait la pièce du pointeur)
+      drag.ghost.style.transformOrigin = drag.dx + 'px ' + drag.dy + 'px';
+      drag.ghost.style.transform = 'translate(' + (ev.clientX - drag.dx) + 'px,' + (ev.clientY - drag.dy) + 'px) rotate(-3deg)';
       over(targetAt(ev.clientX, ev.clientY));
     }
     function up(ev) {
       if (!drag || ev.pointerId !== drag.pid) return;
-      var d = drag; drag = null;
+      var d = drag, t = d.moved ? targetAt(ev.clientX, ev.clientY) : null;   // avant de retirer la pièce glissée
+      drag = null;
       over(null);
       if (d.moved) {
         d.ghost.remove(); d.it.classList.remove('is-dragged');
-        var t = targetAt(ev.clientX, ev.clientY);
         if (t) o.drop(d.it, t);
       } else {
         if (picked === d.it) unpick();

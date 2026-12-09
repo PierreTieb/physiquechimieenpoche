@@ -5,6 +5,14 @@
   var MAX_NEUTRONS = 30;
   var MAX_ELECTRONS = 20;
 
+  // Ions reconnus au labo « Construire un atome » (clé : protons:charge) : ceux du cours de 3e (chapitre A.2)
+  // et quelques ions simples classiques. Les autres atomes chargés restent « pas neutres », sans nom d'ion.
+  var IONS_CONNUS = {
+    '1:1': 'hydrogène', '3:1': 'lithium', '11:1': 'sodium', '19:1': 'potassium',
+    '12:2': 'magnésium', '20:2': 'calcium', '13:3': 'aluminium',
+    '1:-1': 'hydrure', '9:-1': 'fluorure', '17:-1': 'chlorure', '8:-2': 'oxyde', '16:-2': 'sulfure'
+  };
+
   // Géométrie du schéma, en "unités" (le schéma fait 290 unités de large et
   // se met à l'échelle via le CSS). La zone nucléaire n'est jamais dessinée.
   var NUCLEON_SIZE = 18;
@@ -160,7 +168,15 @@
       if (config.electronBtn) config.electronBtn.textContent = '+ Électron (' + electrons + ')';
     }
 
-    function renderNeutralMsg() {
+    // Ion connu (option config.ions) : noyau stable et charge de la liste IONS_CONNUS ; sinon null
+    function ionConnu() {
+      var charge = protons - electrons;
+      if (!config.ions || !protons || !charge || isUnstable()) return null;
+      var nom = IONS_CONNUS[protons + ':' + charge];
+      return nom ? { nom: nom, charge: charge } : null;
+    }
+
+    function renderNeutralMsg(ion) {
       var msg = config.neutralMsgEl;
       if (!msg) return;
       msg.classList.remove('atom-neutral-msg--pos', 'atom-neutral-msg--neg', 'atom-neutral-msg--ok');
@@ -174,7 +190,7 @@
       } else {
         // Plus de protons que d'électrons : charge positive (rouge).
         // Plus d'électrons que de protons : charge négative (bleu).
-        msg.textContent = "L'atome n'est pas neutre.";
+        msg.textContent = ion ? "L'atome n'est pas neutre : c'est un ion " + (diff < 0 ? 'positif.' : 'négatif.') : "L'atome n'est pas neutre.";
         msg.classList.add(diff < 0 ? 'atom-neutral-msg--pos' : 'atom-neutral-msg--neg');
       }
     }
@@ -185,9 +201,11 @@
 
       config.nucleusEl.classList.toggle('atom-nucleus--unstable', showHelpers && isUnstable());
 
-      var el = window.Units.getByZ(protons);
-      if (config.symbolEl) config.symbolEl.textContent = el ? el.symbol : '?';
-      if (config.nameEl) config.nameEl.textContent = el ? el.name : '';
+      var el = window.Units.getByZ(protons), ion = ionConnu();
+      // Ion connu : symbole avec sa charge (rouge si positive, bleue si négative) et nom de l'ion
+      if (config.symbolEl) config.symbolEl.innerHTML = el ? el.symbol + (ion ? chargeSup(ion.charge) : '') : '?';
+      if (config.nameEl) config.nameEl.textContent = ion ? 'Ion ' + ion.nom : el ? el.name : '';
+      if (config.cellEl) config.cellEl.classList.toggle('atom-cell--ion', !!ion);
       if (config.massEl) {
         config.massEl.textContent = protons > 0 ? String(neutrons + protons) : '';
       }
@@ -198,7 +216,7 @@
           ? "Le nombre de protons ne correspond à aucun atome du tableau (1 à 20)."
           : '';
       }
-      renderNeutralMsg();
+      renderNeutralMsg(ion);
       updateButtons();
 
       if (config.onChange) config.onChange({ protons: protons, neutrons: neutrons, electrons: electrons });
@@ -296,6 +314,8 @@
         electronBtn: document.getElementById('btn-add-electron'),
         neutralMsgEl: document.getElementById('atom-neutral-msg'),
         limitMsgEl: document.getElementById('atom-limit-msg'),
+        cellEl: document.getElementById('atom-cell'),
+        ions: true,
         showHelpers: true
       });
 

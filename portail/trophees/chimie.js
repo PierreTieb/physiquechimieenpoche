@@ -8,13 +8,12 @@
 
   // Joyeux duelliste : la page vient d'être rechargée pour lancer un duel (js/challenge.js), la partie démarre
   var duelLance = false;
-  try { duelLance = !!sessionStorage.getItem('chimie-duel-launch'); } catch (e) { /* stockage indisponible */ }
+  // (clé propre à chaque module : chimie-duel-launch, physique-duel-launch)
+  try { duelLance = !!(sessionStorage.getItem('chimie-duel-launch') || sessionStorage.getItem('physique-duel-launch')); } catch (e) { /* stockage indisponible */ }
 
-  // Nullos : 5 questions passées dans la même partie du Challenge
-  var passees = 0, enPartie = false;
-  document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('#ch-pass') && document.body.classList.contains('ch-run') && ++passees >= 5) T.unlock('nullos');
-  }, true);
+  // Nullos : 5 questions passées dans la même partie du Challenge (Chimie ou Physique)
+  var enPartie = false;
+  T.passer(function (c) { return c.closest('#ch-pass'); }, function () { return document.body.classList.contains('ch-run'); });
 
   // Non là c'est trop : des 9 dans toutes les cases de coefficients d'une équation
   document.addEventListener('input', function (e) {
@@ -53,7 +52,6 @@
   setInterval(function () {
     var r = document.body.classList.contains('ch-run');
     if (r && !enPartie) {
-      passees = 0;
       if (duelLance) { T.unlock('duelliste'); duelLance = false; }
     }
     enPartie = r;

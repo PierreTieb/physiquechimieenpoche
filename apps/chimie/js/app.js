@@ -30,7 +30,11 @@ window.App = (function () {
     'screen-lab-test': 'g5',
     'screen-states': 'r1',
     'screen-temp': 'r2',
-    'screen-piston': 'r4'
+    'screen-piston': 'r4',
+    'screen-mv-traj': 'o1',
+    'screen-mv-ref': 'o2',
+    'screen-mv-var': 'o3',
+    'screen-vitesse': 'o4'
   };
 
   // Anciens menus (supprimés) : les modules y renvoient encore en quittant un écran,
@@ -49,8 +53,8 @@ window.App = (function () {
   var TEXTS = {
     chimie: { title: 'Les Bases de la Chimie', sub: 'Tout ce qu\'il faut savoir sur les molécules, les atomes et les ions au collège',
       labo: 'Des paillasses libres pour manipuler les molécules, les atomes et les ions' },
-    physique: { title: 'Les Bases de la Physique', sub: 'Tout ce qu\'il faut savoir sur la matière, ses états et ses propriétés au collège',
-      labo: 'Des paillasses libres pour chauffer, refroidir, comprimer et observer la matière' }
+    physique: { title: 'Les Bases de la Physique', sub: 'Tout ce qu\'il faut savoir sur la matière et les mouvements au collège',
+      labo: 'Des paillasses libres pour chauffer, refroidir, comprimer la matière et calculer des vitesses' }
   };
 
   var current = 'screen-home', returnTo = 'screen-home', listeners = [];
@@ -85,7 +89,8 @@ window.App = (function () {
   var BACK_BUTTONS = [
     'btn-back-to-mode1', 'btn-back-to-mode1-ex', 'btn-back-to-mode1-eqc', 'btn-back-to-mode1-eqx', 'btn-back-to-mode1-bal',
     'btn-back-to-practice-bx', 'btn-back-to-mode2', 'btn-back-to-mode2-ion', 'btn-back-to-mode3', 'btn-back-to-mode3-tp',
-    'btn-back-to-mode3-pi', 'btn-back-ph', 'btn-back-qcm'
+    'btn-back-to-mode3-pi', 'btn-back-ph', 'btn-back-qcm',
+    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse'
   ];
 
   // Paillasses du laboratoire : [titre, sous-titre, couleur, écran, démarrage, module]
@@ -93,6 +98,7 @@ window.App = (function () {
     ['Changements d\'état', 'Chauffe et refroidis l\'eau, observe-la au microscope', 'r1', 'screen-states', function () { window.States.start(); }, 'physique'],
     ['Températures', 'Suis la température de différentes substances qui changent d\'état', 'r2', 'screen-temp', function () { window.TempLab.start('free'); }, 'physique'],
     ['Piston', 'Comprime, étire, chauffe et refroidis solides, liquides et gaz', 'r3', 'screen-piston', function () { window.PistonLab.start(); }, 'physique'],
+    ['Vitesse', 'Calcule une vitesse, une distance ou un temps de parcours', 'o3', 'screen-vitesse', function () { window.Mouvement.Vitesse.start(); }, 'physique'],
     ['Molécules', 'Assemble des atomes et découvre la formule de tes molécules', 'b2', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }, 'chimie'],
     ['Atomes', 'Ajoute protons, neutrons et électrons pour construire un atome', 'k1', 'screen-atom-cours', function () { window.AtomCours.reset(); }, 'chimie'],
     ['Tests d\'ions', 'Soude, nitrate d\'argent et flamme', 'k3', 'screen-lab', function () { window.Lab.free.start(); }, 'chimie'],

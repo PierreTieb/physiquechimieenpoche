@@ -180,7 +180,9 @@
 .tri-card.is-gone { visibility: hidden; }
 .tri-card__n { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; display: grid; place-items: center; font-style: normal; font-size: .72rem; background: #4FAE6B; color: #fff; }
 .tri-card__n:empty { display: none; }
-.dnd-ghost { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; opacity: .92; margin: 0; box-shadow: 0 14px 26px rgba(20,40,60,.3) !important; rotate: -3deg; animation: none !important; transition: none !important; }
+/* body > : plus prioritaire que les règles des pièces (.cv-arrow { position: relative }…), sinon la pièce glissée
+   n'est plus sous le doigt ou la souris */
+body > .dnd-ghost { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; opacity: .92; margin: 0; box-shadow: 0 14px 26px rgba(20,40,60,.3) !important; animation: none !important; transition: none !important; }
 .tri-msg { min-height: 2.9em; margin: 8px 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; line-height: 1.4; }
 .tri-msg.yes { color: #2E7E48; }
 .tri-msg.no { color: #B5523F; }

@@ -11,6 +11,13 @@
     if (e.target.closest && e.target.closest('#duel-launch')) lance = true;
   }, true);
 
+  // Nullos : 5 conversions passées dans une même évaluation ou un même duel (bouton « Passer cette conversion » ;
+  // en entraînement, le même bouton s'appelle « Conversion suivante » et ne compte pas)
+  T.passer(function (c) {
+    var b = c.closest('#btn-next, #btn-mixed-next');
+    return b && /^Passer/.test(b.textContent.trim());
+  }, function () { return actif('screen-exercise') || actif('screen-mixed'); });
+
   setInterval(function () {
     if (lance && (actif('screen-exercise') || actif('screen-mixed'))) { T.unlock('duelliste'); lance = false; }
     if (actif('screen-challenge') || actif('screen-home')) lance = false;

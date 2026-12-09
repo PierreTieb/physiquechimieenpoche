@@ -33,9 +33,13 @@ window.Lessons = (function () {
     var done = readDone();
     $('lessons-list').innerHTML = D.GROUPS.map(function (g, gi) {
       if (g.module !== mod()) return '';
-      return '<p class="mode-caption">' + g.name + ' <span class="lesson-level">' + g.level + '</span></p><div class="mode-list">' +
+      // Groupe sur plusieurs niveaux (rangé comme les leçons de l'Énergie) : un sous-titre « Niveau … » à chaque changement
+      var lv = null;
+      return '<p class="mode-caption">' + g.name + (g.level ? ' <span class="lesson-level">' + g.level + '</span>' : '') + '</p><div class="mode-list">' +
         D.filter(function (l) { return l.group === gi; }).map(function (l) {
-          return '<button type="button" class="mode-btn mode-btn--' + l.color + ' mode-btn--lesson" data-id="' + l.id + '">' +
+          var head = '';
+          if (l.level && l.level !== lv) { lv = l.level; head = '<p class="lesson-sublevel">Niveau ' + lv + '</p>'; }
+          return head + '<button type="button" class="mode-btn mode-btn--' + l.color + ' mode-btn--lesson" data-id="' + l.id + '">' +
             '<span class="mode-btn__kicker">Leçon ' + num(l) + '</span>' +
             '<span class="mode-btn__title">' + l.title + '</span><span class="mode-btn__subtitle">' + l.sub + '</span>' +
             (done[l.id] ? '<span class="lesson-done" aria-label="Leçon terminée">✓</span>' : '') + '</button>';
@@ -47,11 +51,13 @@ window.Lessons = (function () {
     window.App.showScreen('screen-lessons');           // le menu se construit à l'affichage
   }
   function openChoice(l) {
+    if (!l.train) { start(l); return; }                   // pas d'entraînement : la leçon démarre directement
     window.Pop.open('<p class="pop-kicker">Leçon ' + num(l) + '</p><h2 class="eq-catalog-title">' + l.title + '</h2>' +
       '<p class="pop-text">' + l.sub + '</p>' +
       '<div class="pop-choices">' +
         '<button type="button" class="mode-btn mode-btn--' + l.color + '" data-pop="follow"><span class="mode-btn__title">Suivre la leçon</span><span class="mode-btn__subtitle">Découvre la notion pas à pas</span></button>' +
-        '<button type="button" class="mode-btn mode-btn--yellow" data-pop="train"><span class="mode-btn__title">S\'entraîner</span><span class="mode-btn__subtitle">' + l.train.label + '</span></button>' +
+        '<button type="button" class="mode-btn mode-btn--yellow" data-pop="train"><span class="mode-btn__title">' + (l.train.button || 'S\'entraîner') +
+          '</span><span class="mode-btn__subtitle">' + l.train.label + '</span></button>' +
       '</div><button type="button" class="btn-secondary" data-pop="close">Fermer</button>', function (a) {
       if (a === 'follow') { window.Pop.close(); start(l); }
       else if (a === 'train') { window.Pop.close(); train(l); }
@@ -121,6 +127,8 @@ window.Lessons = (function () {
     if (s.form) buildForm(s);
     intro();
   }
+  // Dernier bouton de la leçon : « Terminer la leçon », ou le libellé choisi par la leçon (endLabel, ex. « À retenir »)
+  function endLabel() { return cur.endLabel || 'Terminer la leçon'; }
   // Texte d'une consigne : chaîne, ou fonction (contexte de la leçon, état du labo)
   function txt(t) { return typeof t === 'function' ? t(ctx, cur.state ? cur.state() : null) : t; }
 
@@ -135,7 +143,7 @@ window.Lessons = (function () {
       html += '<div class="lesson-task"><span aria-hidden="true">➜</span><span>' + txt(s.task) + '</span></div>' +
         '<div class="ex-actions"><button type="button" class="btn-primary" data-pop="go">C\'est parti</button></div>';
     } else {
-      html += '<div class="ex-actions"><button type="button" class="btn-primary" data-pop="next">' + (last ? 'Terminer la leçon' : 'Suivant') + '</button></div>';
+      html += '<div class="ex-actions"><button type="button" class="btn-primary" data-pop="next">' + (last ? endLabel() : 'Suivant') + '</button></div>';
     }
     window.Pop.open(html, function (a) {
       if (a === 'go') { window.Pop.close(); doing(); }
@@ -152,7 +160,7 @@ window.Lessons = (function () {
     box.innerHTML = '<p class="qcm-q">' + q.q + '</p><div class="qcm-choices' + (q.choices.length === 2 ? ' qcm-choices--2' : '') + '">' +
       order.map(function (i) { return '<button type="button" class="qcm-choice" data-i="' + i + '">' + q.choices[i] + '</button>'; }).join('') +
       '</div><p class="qcm-explain" hidden></p><div class="ex-actions" hidden><button type="button" class="btn-primary" data-pop="next">' +
-      (last ? 'Terminer la leçon' : 'Consigne suivante') + '</button></div>';
+      (last ? endLabel() : 'Consigne suivante') + '</button></div>';
     box.querySelector('.qcm-choices').addEventListener('click', function (e) {
       var b = e.target.closest('.qcm-choice');
       if (!b || b.disabled) return;
@@ -194,7 +202,7 @@ window.Lessons = (function () {
     bar.classList.add('done');
     $('lb-task').innerHTML = 'Bravo, consigne réussie !';
     var nx = $('lb-next');
-    nx.textContent = idx === cur.steps.length - 1 ? 'Terminer la leçon' : 'Consigne suivante';
+    nx.textContent = idx === cur.steps.length - 1 ? endLabel() : 'Consigne suivante';
     nx.hidden = false;
     celebrate(nx);
   }
@@ -280,7 +288,7 @@ window.Lessons = (function () {
     window.Pop.open('<p class="pop-kicker">Leçon ' + num(l) + ' terminée</p><h2 class="eq-catalog-title">À retenir</h2>' +
       '<div class="lesson-memo">' + l.memo() + '</div>' +
       '<div class="ex-actions"><button type="button" class="btn-secondary" data-pop="menu">Retour aux leçons</button>' +
-      '<button type="button" class="btn-primary" data-pop="train">S\'entraîner</button></div>', function (a) {
+      (l.train ? '<button type="button" class="btn-primary" data-pop="train">' + (l.train.button || 'S\'entraîner') + '</button>' : '') + '</div>', function (a) {
       if (a === 'menu') { window.Pop.close(); openMenu(); }
       else if (a === 'train') { window.Pop.close(); train(l); }
     }, { wide: true, lock: true });

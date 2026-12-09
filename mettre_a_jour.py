@@ -42,16 +42,18 @@ TROPHEES_APRES = {'electricite': 'js/lab.js'}
 # Ce que chaque observateur surveille dans l'appli d'origine : si un de ces textes disparaît (appli modifiée),
 # le trophée correspondant ne pourra plus être gagné et le script le signale.
 SURVEILLE = {
-    'chimie': ['ch-pass', 'ch-run', 'eq-coef', 'chimie-duel-launch', 'ch-res__duel', 'chimie-lessons-done',
+    # clés du Challenge propres à chaque module (chimie-/physique-challenge-best, -duel-launch) : MOD + '-…'
+    'chimie': ['ch-pass', 'ch-run', 'eq-coef', "MOD + '-duel-launch'", "MOD + '-challenge-best'", 'ch-res__duel', 'chimie-lessons-done',
                'window.LessonsData', 'window.TempLab', "test: 'flame'", 'flame: {', 'L.ofModule', "getAttribute('data-module')"],
-    'physique': ['chimie-lessons-done', 'window.LessonsData', 'window.TempLab', 'L.ofModule', "getAttribute('data-module')",
+    'physique': ['ch-pass', 'ch-run', "MOD + '-duel-launch'", "MOD + '-challenge-best'", 'ch-res__duel', 'chimie-lessons-done', 'window.LessonsData', 'window.TempLab', 'L.ofModule', "getAttribute('data-module')",
                  "module: 'physique'"],
-    'conversions': ['duel-launch', 'screen-exercise', 'screen-mixed', 'duel-ico--big', 'screen-challenge'],
+    'conversions': ['duel-launch', 'screen-exercise', 'screen-mixed', 'duel-ico--big', 'screen-challenge',
+                    'btn-next', 'btn-mixed-next', "'Passer cette conversion'"],
     'ondes': ['mu-go', 'mu-inst', 'mu-song', 'mu-spd', 'fq-val', 'screen-music', 'screen-freq',
               'screen-sonar', 'const Sim', 'emissions:', 'recus', 'echos', 'dataset.scen', 'id="id-res"', 'id-res--', 'r.dataset.type = kind',
               'screen-doppler', 'dataset.etat', "dataset.vitesse=String(st.v)", 'dataset.sens=SENS[st.mode]', "elo:'eloignement'"],
     'electricite': ['lab-host', "fire('burn')", "'surtension'", 'relation:', 'names:', 'elec-lessons-done', 'window.LessonsData'],
-    'energie': ['window.Chaine = { create', 'function paths()', 'ok: nodeOk(n)', 'link: n.kind', "'screen-course'", 'cc-kicker',
+    'energie': ['window.Chaine = { create', 'function paths()', 'ok: nodeOk(n)', 'link: n.kind', "'screen-course'", 'cc-kicker', 'cc-skip', 'cc-card',
                 "'Duel ' + run.duel + ' · '", 'cc-res', 'cc-duo', 'energie.challenge.record', 'MEDAILLES', 'window.CHALLENGE_DATA',
                 'energie.lecons.finies', 'window.LECONS', "niveau: '5e'",
                 'window.Conservation = { create', 'conservation-host', '[60, 16]', 'state: state', 'running: S.running', 'stopped: S.stopped', 'h: y(S.x)'],

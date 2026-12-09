@@ -83,6 +83,13 @@
     if (fin && !fin.dataset.pcpCompte) { fin.dataset.pcpCompte = '1'; T.compteur('duels'); }
   }
 
+  /* ---------- Nullos : 5 questions passées (ou chaînes changées) dans une même course du Challenge ---------- */
+  // En course : écran de la course affiché, sans l'écran d'arrivée (qui s'affiche sur le même écran)
+  T.passer(function (c) { return c.closest('#cc-skip'); }, function () {
+    var course = $('screen-course');
+    return !!(course && course.classList.contains('active') && !document.querySelector('#cc-card .cc-res'));
+  });
+
   /* ---------- Médaille du Challenge ---------- */
   // L'appli ne garde que le meilleur temps ; la médaille se recalcule avec les seuils actuels (js/challenge-data.js)
   function medaille() {

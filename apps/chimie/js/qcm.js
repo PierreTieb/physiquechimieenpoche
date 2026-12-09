@@ -370,12 +370,182 @@ window.Qcm = (function () {
     return mk('Une solution qui contient autant d\'ions ' + H + ' que d\'ions ' + HO + ' est :', 'neutre', [], { fixed: ['acide', 'neutre', 'basique'] });
   }
 
+  // ================= Les mouvements (module physique) =================
+  var TRAJ = ['rectiligne', 'circulaire', 'curviligne'], VAR = ['accéléré', 'uniforme', 'ralenti'];
+  var TK = { rect: 0, circ: 1, curv: 2 }, VK = { acc: 0, uni: 1, ral: 2 };
+  function nb(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function dec(x) { return nb(Math.round(x * 100) / 100).replace('.', ','); }
+  function frac(a, b) { return '<span class="mv-frac"><span>' + a + '</span><span>' + b + '</span></span>'; }
+
+  // Positions successives d'un objet (intervalles de temps égaux), sens du mouvement donné par la flèche.
+  // path : 'rect', 'circ' ou 'curv' ; speed : 'acc' (écarts qui grandissent), 'uni' (écarts égaux) ou 'ral'
+  function chronoSVG(path, speed) {
+    function P(u) {
+      if (path === 'circ') { var a = -Math.PI / 2 + u * 1.7 * Math.PI; return [60 + 22 * Math.cos(a), 32 + 22 * Math.sin(a)]; }
+      var x = 12 + 92 * u;
+      return [x, path === 'rect' ? 32 : 32 + 15 * Math.sin(u * 2 * Math.PI + .3)];
+    }
+    var line = '', dots = '', n = 8, i;
+    for (i = 0; i <= 40; i++) { var p = P(-.02 + 1.1 * i / 40); line += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+    for (i = 0; i < n; i++) {
+      var s = i / (n - 1), u = speed === 'acc' ? s * s : speed === 'ral' ? 1 - (1 - s) * (1 - s) : s, q = P(u);
+      dots += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="2.6" fill="#E8590C"/>';
+    }
+    var e = P(1.08), f = P(1.03), ang = Math.atan2(e[1] - f[1], e[0] - f[0]) * 180 / Math.PI;
+    return '<svg class="qcm-svg" viewBox="0 0 120 64" aria-hidden="true"><rect x="1" y="1" width="118" height="62" rx="6" fill="#FFF8F1" stroke="#F0C9A4"/>' +
+      '<path d="' + line + '" fill="none" stroke="#F0B47A" stroke-width="1.4" stroke-dasharray="3 3"/>' + dots +
+      '<path d="M0 -3.5L6 0L0 3.5z" fill="#5E2E00" transform="translate(' + e[0].toFixed(1) + ' ' + e[1].toFixed(1) + ') rotate(' + ang.toFixed(0) + ')"/></svg>';
+  }
+  // Vitesse au cours du temps : droite qui monte, plate ou qui descend
+  function vgraphSVG(speed) {
+    var d = { acc: 'M18 48L100 14', uni: 'M18 30H100', ral: 'M18 14L100 48' }[speed];
+    return '<svg class="qcm-svg" viewBox="0 0 110 64" aria-hidden="true"><path d="M14 4V56H106" fill="none" stroke="#3B4652" stroke-width="1.4"/>' +
+      '<text x="17" y="8" font-size="6" font-weight="700" fill="#3B4652">vitesse</text><text x="106" y="63" font-size="6" font-weight="700" text-anchor="end" fill="#3B4652">temps</text>' +
+      '<path d="' + d + '" fill="none" stroke="#1F2E48" stroke-width="2.8" stroke-linecap="round"/></svg>';
+  }
+  var CHRONO_TXT = 'Les points marquent les positions de l\'objet à intervalles de temps égaux.';
+  var CHRONO_EXPL = 'Plus les points sont écartés, plus l\'objet va vite : écarts qui grandissent, accéléré ; écarts égaux, uniforme ; écarts qui diminuent, ralenti.';
+
+  var OBJETS = [
+    ['une nacelle de grande roue', 'circ'], ['une fusée qui décolle à la verticale', 'rect'], ['un ascenseur', 'rect'],
+    ['un train sur une voie toute droite', 'rect'], ['la pointe de l\'aiguille d\'une horloge', 'circ'], ['un enfant sur un manège', 'circ'],
+    ['un ballon de basket lancé vers le panier', 'curv'], ['une feuille morte qui tombe en virevoltant', 'curv'], ['un skieur qui fait du slalom', 'curv'],
+    ['une bille lâchée qui tombe tout droit', 'rect'], ['un papillon qui vole de fleur en fleur', 'curv'], ['une voiture qui fait le tour d\'un rond-point', 'circ']
+  ];
+  function traj() {
+    var k = rnd(4);
+    if (k === 3) return mk('La trajectoire d\'un objet est :', 'la ligne qui relie toutes ses positions successives', ['la distance qu\'il parcourt', 'sa vitesse au cours du temps']);
+    if (k === 2) {
+      var p = pick(['rect', 'circ', 'curv']);
+      return mk('Ces points marquent les positions successives d\'un objet. Sa trajectoire est :', TRAJ[TK[p]], [], {
+        visual: chronoSVG(p, 'uni'), fixed: TRAJ, explain: 'Ligne droite : rectiligne ; cercle : circulaire ; toute autre courbe : curviligne.'
+      });
+    }
+    var o = pick(OBJETS);
+    return mk('Quelle est la trajectoire ' + (/^la /.test(o[0]) ? 'de ' : 'd\'') + o[0] + ' ?', TRAJ[TK[o[1]]], [], {
+      fixed: TRAJ, explain: 'Ligne droite : rectiligne ; cercle : circulaire ; toute autre courbe : curviligne.'
+    });
+  }
+
+  // [situation, par rapport à quoi, objet observé, en mouvement ?]
+  var REFS = [
+    ['Un passager est assis dans un train qui roule.', 'au wagon', 'le passager', false],
+    ['Un passager est assis dans un train qui roule.', 'au quai de la gare', 'le passager', true],
+    ['Un cycliste roule sur une route.', 'à son vélo', 'le cycliste', false],
+    ['Un cycliste roule sur une route.', 'à la route', 'le cycliste', true],
+    ['Une personne pédale sur un vélo d\'appartement.', 'au sol de la pièce', 'la personne', false],
+    ['Un enfant est assis sur un manège qui tourne.', 'à son cheval de bois', 'l\'enfant', false],
+    ['Un enfant est assis sur un manège qui tourne.', 'à ses parents qui le regardent', 'l\'enfant', true],
+    ['Une conductrice roule sur l\'autoroute.', 'à son siège', 'la conductrice', false],
+    ['Une conductrice roule sur l\'autoroute.', 'aux arbres du bord de la route', 'la conductrice', true],
+    ['Une valise est posée sur un tapis roulant d\'aéroport.', 'au tapis roulant', 'la valise', false],
+    ['Une valise est posée sur un tapis roulant d\'aéroport.', 'au sol de l\'aéroport', 'la valise', true]
+  ];
+  var REF3 = ['terrestre', 'géocentrique', 'héliocentrique'];
+  function refer() {
+    var k = rnd(6);
+    if (k <= 2) {
+      var r = pick(REFS);
+      return mk(r[0] + ' Par rapport ' + r[1] + ', ' + r[2] + ' est :', r[3] ? 'en mouvement' : 'immobile', [], {
+        visual: '', fixed: ['immobile', 'en mouvement'], explain: 'On regarde si sa position change par rapport à la référence choisie.'
+      });
+    }
+    if (k === 3) {
+      var w = pick([['le mouvement d\'un ballon de football', 0], ['le mouvement de la Lune autour de la Terre', 1], ['le mouvement d\'un satellite autour de la Terre', 1],
+        ['le mouvement de la Terre autour du Soleil', 2], ['le mouvement de Mars autour du Soleil', 2], ['le mouvement d\'une voiture sur une route', 0]]);
+      return mk('Pour étudier ' + w[0] + ', on choisit le référentiel :', REF3[w[1]], [], {
+        fixed: REF3, explain: 'Terrestre : le sol ; géocentrique : le centre de la Terre ; héliocentrique : le centre du Soleil.'
+      });
+    }
+    if (k === 4) {
+      var i = rnd(3), REFD = ['le sol (la Terre)', 'le centre de la Terre', 'le centre du Soleil'];
+      return mk('La référence du référentiel <b>' + REF3[i] + '</b> est :', REFD[i], REFD.filter(function (x, j) { return j !== i; }));
+    }
+    return pick([
+      function () { return trueFalse('La trajectoire d\'un objet dépend du référentiel choisi.', true, 'Exemple : sur une route droite, une voiture a une trajectoire rectiligne ; vue depuis l\'espace, elle tourne avec la Terre.'); },
+      function () { return trueFalse('Un même objet peut être immobile dans un référentiel et en mouvement dans un autre.', true, 'Le passager d\'un train est immobile par rapport au wagon et en mouvement par rapport au quai.'); },
+      function () { return trueFalse('Pour décrire un mouvement, il est inutile de préciser le référentiel.', false, 'Il faut toujours préciser par rapport à quoi on observe le mouvement.'); }
+    ])();
+  }
+
+  function chrono() {
+    var s = pick(['acc', 'uni', 'ral']);
+    if (rnd(3)) {
+      return mk(CHRONO_TXT + ' Le mouvement de l\'objet est :', VAR[VK[s]], [], {
+        visual: chronoSVG(pick(['rect', 'curv', 'circ']), s), fixed: VAR, explain: CHRONO_EXPL
+      });
+    }
+    var t = { acc: 'de plus en plus écartés', uni: 'toujours à la même distance les uns des autres', ral: 'de plus en plus serrés' }[s];
+    return mk('Les positions d\'un objet sont marquées à intervalles de temps égaux. Les points sont ' + t + ' : le mouvement est :', VAR[VK[s]], [], {
+      fixed: VAR, explain: CHRONO_EXPL
+    });
+  }
+
+  var SITU = [
+    ['Une voiture qui freine devant un feu rouge', 'ral'], ['Un sprinteur juste après le départ d\'un 100 m', 'acc'],
+    ['Un TGV qui roule toujours à 300 km/h', 'uni'], ['Une pomme qui tombe d\'un arbre', 'acc'],
+    ['Un avion qui se pose et freine sur la piste', 'ral'], ['Un tapis roulant d\'aéroport', 'uni'], ['Une moto qui démarre', 'acc']
+  ];
+  function vgraph() {
+    var k = rnd(3), s = pick(['acc', 'uni', 'ral']);
+    if (k === 0) return mk('Ce graphique montre la vitesse d\'un objet au cours du temps. Son mouvement est :', VAR[VK[s]], [], {
+      visual: vgraphSVG(s), fixed: VAR, explain: 'La courbe monte : accéléré ; elle reste plate : uniforme ; elle descend : ralenti.'
+    });
+    if (k === 1) return mk('Quand la vitesse d\'un objet ' + { acc: 'augmente', uni: 'reste constante', ral: 'diminue' }[s] + ', son mouvement est :', VAR[VK[s]], [], { fixed: VAR });
+    var x = pick(SITU);
+    return mk(x[0] + ' a un mouvement :', VAR[VK[x[1]]], [], { fixed: VAR });
+  }
+
+  // Décrire un mouvement en deux mots (3e)
+  var DESC = [
+    ['Une voiture qui démarre sur une route toute droite', 'rect', 'acc'], ['Une nacelle de grande roue qui tourne à vitesse constante', 'circ', 'uni'],
+    ['Un skieur qui ralentit en faisant des virages', 'curv', 'ral'], ['Un TGV qui freine en ligne droite avant d\'entrer en gare', 'rect', 'ral'],
+    ['Une fusée qui décolle à la verticale', 'rect', 'acc'], ['Un satellite qui tourne autour de la Terre à vitesse constante', 'circ', 'uni'],
+    ['Un manège qui s\'arrête de tourner', 'circ', 'ral'], ['Un ascenseur qui monte à vitesse constante', 'rect', 'uni']
+  ];
+  function words(p, s) { return 'mouvement ' + TRAJ[TK[p]] + ' ' + VAR[VK[s]]; }
+  function wrongWords(p, s) {
+    var ps = ['rect', 'circ', 'curv'].filter(function (x) { return x !== p; }), ss = ['acc', 'uni', 'ral'].filter(function (x) { return x !== s; });
+    return shuffle([words(p, pick(ss)), words(pick(ps), s), words(pick(ps), pick(ss))]);
+  }
+  function decrire() {
+    if (rnd(2)) {
+      var p = pick(['rect', 'circ', 'curv']), s = pick(['acc', 'uni', 'ral']);
+      return mk(CHRONO_TXT + ' Comment décrire ce mouvement ?', words(p, s), wrongWords(p, s), {
+        visual: chronoSVG(p, s), explain: 'Un mot pour la trajectoire, un mot pour la variation de la vitesse. ' + CHRONO_EXPL
+      });
+    }
+    var d = pick(DESC);
+    return mk(d[0] + ' : comment décrire son mouvement ?', words(d[1], d[2]), wrongWords(d[1], d[2]), { explain: 'Un mot pour la trajectoire, un mot pour la variation de la vitesse.' });
+  }
+
+  function vitesse() {
+    var k = rnd(7), V = '<b>v</b>', D = '<b>d</b>', T = '<b>t</b>';
+    if (k === 0) return mk('La formule qui permet de calculer une vitesse est :', V + ' = ' + frac(D, T), [V + ' = ' + D + ' × ' + T, V + ' = ' + frac(T, D)]);
+    if (k === 1) return mk('La formule qui permet de calculer une distance parcourue est :', D + ' = ' + V + ' × ' + T, [D + ' = ' + frac(V, T), D + ' = ' + frac(T, V)]);
+    if (k === 2) return mk('La formule qui permet de calculer un temps de parcours est :', T + ' = ' + frac(D, V), [T + ' = ' + V + ' × ' + D, T + ' = ' + frac(V, D)]);
+    if (k === 3) return mk('L\'unité officielle de la vitesse est :', 'le mètre par seconde (m/s)', ['le mètre (m)', 'la seconde (s)'],
+      { explain: 'La vitesse est une distance (en m) divisée par un temps (en s) : elle s\'exprime en m/s.' });
+    var p = window.Mouvement.Vitesse.problem();
+    if (k === 4) return mk(p.who + ' parcourt ' + nb(p.d) + ' m en ' + nb(p.t) + ' s. Sa vitesse est :', p.v + ' m/s', [nb(p.d * p.t) + ' m/s', dec(p.t / p.d) + ' m/s'],
+      { explain: 'v = d / t = ' + nb(p.d) + ' / ' + nb(p.t) + ' = ' + p.v + ' m/s' });
+    if (k === 5) return mk(p.who + ' se déplace à ' + p.v + ' m/s pendant ' + nb(p.t) + ' s. La distance parcourue est :', nb(p.d) + ' m', [nb(p.v + p.t) + ' m', nb(p.d * 60) + ' m'],
+      { explain: 'd = v × t = ' + p.v + ' × ' + nb(p.t) + ' = ' + nb(p.d) + ' m' });
+    return mk(p.who + ' se déplace à ' + p.v + ' m/s et parcourt ' + nb(p.d) + ' m. Le temps de parcours est :', nb(p.t) + ' s', [nb(p.d * p.v) + ' s', nb(p.d + p.v) + ' s'],
+      { explain: 't = d / v = ' + nb(p.d) + ' / ' + p.v + ' = ' + nb(p.t) + ' s' });
+  }
+
   var GEN = {
     etats: etats, micro: micro, gaz: gaz, palier: palier, formule: formule, reaction: reaction, equation: equation, transfo: transfo,
-    particules: particules, ecriture: ecriture, ion: ion, tests: tests, ph: ph
+    particules: particules, ecriture: ecriture, ion: ion, tests: tests, ph: ph,
+    traj: traj, refer: refer, chrono: chrono, vgraph: vgraph, decrire: decrire, vitesse: vitesse
   };
-  var CATS = {
-    '4e': ['etats', 'micro', 'gaz', 'palier', 'formule', 'reaction', 'equation', 'transfo'],
+  // Thèmes du Challenge selon le module affiché (data-module de <html>, posé dans le <head>)
+  var CATS = document.documentElement.getAttribute('data-module') === 'physique' ? {
+    '4e': ['etats', 'micro', 'gaz', 'palier', 'traj', 'refer', 'chrono', 'vgraph'],
+    '3e': ['traj', 'chrono', 'vgraph', 'decrire', 'vitesse']
+  } : {
+    '4e': ['formule', 'reaction', 'equation', 'transfo'],
     '3e': ['particules', 'ecriture', 'ion', 'tests', 'ph']
   };
 

@@ -31,7 +31,7 @@ window.Trophees = (function () {
     { id: 'bon-debut', metal: 'bronze', titre: 'Un bon début', desc: 'Obtiens 3 médailles de bronze' },
     { id: 'petit-pas', metal: 'bronze', titre: 'Un petit pas pour l\'Homme...', desc: 'Passe de l\'atome à la galaxie pour la première fois' },
     { id: 'chaud1', metal: 'bronze', titre: 'Attention c\'est chaud !', secret: true },          // brûler complètement un fil par court-circuit, au Laboratoire de l'Électricité
-    { id: 'nullos', metal: 'bronze', titre: 'Nullos', secret: true },                            // passer 5 questions dans une même partie du Challenge de Chimie
+    { id: 'nullos', metal: 'bronze', titre: 'Nullos', secret: true },                            // passer 5 questions dans une même partie d'un Challenge (Chimie, Physique, Énergie, Conversions)
     { id: 'retour-maison', metal: 'bronze', titre: 'Retour maison !', secret: true },            // ouvrir le dernier point lumineux de la Terre (6e secret, les animaux) dans « Comment marchent les aimants ? » de Questions
     { id: 'chimiste-cale', metal: 'argent', titre: 'Chimiste calé(e)', desc: 'Termine 6 leçons de Chimie' },
     { id: 'electricien-cale', metal: 'argent', titre: 'Électricien(ne) calé(e)', desc: 'Termine 6 leçons d\'Électricité' },
@@ -117,14 +117,25 @@ window.Trophees = (function () {
     ecrire(KEY_SUIVI, s);
     verifier();
   }
+  // Nullos : 5 questions passées dans une même partie d'un Challenge qui permet de passer (Chimie, Physique, Énergie,
+  // Conversions). estPasser(cible du clic) : le bouton « Passer » de l'appli ; enPartie() : une partie est en cours
+  // (le compte repart de zéro dès qu'on n'est plus en partie)
+  function passer(estPasser, enPartie) {
+    var n = 0;
+    document.addEventListener('click', function (e) {
+      if (e.target.closest && enPartie() && estPasser(e.target) && ++n >= 5) unlock('nullos');
+    }, true);
+    setInterval(function () { if (!enPartie()) n = 0; }, 300);
+  }
 
   /* ---------- Trophées tirés de ce qui est déjà enregistré ---------- */
   var RANG = { bronze: 1, argent: 2, or: 3, platine: 4 };
-  // Meilleure médaille de chaque challenge (Chimie : 4e, 3e, La totale ; Conversions : 4e, 3e ; Électricité ; Énergie).
+  // Meilleure médaille de chaque challenge (Chimie et Physique : 4e, 3e, La totale ; Conversions : 4e, 3e ; Électricité ; Énergie).
   // Une médaille compte aussi pour les métaux inférieurs ; les duels n'enregistrent pas de record.
   function medailles() {
-    var rangs = [], ch = lire('chimie-challenge-best'), cv = lire('conv-challenge-best'), el = lire('elec-challenge-best');
+    var rangs = [], ch = lire('chimie-challenge-best'), ph = lire('physique-challenge-best'), cv = lire('conv-challenge-best'), el = lire('elec-challenge-best');
     Object.keys(ch).forEach(function (k) { rangs.push(RANG[ch[k] && ch[k].medal] || 0); });
+    Object.keys(ph).forEach(function (k) { rangs.push(RANG[ph[k] && ph[k].medal] || 0); });
     Object.keys(cv).forEach(function (k) { rangs.push(RANG[cv[k] && cv[k].medal] || 0); });
     rangs.push(RANG[el.medal] || 0);
     rangs.push(RANG[(lire(KEY_SUIVI).medailles || {}).energie] || 0);
@@ -254,6 +265,6 @@ window.Trophees = (function () {
 
   return {
     TROPHEES: TROPHEES, METAUX: METAUX, TEINTES: TEINTES,
-    unlock: unlock, obtenus: obtenus, ajoute: ajoute, compteur: compteur, lecons: lecons, medaille: medaille, verifier: verifier, svg: svg
+    unlock: unlock, obtenus: obtenus, ajoute: ajoute, compteur: compteur, lecons: lecons, medaille: medaille, passer: passer, verifier: verifier, svg: svg
   };
 })();

@@ -1,8 +1,11 @@
 // challenge.js
 // Mode Challenge : 2 minutes pour marquer un maximum de points.
-// Avant de commencer, on choisit ses questions : de 4e (matière, molécules, transformations),
-// de 3e (atomes, ions, pH) ou « La totale ! ». Barème : 1 point par question à choix, 3 points pour
-// construire ou identifier un atome, un ion ou une molécule, 5 points pour une question de labo.
+// Avant de commencer, on choisit ses questions : de 4e, de 3e ou « La totale ! ». Chaque module a les siennes :
+// - Chimie : 4e (molécules, transformations, équations), 3e (atomes, ions, pH) ; 3 points pour construire ou identifier
+//   un atome, un ion ou une molécule ;
+// - Physique : 4e (la matière, trajectoires, référentiels, variation de vitesse), 3e (décrire un mouvement, vitesse) ;
+//   3 points pour une manipulation (classer des trajectoires, levier de vitesse, eau, piston).
+// Barème : 1 point par question à choix, 3 points pour une manipulation, 5 points pour une question de labo.
 // Chaque validation fausse retire 1 point à la question en cours ; passer une question coûte 5 secondes.
 // Les questions s'affichent sur les écrans des modules existants, sous un bandeau fixe (chrono, score).
 // Mode Duel : un code de 4 caractères (qui contient aussi le choix des questions) fixe le tirage au sort ;
@@ -11,7 +14,11 @@
 window.Challenge = (function () {
   'use strict';
 
-  var DURATION = 120000, PASS_COST = 5000, KEY = 'chimie-challenge-best', KEY_LVL = 'chimie-challenge-level';
+  // Module affiché (data-module de <html>, posé dans le <head>) : la Chimie et la Physique ont chacune leurs questions,
+  // leurs meilleurs scores et leurs codes de duel (un code de duel de chimie est refusé en physique, et inversement).
+  var PHYSIQUE = document.documentElement.getAttribute('data-module') === 'physique';
+  var MOD = PHYSIQUE ? 'physique' : 'chimie';
+  var DURATION = 120000, PASS_COST = 5000, KEY = MOD + '-challenge-best', KEY_LVL = MOD + '-challenge-level';
   // Seuils provisoires des médailles : à ajuster après un essai en classe
   var MEDALS = [
     { min: 30, id: 'platine', name: 'de platine' },
@@ -19,8 +26,12 @@ window.Challenge = (function () {
     { min: 17, id: 'argent', name: 'd\'argent' },
     { min: 10, id: 'bronze', name: 'de bronze' }
   ];
-  var LEVELS = [
-    { id: '4e', name: 'Questions de 4e', desc: 'États de la matière, molécules, transformations et équations chimiques' },
+  var LEVELS = PHYSIQUE ? [
+    { id: '4e', name: 'Questions de 4e', desc: 'États et propriétés de la matière, trajectoires, référentiels et variation de vitesse' },
+    { id: '3e', name: 'Questions de 3e', desc: 'Décrire un mouvement et calculer une vitesse, une distance ou un temps' },
+    { id: 'all', name: 'La totale !', desc: 'Toutes les questions mélangées' }
+  ] : [
+    { id: '4e', name: 'Questions de 4e', desc: 'Molécules, transformations et équations chimiques' },
     { id: '3e', name: 'Questions de 3e', desc: 'Atomes, ions, tests d\'identification et pH' },
     { id: 'all', name: 'La totale !', desc: 'Toutes les questions mélangées' }
   ];
@@ -38,7 +49,66 @@ window.Challenge = (function () {
     X.hooks.onSolved = h.onSolved; X.hooks.onFail = h.onFail;
     X.start(kind);
   }
-  var KINDS = [
+  // Consigne affichée sous le titre de l'écran (questions de physique faites sur les écrans des leçons et du labo)
+  function task(screen, html) {
+    var t = $('ch-task');
+    if (!t) { t = document.createElement('p'); t.id = 'ch-task'; t.className = 'ch-task'; }
+    t.innerHTML = html;
+    $(screen).querySelector('h1').insertAdjacentElement('afterend', t);
+  }
+  // Surveillance d'un état (eau, piston) : fn() est appelée régulièrement jusqu'à la fin de la question
+  function poll(fn) { q.timer = setInterval(fn, 150); }
+  function MV() { return window.Mouvement; }
+
+  // Changer l'état de l'eau : réaliser le changement d'état demandé (chaque autre changement d'état coûte 1 point)
+  var CHANGES = ['Fusion', 'Solidification', 'Vaporisation', 'Liquéfaction'];
+  function states(h) {
+    var want = CHANGES[Math.floor(Math.random() * 4)], busy = false;
+    window.States.start();
+    task('screen-states', 'Réalise une <b>' + want.toLowerCase() + '</b> de l\'eau.');
+    poll(function () {
+      var s = window.States.state();
+      if (busy && !s.busy) { if (s.last === want) h.onSolved(); else h.onFail(); }
+      busy = s.busy;
+    });
+  }
+  // Propriétés de la matière au piston : à l'élève de choisir l'état et la manipulation
+  var PISTON = [
+    { t: 'Montre qu\'un gaz est <b>compressible</b>.', ok: function (s) { return s.sub === 'gas' && s.drag && !s.cond && s.ph < s.ref - 20; } },
+    { t: 'Montre qu\'un gaz est <b>extensible</b>.', ok: function (s) { return s.sub === 'gas' && s.drag && s.ph > s.ref + 20; } },
+    { t: 'Fais <b>se dilater</b> un gaz sans toucher au piston.', ok: function (s) { return s.sub === 'gas' && !s.drag && s.tau > .65 && s.ph > s.ref + 10; } },
+    { t: 'Fais <b>se contracter</b> un gaz sans toucher au piston.', ok: function (s) { return s.sub === 'gas' && !s.drag && s.tau < .2 && s.ph < s.ref - 8; } },
+    { t: '<b>Liquéfie</b> un gaz.', ok: function (s) { return s.sub === 'gas' && s.cond; } },
+    { t: 'Montre qu\'un liquide est <b>incompressible</b>.', ok: function (s) { return s.sub === 'liquid' && s.tried; } },
+    { t: 'Montre qu\'un solide est <b>incompressible</b>.', ok: function (s) { return s.sub === 'solid' && s.tried; } }
+  ];
+  function piston(h) {
+    var p = PISTON[Math.floor(Math.random() * PISTON.length)], done = false;
+    window.PistonLab.start();
+    task('screen-piston', p.t);
+    poll(function () { if (!done && p.ok(window.PistonLab.state())) { done = true; h.onSolved(); } });
+  }
+  // Labo Vitesse : deux valeurs données, la troisième à calculer et à écrire
+  function vitesse(h) {
+    var V = MV().Vitesse, p = V.problem(), k = ['v', 'd', 't'][Math.floor(Math.random() * 3)];
+    var who = p.who.charAt(0).toLowerCase() + p.who.slice(1);           // « un cycliste », « une voiture »…
+    task('screen-vitesse', { v: 'Calcule la <b>vitesse</b> d\'' + who + '.', d: 'Calcule la <b>distance</b> parcourue par ' + who + '.', t: 'Calcule le <b>temps de parcours</b> d\'' + who + '.' }[k] +
+      ' Écris le résultat dans sa case, puis vérifie.');
+    V.ask(p, k, h);
+  }
+
+  var KINDS = PHYSIQUE ? [
+    { id: 'qcm4', lvl: '4e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '4e' },
+    { id: 'qcm3', lvl: '3e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '3e' },
+    { id: 'trajSort', lvl: ['4e', '3e'], pts: 3, label: 'Classer des trajectoires', screen: 'screen-mv-traj', run: function (h) {
+      task('screen-mv-traj', 'Classe ces 3 objets selon leur trajectoire.'); MV().Traj.challenge(h); } },
+    { id: 'varGraph', lvl: ['4e', '3e'], pts: 3, label: 'Reproduire un graphique de vitesse', screen: 'screen-mv-var', run: function (h) {
+      task('screen-mv-var', 'Avec le levier, fais varier la vitesse de la voiture pour obtenir ce graphique.'); MV().Var.challenge(h); } },
+    { id: 'states', lvl: '4e', pts: 3, label: 'Changer l\'état de l\'eau', screen: 'screen-states', run: states },
+    { id: 'piston', lvl: '4e', pts: 3, label: 'Propriétés de la matière', screen: 'screen-piston', run: piston },
+    { id: 'substance', lvl: '4e', pts: 5, label: 'Identifier une substance', screen: 'screen-temp', run: function (h) { window.TempLab.start('exp', h); } },
+    { id: 'vitesse', lvl: '3e', pts: 5, label: 'Calculer au labo Vitesse', screen: 'screen-vitesse', run: vitesse }
+  ] : [
     { id: 'qcm4', lvl: '4e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '4e' },
     { id: 'qcm3', lvl: '3e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '3e' },
     { id: 'molId', lvl: '4e', pts: 3, label: 'Identifier une molécule', screen: 'screen-exercise1-2', run: function (h) { window.Exercise.startChallenge('identify', h); } },
@@ -49,7 +119,6 @@ window.Challenge = (function () {
     { id: 'ionId', lvl: '3e', pts: 3, label: 'Identifier un ion', screen: 'screen-atom-expert-q', run: function (h) { quiz({ type: 'identify', ions: true }, h); } },
     { id: 'eqWrite', lvl: '4e', pts: 5, label: 'Écrire une équation', screen: 'screen-expert', run: function (h) { window.Expert.startOne('write', h, game.sigs); } },
     { id: 'eqBalance', lvl: '4e', pts: 5, label: 'Équilibrer une équation', screen: 'screen-expert', run: function (h) { window.Expert.startOne('balance', h, game.sigs); } },
-    { id: 'substance', lvl: '4e', pts: 5, label: 'Identifier une substance', screen: 'screen-temp', run: function (h) { window.TempLab.start('exp', h); } },
     { id: 'ionLab', lvl: '3e', pts: 5, label: 'Identifier un ion au labo', screen: 'screen-atom-expert-lab',
       run: function (h) { var X = window.Lab.expert; X.hooks.onSolved = h.onSolved; X.hooks.onFail = h.onFail; X.hooks.onNext = h.onNext; X.hooks.nextLabel = 'Question suivante'; X.start(); } },
     { id: 'phMeasure', lvl: '3e', pts: 5, label: 'Mesurer un pH', screen: 'screen-phlab-ch', run: function (h) { phLab('measure', h); } },
@@ -60,8 +129,11 @@ window.Challenge = (function () {
 
   /* ---------- Duel : code et tirage au sort commun ---------- */
   // 32 caractères faciles à lire et à taper (ni O/0, ni I/1) ; 4 caractères = un peu plus d'un million de codes.
-  // Le nombre n que représente le code donne le tirage ; n % 3 donne les questions (rang dans LEVELS).
-  var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', NCODES = 32 * 32 * 32 * 32, KEY_DUEL = 'chimie-duel-launch';
+  // Le nombre n que représente le code donne le tirage ; n % 3 donne les questions (rang dans LEVELS)
+  // et (n ÷ 3) % 2 le module : 0 pour la Chimie, 1 pour la Physique (n % 6 = module × 3 + questions).
+  var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', NCODES = 32 * 32 * 32 * 32, KEY_DUEL = MOD + '-duel-launch';
+  var MOD_N = PHYSIQUE ? 1 : 0;
+  function codeModule(code) { return Math.floor(codeToNum(code) / 3) % 2; }
   var nativeRandom = Math.random;
   function codeToNum(c) {
     c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -72,17 +144,17 @@ window.Challenge = (function () {
   }
   function numToCode(n) { var s = ''; for (var i = 0; i < 4; i++) { s = ABC[n % 32] + s; n = Math.floor(n / 32); } return s; }
   function duelLevel(code) { return LEVELS[codeToNum(code) % 3].id; }
-  // Code au hasard dont le reste par 3 désigne les questions choisies
+  // Code au hasard dont le reste par 6 désigne le module et les questions choisies
   function newCode(lvl) {
-    var r = LEVELS.map(function (l) { return l.id; }).indexOf(lvl), n = Math.floor(nativeRandom() * NCODES);
-    n = n - n % 3 + r;
-    return numToCode(n >= NCODES ? n - 3 : n);
+    var r = MOD_N * 3 + LEVELS.map(function (l) { return l.id; }).indexOf(lvl), n = Math.floor(nativeRandom() * NCODES);
+    n = n - n % 6 + r;
+    return numToCode(n >= NCODES ? n - 6 : n);
   }
-  // Revanche : code suivant calculé à partir du précédent, le même chez les deux joueurs, mêmes questions choisies
+  // Revanche : code suivant calculé à partir du précédent, le même chez les deux joueurs, mêmes module et questions
   function rematchCode(code) {
-    var n = codeToNum(code), r = n % 3, m = (n * 7919 + 104729) % NCODES;
-    m = m - m % 3 + r;
-    return numToCode(m >= NCODES ? m - 3 : m);
+    var n = codeToNum(code), r = n % 6, m = (n * 7919 + 104729) % NCODES;
+    m = m - m % 6 + r;
+    return numToCode(m >= NCODES ? m - 6 : m);
   }
   // Générateur pseudo-aléatoire (mulberry32), re-semé à chaque question à partir du code et du numéro de la question :
   // une erreur, un confetti ou une animation chez un joueur ne décale pas la suite des questions de l'autre.
@@ -179,6 +251,7 @@ window.Challenge = (function () {
       if (a !== 'ok') return;
       var c = $('ch-code-in').value;
       if (codeToNum(c) < 0) openJoin('Ce code n\'existe pas : vérifie les 4 caractères avec ton adversaire.');
+      else if (codeModule(c) !== MOD_N) openJoin('Ce code est celui d\'un duel ' + (MOD_N ? 'de chimie : rejoins-le depuis le Challenge des Bases de la chimie.' : 'de physique : rejoins-le depuis le Challenge des Bases de la physique.'));
       else showCode(c.toUpperCase().replace(/[^A-Z0-9]/g, ''), 'join');
     }, { lock: true });
     var inp = $('ch-code-in');
@@ -238,7 +311,7 @@ window.Challenge = (function () {
   }
 
   function pickKind() {
-    var pool = KINDS.filter(function (k) { return game.lvl === 'all' || k.lvl === game.lvl; });
+    var pool = KINDS.filter(function (k) { return game.lvl === 'all' || [].concat(k.lvl).indexOf(game.lvl) >= 0; });
     var r = Math.random(), tier = r < TIER_WEIGHT[1] ? 1 : (r < TIER_WEIGHT[1] + TIER_WEIGHT[3] ? 3 : 5);
     var list = pool.filter(function (k) { return k.pts === tier && k.id !== game.last; });
     if (!list.length) list = pool.filter(function (k) { return k.id !== game.last; });
@@ -256,7 +329,7 @@ window.Challenge = (function () {
     window.Pop.close();
     window.App.showScreen(k.screen);
     if (k.qcm) {
-      var cats = game.lvl === 'all' ? window.Qcm.CATS['4e'].concat(window.Qcm.CATS['3e']) : window.Qcm.CATS[k.qcm];
+      var C = window.Qcm.CATS, cats = game.lvl === 'all' ? C['4e'].concat(C['3e'].filter(function (c) { return C['4e'].indexOf(c) < 0; })) : C[k.qcm];
       var host = $('ch-qcm-host');
       host.innerHTML = '';
       var head = document.createElement('p');
@@ -324,8 +397,18 @@ window.Challenge = (function () {
 
   // Arrête ce qui tourne encore sur l'écran de la question précédente
   function cleanup() {
-    if (q && q.kind.id === 'substance' && window.TempLab) window.TempLab.stop();
-    if (q && /^ph/.test(q.kind.id)) window.PhLab.challenge.stop();
+    var t = $('ch-task');
+    if (t) t.parentNode.removeChild(t);
+    if (!q) return;
+    clearInterval(q.timer);
+    var id = q.kind.id;
+    if (id === 'substance' && window.TempLab) window.TempLab.stop();
+    if (/^ph/.test(id)) window.PhLab.challenge.stop();
+    if (id === 'trajSort') MV().Traj.quit();
+    if (id === 'varGraph') MV().Var.quit();
+    if (id === 'vitesse') MV().Vitesse.quit();
+    if (id === 'states') window.States.stop();
+    if (id === 'piston') window.PistonLab.stop();
   }
 
   function stopGame() {
@@ -351,7 +434,7 @@ window.Challenge = (function () {
     var nextMd = MEDALS.slice().reverse().filter(function (m) { return m.min > sc; })[0];
     var ok = game.log.filter(function (r) { return r.status === 'ok'; }).length;
     $('ch-results').innerHTML =
-      (md && md.id === 'platine' ? '<div class="ch-banner"><span>Champion de la chimie !</span></div>' : '') +
+      (md && md.id === 'platine' ? '<div class="ch-banner"><span>Champion de la ' + MOD + ' !</span></div>' : '') +
       medalHtml(md, 'medal--big') +
       '<h1 class="app-title ch-res__title">' + (md ? 'Médaille ' + md.name + ' !' : 'Pas de médaille cette fois') + '</h1>' +
       '<p class="ch-res__score"><b>' + sc + '</b> ' + (sc > 1 ? 'points' : 'point') + '</p>' +
@@ -404,6 +487,11 @@ window.Challenge = (function () {
   }
 
   function init() {
+    if (PHYSIQUE) {
+      var r = document.querySelectorAll('#screen-challenge .ch-rule span');
+      r[1].textContent = 'Manipuler : trajectoires, levier de vitesse, eau, piston';
+      r[2].textContent = 'Expérience : substance à identifier ou vitesse à calculer';
+    }
     renderBests();
     $('btn-ch-solo').addEventListener('click', function () { openLevels(false); });
     $('btn-ch-duel').addEventListener('click', openDuel);
