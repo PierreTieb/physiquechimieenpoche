@@ -399,9 +399,11 @@ window.Mouvement = (function () {
         c.fillStyle = '#E8590C'; c.beginPath(); c.arc(gx, lerp(g0, g1, p), 6, 0, TAU); c.fill();
       }
       if (!trip.on) {
-        c.fillStyle = 'rgba(255,255,255,.88)'; rr(c, 10, 12, w - 20, 44, 12); c.fill();
-        c.fillStyle = '#5E2E00'; c.font = '800 12px Nunito, sans-serif'; c.textAlign = 'center';
-        c.fillText('Remplis deux valeurs', w / 2, 30); c.fillText('pour faire rouler la voiture', w / 2, 46);
+        // sur une route étroite (téléphone), le texte passe sur 3 lignes
+        var lines = w < 200 ? ['Remplis deux valeurs', 'pour faire rouler', 'la voiture'] : ['Remplis deux valeurs', 'pour faire rouler la voiture'];
+        c.fillStyle = 'rgba(255,255,255,.88)'; rr(c, 8, 12, w - 16, 12 + lines.length * 16, 12); c.fill();
+        c.fillStyle = '#5E2E00'; c.font = '800 ' + (w < 200 ? 11 : 12) + 'px Nunito, sans-serif'; c.textAlign = 'center';
+        lines.forEach(function (t, i) { c.fillText(t, w / 2, 30 + i * 16); });
       }
     }
 

@@ -1359,7 +1359,7 @@ body[data-theme="o4"] { --bg-top: #FFEEDC; --bg-bottom: #F5A65C; }
 .va-p--acc { color: #D9382B; } .va-p--uni { color: #2F9E5E; } .va-p--ral { color: #2F6FD0; }
 .va-p.on { border-color: currentColor; background: #FFF8F0; }
 .va-p:disabled { opacity: .35; cursor: default; text-decoration: line-through; }
-.va-graphbox { flex: 1; min-width: 0; min-height: 180px; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-card); background: #fff; }
+.va-graphbox { position: relative; flex: 1; min-width: 0; min-height: 180px; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-card); background: #fff; }
 /* Challenge : graphique à reproduire (tracé noir, sans les couleurs) */
 .va-model { margin: 12px auto 0; max-width: 420px; padding: 8px 12px 4px; border-radius: 16px; background: #fff; box-shadow: var(--shadow-card); }
 .va-model[hidden] { display: none; }
@@ -1368,7 +1368,10 @@ body[data-theme="o4"] { --bg-top: #FFEEDC; --bg-bottom: #F5A65C; }
 
 /* Labo Vitesse */
 .vt-lab { display: flex; gap: 14px; align-items: stretch; }
-.vt-road { flex: 0 0 42%; max-width: 300px; min-height: 440px; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-card); }
+.vt-road { position: relative; flex: 0 0 42%; max-width: 300px; min-height: 440px; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-card); }
+/* Canevas posés en absolu dans un bloc dont la hauteur vient de l'étirement flex : en height: 100 %, Safari (iPhone)
+   reprend la hauteur propre du canevas, que fit() agrandit à chaque image → le bloc s'allongeait sans fin */
+.vt-road > .mv-cv, .va-graphbox > .mv-cv, .mv-stage > .mv-cv { position: absolute; inset: 0; }
 .vt-panel { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .vt-field { padding: 10px 10px 12px; border-radius: 18px; background: rgba(255,255,255,.86); box-shadow: var(--shadow-card); transition: box-shadow .2s; }
 .vt-field--target { box-shadow: 0 0 0 3px #F59A45, var(--shadow-card); }
