@@ -36,10 +36,10 @@ window.Lessons = (function () {
       if (c.hidden) return '';
       var k = rank(i);
       return '<button type="button" class="mode-btn mode-btn--ox' + k + ' mode-btn--lesson" data-i="' + i + '"' + (c.soon ? ' aria-disabled="true"' : '') + '>' +
-        '<span class="mode-btn__kicker">Cours ' + (k + 1) + '</span>' +
+        '<span class="mode-btn__kicker">Leçon ' + (k + 1) + '</span>' +
         '<span class="mode-btn__title">' + c.title + '</span>' +
         '<span class="mode-btn__subtitle">' + (c.soon ? 'Prochainement...' : c.sub) + '</span>' +
-        (courseDone(c) ? '<span class="lesson-done" aria-label="Cours terminé">✓</span>' : '') + '</button>';
+        (courseDone(c) ? '<span class="lesson-done" aria-label="Leçon terminée">✓</span>' : '') + '</button>';
     }).join('');
   }
   function openMenu() {
@@ -50,7 +50,7 @@ window.Lessons = (function () {
   function openLevels(i) {
     var list = [], c = D[i];
     while (c) { list.push(byId(c.id)); c = c.next ? D[byId(c.next)] : null; }
-    $('level-card').innerHTML = '<p class="lesson-modal__kicker">Cours ' + (rank(i) + 1) + '</p><h2 class="pop-title">' + D[i].title + '</h2>' +
+    $('level-card').innerHTML = '<p class="lesson-modal__kicker">Leçon ' + (rank(i) + 1) + '</p><h2 class="pop-title">' + D[i].title + '</h2>' +
       '<div class="level-list">' + list.map(function (k) {
         return '<button type="button" class="level-btn" data-i="' + k + '"><b>Niveau ' + D[k].level + '</b><span>' + D[k].levelName + '</span>' +
           (read(KEY)[D[k].id] ? '<i aria-label="Terminé">✓</i>' : '') + '</button>';
@@ -65,7 +65,7 @@ window.Lessons = (function () {
     doneSteps = {};
     (read(KEY_STEPS)[cur.id] || []).forEach(function (k) { doneSteps[k] = true; });
     var k = rank(i);
-    $('lesson-kicker').textContent = 'Cours ' + (k + 1) + (cur.level ? ' · Niveau ' + cur.level + ' : ' + cur.levelName : '');
+    $('lesson-kicker').textContent = 'Leçon ' + (k + 1) + (cur.level ? ' · Niveau ' + cur.level + ' : ' + cur.levelName : '');
     $('lesson-title').textContent = cur.title;
     App.show('screen-lesson', 'ox' + k);
     var o = {}, key;
@@ -187,7 +187,7 @@ window.Lessons = (function () {
     hidePanel();
     modal(
       '<div class="lesson-end__ico" aria-hidden="true">🏅</div>' +
-      '<h2 class="pop-title lesson-end__title">' + (cur.level ? 'Niveau ' + cur.level + ' terminé !' : 'Cours terminé !') + '</h2>' +
+      '<h2 class="pop-title lesson-end__title">' + (cur.level ? 'Niveau ' + cur.level + ' terminé !' : 'Leçon terminée !') + '</h2>' +
       '<p class="lesson-modal__text lesson-end__text">' + cur.end + '</p>' +
       '<div class="ex-actions"><button type="button" class="btn-primary" data-do="recap">À retenir</button>' + animBtn() +
       (cur.next ? '<button type="button" class="btn-primary lesson-level" data-do="level">Niveau ' + D[byId(cur.next)].level + '</button>' : '') +
@@ -202,7 +202,7 @@ window.Lessons = (function () {
     var last = cur.steps[cur.steps.length - 1];
     lab.set({ palette: cur.freePalette || last.palette, toggles: last.toggles || cur.lab.toggles });
     $('lesson-step').textContent = '✓';
-    $('lesson-task').textContent = 'Cours terminé : continue à expérimenter librement.';
+    $('lesson-task').textContent = 'Leçon terminée : continue à expérimenter librement.';
     $('lesson-bar').classList.add('done', 'free');
     $('lesson-next').textContent = 'À retenir';
     $('lesson-next').hidden = false;

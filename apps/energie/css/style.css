@@ -281,17 +281,13 @@ html[data-ambiance="canicule"] {
 }
 .lesson-level:first-child { margin-top: 0; }
 .mode-btn--lecon {
-  min-height: 92px; padding: 16px 20px 16px 80px;
+  min-height: 92px; padding: 16px 20px;
   background:
     radial-gradient(circle at var(--sx) var(--sy), var(--sun) 0 14px, var(--glow-a) 24px, var(--glow-b) 60px, transparent 150px),
     linear-gradient(180deg, var(--b1) 0%, var(--b2) 52%, var(--b3) 100%);
 }
-.mode-btn > .mode-btn__num {
-  position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
-  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; color: var(--c-text);
-  background: rgba(255,255,255,.72); box-shadow: 0 2px 0 rgba(0,0,0,.1), inset 0 2px 0 rgba(255,255,255,.8);
-}
+/* « Leçon x » au-dessus du titre, comme dans les autres modules */
+.mode-btn__kicker { font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .72; }
 
 /* Progression et record (pour plus tard) */
 .mode-btn__progress { white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 800; margin-top: 2px; }

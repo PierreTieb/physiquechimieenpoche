@@ -124,7 +124,7 @@
       b.type = 'button'; b.className = 'mode-btn mode-btn--lecon'; b.dataset.lecon = l.id;
       var vars = teinte(lessonT(i));
       Object.keys(vars).forEach(function (k) { b.style.setProperty(k, vars[k]); });
-      b.innerHTML = '<span class="mode-btn__num">' + (i + 1) + '</span>' +
+      b.innerHTML = '<span class="mode-btn__kicker">Leçon ' + (i + 1) + '</span>' +
         '<span class="mode-btn__title">' + l.titre + '</span>' +
         '<span class="mode-btn__subtitle">' + l.sousTitre + '</span>' +
         (done[l.id] ? '<span class="lesson-done" aria-label="Leçon terminée">✓</span>' : '');

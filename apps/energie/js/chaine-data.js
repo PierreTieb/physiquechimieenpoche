@@ -187,7 +187,7 @@
         '<circle cx="32" cy="32" r="3" fill="#7D8896"/>' +
         '<g fill="none" stroke="#7FB8DF" stroke-width="2" stroke-linecap="round"><path d="M8 28h8M7 36h10M50 26h7"/></g>' },
     { id: 'barrage', nom: 'Barrage hydraulique', in: 'mecanique', out: ['electrique'],
-      aide: 'L\'eau retenue derrière le barrage tombe dans de grands tuyaux et fait tourner des turbines reliées à des alternateurs : le barrage fournit de l\'électricité.',
+      aide: 'L\'eau retenue derrière le barrage tombe dans de grands tuyaux et fait tourner des roues géantes : le barrage fournit de l\'électricité.',
       icon: '<path d="M3 22h22v36H3z" fill="#A4D6F3"/>' +
         '<g fill="none" stroke="#4F97C9" stroke-width="2" stroke-linecap="round"><path d="M6 30q3-2 6 0t6 0M6 40q3-2 6 0t6 0"/></g>' +
         '<path d="M24 12h10l9 46H24z" fill="#D2D9E1" stroke="#7D8896" stroke-width="2.2" stroke-linejoin="round"/>' +
@@ -195,13 +195,6 @@
         '<path d="M41 50q9 0 20 4v4H41z" fill="#A4D6F3" stroke="#4F97C9" stroke-width="1.8" stroke-linejoin="round"/>' +
         '<path d="M50 24l-6 10h5l-3 8 8-11h-5l3-7z" fill="#FFE066" stroke="#C9A030" stroke-width="1.4" stroke-linejoin="round"/>' +
         '<path d="M2 58h60" stroke="#7D8896" stroke-width="2.4" stroke-linecap="round"/>' },
-    { id: 'alternateur', nom: 'Alternateur', in: 'mecanique', out: ['electrique', 'thermique'],
-      aide: 'Quand on fait tourner l\'axe de l\'alternateur (avec une turbine, un moteur…), il fournit de l\'électricité. Il chauffe un peu en tournant.',
-      icon: '<path d="M18 13q14-9 28 0" fill="none" stroke="#7D8896" stroke-width="2.6" stroke-linecap="round"/><path d="M46 13l-1-6M46 13l-6 1" stroke="#7D8896" stroke-width="2.6" stroke-linecap="round"/>' +
-        '<rect x="46" y="31" width="14" height="7" rx="2" fill="#BAC4D0" stroke="#7D8896" stroke-width="2"/>' +
-        '<rect x="8" y="20" width="40" height="30" rx="7" fill="#D3DBE4" stroke="#6D7D90" stroke-width="2.4"/>' +
-        '<g stroke="#E3A56B" stroke-width="3"><path d="M16 21v28M22 21v28M28 21v28M34 21v28M40 21v28"/></g>' +
-        '<path d="M8 50h40v4H8z" fill="#9AA6B4"/>' + REFLET('M12 25v8') },
     { id: 'dynamo', nom: 'Dynamo de vélo', in: 'mecanique', out: ['electrique'],
       aide: 'Frottée contre la roue, la dynamo tourne quand on pédale et fournit de l\'électricité pour allumer les phares du vélo.',
       icon: '<circle cx="26" cy="38" r="21" fill="none" stroke="#55585F" stroke-width="4.4"/>' +
@@ -216,19 +209,6 @@
         '<path d="M18 24h32q9 0 9 9v2q0 9-9 9H18z" fill="#55585F" stroke="#3B3B44" stroke-width="2.4" stroke-linejoin="round"/>' +
         '<ellipse cx="16" cy="34" rx="7" ry="12" fill="#FFF3B0" stroke="#3B3B44" stroke-width="2.4"/>' +
         '<path d="M28 29h18" stroke="#8C8F9C" stroke-width="2" stroke-linecap="round"/>' + REFLET('M13 28v6') },
-    { id: 'reacteur', nom: 'Réacteur nucléaire', in: 'nucleaire', out: ['thermique'],
-      aide: 'Dans le réacteur, les noyaux des atomes d\'uranium se cassent (réaction nucléaire) et dégagent énormément de chaleur, qui fait bouillir de l\'eau.',
-      icon: '<path d="M8 56V34a24 24 0 0 1 48 0v22z" fill="#E3E6EC" stroke="#7C8798" stroke-width="2.4" stroke-linejoin="round"/>' +
-        '<path d="M4 56h56" stroke="#7C8798" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="32" cy="38" r="10" fill="#F9E27A" stroke="#D2B140" stroke-width="2"/>' +
-        '<g fill="#5C5636" transform="translate(32 38) scale(.62) translate(-32 -34)">' + TREFLE + '</g>' + REFLET('M14 30q3-10 12-14') },
-    { id: 'chaudiere', nom: 'Chaudière', in: 'chimique', out: ['thermique', 'lumineuse'],
-      aide: 'La chaudière brûle du gaz, du fioul ou du bois (une combustion, réaction chimique) pour chauffer l\'eau des radiateurs. On voit aussi la lueur des flammes.',
-      icon: '<path d="M24 8V3M40 8V3" stroke="#A77E5E" stroke-width="3.4" stroke-linecap="round"/>' +
-        '<rect x="13" y="7" width="38" height="50" rx="6" fill="#F4E1CF" stroke="#A77E5E" stroke-width="2.4"/>' +
-        '<circle cx="23" cy="18" r="4.5" fill="#fff" stroke="#A77E5E" stroke-width="1.8"/><path d="M23 18l2-2" stroke="#C96A5E" stroke-width="1.6" stroke-linecap="round"/>' +
-        '<rect x="20" y="29" width="24" height="20" rx="3.5" fill="#5E4A44" stroke="#A77E5E" stroke-width="2"/>' +
-        '<path d="M32 32c4 5 7 7 7 10.5a7 7 0 0 1-14 0c0-3.5 3-5.5 7-10.5z" fill="#F7A35C"/><path d="M32 38c2 2.5 3 3.5 3 5a3 3 0 0 1-6 0c0-1.5 1-2.5 3-5z" fill="#FFE58A"/>' },
     { id: 'gaziniere', nom: 'Gazinière', in: 'chimique', out: ['thermique', 'lumineuse'],
       aide: 'La gazinière brûle du gaz (une combustion, réaction chimique). Ses petites flammes bleues chauffent la casserole.',
       icon: '<g fill="#8FC3F5" stroke="#3F6FC8" stroke-width="1.6" stroke-linejoin="round">' +
@@ -237,14 +217,26 @@
         '<path d="M6 38h12M46 38h12" stroke="#3B3B44" stroke-width="3" stroke-linecap="round"/>' +
         '<rect x="3" y="46" width="58" height="13" rx="3" fill="#55585F" stroke="#3B3B44" stroke-width="2.2"/>' +
         '<g fill="#BAC4D0" stroke="#3B3B44" stroke-width="1.4"><circle cx="16" cy="52.5" r="3"/><circle cx="48" cy="52.5" r="3"/></g>' },
-    { id: 'turbine', nom: 'Turbine à vapeur', in: 'thermique', out: ['mecanique'],
-      aide: 'La vapeur très chaude et sous pression souffle sur les ailettes de la turbine et la fait tourner très vite.',
-      icon: '<g fill="#EEF2F6" stroke="#A9B7C6" stroke-width="1.8"><circle cx="9" cy="24" r="5"/><circle cx="7" cy="34" r="5.5"/><circle cx="10" cy="44" r="4.5"/></g>' +
-        '<path d="M54 31h8v6h-8z" fill="#BAC4D0" stroke="#7D8896" stroke-width="1.8"/>' +
-        '<path d="M15 23l39-9v40l-39-9z" fill="#CBD5E1" stroke="#6B7A8F" stroke-width="2.4" stroke-linejoin="round"/>' +
-        '<g stroke="#6B7A8F" stroke-width="2" stroke-linecap="round"><path d="M23 22v24M31 20v28M39 18v32M47 16v36"/></g>' + REFLET('M19 27l8-2') },
+    { id: 'centralenucleaire', nom: 'Centrale nucléaire', in: 'nucleaire', out: ['electrique'],
+      aide: 'Dans la centrale nucléaire, les noyaux des atomes d\'uranium se cassent et dégagent énormément de chaleur. La centrale se sert de cette chaleur pour fournir de l\'électricité.',
+      icon: '<g fill="#FFFFFF" stroke="#B9C3CF" stroke-width="1.6"><circle cx="22" cy="12" r="6"/><circle cx="30" cy="7" r="4.4"/><circle cx="14" cy="8" r="4"/></g>' +
+        '<path d="M8 58q7-15 3-38h22q-4 23 3 38z" fill="#E3E6EC" stroke="#7C8798" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M10.6 27h22.6" stroke="#C3CAD4" stroke-width="2.2"/>' +
+        '<path d="M38 58V45a11 11 0 0 1 22 0v13z" fill="#E3E6EC" stroke="#7C8798" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<circle cx="49" cy="47" r="7" fill="#F9E27A" stroke="#D2B140" stroke-width="1.6"/>' +
+        '<g fill="#5C5636" transform="translate(49 47) scale(.4) translate(-32 -34)">' + TREFLE + '</g>' +
+        '<path d="M52 12l-6 10h5l-3 8 8-11h-5l3-7z" fill="#FFE066" stroke="#C9A030" stroke-width="1.4" stroke-linejoin="round"/>' + '<path d="M2 58h60" stroke="#7D8896" stroke-width="2.4" stroke-linecap="round"/>' + REFLET('M14 32q0-5-1-9') },
+    { id: 'centralecharbon', nom: 'Centrale à charbon', in: 'chimique', out: ['electrique'],
+      aide: 'La centrale à charbon brûle du charbon (une combustion, réaction chimique). Elle se sert de la chaleur du feu pour fournir de l\'électricité.',
+      icon: '<g fill="#C9CED6" stroke="#9AA3AE" stroke-width="1.6"><circle cx="18" cy="11" r="5.5"/><circle cx="25" cy="5.5" r="4"/><circle cx="34" cy="15" r="4.5"/><circle cx="40" cy="9" r="3.4"/></g>' +
+        '<path d="M14 40V18h8v22zM30 40V22h7v18z" fill="#C98F82" stroke="#7A4E44" stroke-width="2.2" stroke-linejoin="round"/>' +
+        '<path d="M14 23h8M30 27h7" stroke="#F4F0EE" stroke-width="2.2"/>' +
+        '<path d="M4 58V40l12-6v6l12-6v6l12-6v24z" fill="#E3E8ED" stroke="#7D8896" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M24 42l-5 8h4l-2 6 7-9h-4l2-5z" fill="#FFE066" stroke="#C9A030" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M43 58l3-7 6-3 5 3 4 7z" fill="#6E6A72" stroke="#3F3B44" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M48 53l3-2" stroke="#C4BFC9" stroke-width="2" stroke-linecap="round"/>' + '<path d="M2 58h60" stroke="#7D8896" stroke-width="2.4" stroke-linecap="round"/>' },
     { id: 'geothermie', nom: 'Centrale géothermique', in: 'thermique', out: ['electrique'],
-      aide: 'La chaleur des profondeurs de la Terre fait bouillir de l\'eau. La vapeur fait tourner une turbine reliée à un alternateur, qui fournit de l\'électricité.',
+      aide: 'La chaleur des profondeurs de la Terre fait bouillir de l\'eau. La centrale géothermique se sert de cette chaleur pour fournir de l\'électricité.',
       icon: '<path d="M2 50h60v12H2z" fill="#D98A6A"/>' +
         '<path d="M6 56q6-4 12 0t12 0 12 0 12 0" fill="none" stroke="#F4908A" stroke-width="2.4" stroke-linecap="round"/>' +
         '<g fill="#FFFFFF" stroke="#B9C3CF" stroke-width="1.6"><circle cx="47" cy="15" r="6"/><circle cx="54" cy="8" r="4.6"/><circle cx="42" cy="7" r="3.8"/></g>' +
@@ -319,9 +311,9 @@
         '<path d="M10 40q-1-12 16-13 15-1 17 7 1 6-5 6z" fill="#B5654A" stroke="#7A3A26" stroke-width="2.2" stroke-linejoin="round"/>' +
         '<g stroke="#6E2E1C" stroke-width="2" stroke-linecap="round"><path d="M17 37l6-7M25 37l6-7M33 37l5-6"/></g>' +
         '<path d="M8 58q4-3 8 0t8 0 8 0 8 0" fill="none" stroke="#F4908A" stroke-width="2.2" stroke-linecap="round"/>' },
-    // Feu de camp et bâtons frottés
-    { id: 'feudecamp', nom: 'Feu de camp', in: 'chimique', out: ['thermique', 'lumineuse'],
-      aide: 'Le bois brûle (une combustion, réaction chimique). On fait un feu de camp surtout pour se réchauffer ; il éclaire aussi.',
+    // Feu (cheminée ou feu de camp) et bâtons frottés
+    { id: 'feudecamp', nom: 'Feu', in: 'chimique', out: ['thermique', 'lumineuse'],
+      aide: 'Le bois brûle (une combustion, réaction chimique), dans une cheminée ou un feu de camp. On fait du feu surtout pour se réchauffer ; il éclaire aussi.',
       icon: '<path d="M32 6c6 9 14 15 14 26a14 14 0 0 1-28 0c0-7 4-10 6-15 2 4 4 6 6 6 0-6 0-11 2-17z" fill="#FFB347" stroke="#E2603A" stroke-width="2.2" stroke-linejoin="round"/>' +
         '<path d="M32 24c4 4 7 8 7 12a7 7 0 0 1-14 0c0-4 3-8 7-12z" fill="#FFE58A"/>' +
         '<g stroke="#8A5E36" stroke-width="2.4" stroke-linejoin="round"><path d="M6 50l46-11 4 7-46 11z" fill="#C99A6B"/><path d="M58 50L12 39l-4 7 46 11z" fill="#B9874F"/></g>' +

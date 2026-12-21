@@ -40,7 +40,7 @@
     { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:le barrage hydraulique} ?', bon: 'f:mecanique', faux: ['f:electrique', 'f:chimique'] },
     { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:la bougie} ?', bon: 'f:chimique', faux: ['f:lumineuse', 'f:mecanique'] },
     { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:le briquet} ?', bon: 'f:chimique', faux: ['f:thermique', 'f:lumineuse'] },
-    { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:le feu de camp} ?', bon: 'f:chimique', faux: ['f:thermique', 'f:mecanique'] },
+    { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:le feu} ?', bon: 'f:chimique', faux: ['f:thermique', 'f:mecanique'] },
     { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:la gazinière} ?', bon: 'f:chimique', faux: ['f:thermique', 'f:mecanique'] },
     { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:le moteur thermique} ?', bon: 'f:chimique', faux: ['f:mecanique', 'f:electrique'] },
     { type: 'conso', q: 'Quelle énergie est {c:consommée} par {o:l\'être humain} ?', bon: 'f:chimique', faux: ['f:mecanique', 'f:lumineuse'] },
@@ -60,7 +60,7 @@
     { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:le barrage hydraulique} ?', bon: 'f:electrique', faux: ['f:mecanique', 'f:thermique'] },
     { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:la bougie} ?', bon: 'f:lumineuse', faux: ['f:chimique', 'f:electrique'] },
     { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:le briquet} ?', bon: 'f:thermique', faux: ['f:chimique', 'f:mecanique'] },
-    { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:le feu de camp} ?', bon: 'f:thermique', faux: ['f:chimique', 'f:electrique'] },
+    { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:le feu} ?', bon: 'f:thermique', faux: ['f:chimique', 'f:electrique'] },
     { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:la gazinière} ?', bon: 'f:thermique', faux: ['f:chimique', 'f:electrique'] },
     { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:le moteur thermique} ?', bon: 'f:mecanique', faux: ['f:chimique', 'f:electrique'] },
     { type: 'prod', q: 'Quelle énergie est {p:produite} par {o:l\'être humain} ?', bon: 'f:mecanique', faux: ['f:chimique', 'f:electrique'] },
@@ -130,7 +130,7 @@
   // ----- Épreuve 2 : chaînes à construire (une tirée par niveau) -----
   //   ★   : la chaîne d'un convertisseur qui produit une seule énergie (sans source)
   //   ★★  : la chaîne d'un convertisseur qui produit deux énergies (fourche)
-  //   ★★★ : une source → une centrale simple (éolienne, panneau solaire, barrage, hydrolienne) → un seul objet
+  //   ★★★ : une source → une centrale (éolienne, panneau solaire, barrage, hydrolienne, centrale nucléaire, à charbon ou géothermique) → un seul objet
   // Dans le menu, la bonne pièce est toujours citée en premier (les autres servent de leurres).
   var A = window.Activites;
   var TOUTES = ['thermique', 'lumineuse', 'mecanique', 'chimique', 'electrique', 'nucleaire'];
@@ -147,9 +147,9 @@
   ];
   var DEUX = [
     ['lampe', 'de la lampe'], ['grillepain', 'du grille-pain'], ['sechecheveux', 'du sèche-cheveux'], ['ventilateur', 'du ventilateur'],
-    ['moteurelec', 'du moteur électrique'], ['lampedynamo', 'de la lampe dynamo'], ['chaudiere', 'de la chaudière'],
+    ['moteurelec', 'du moteur électrique'], ['lampedynamo', 'de la lampe dynamo'],
     ['gaziniere', 'de la gazinière'], ['voiture', 'du moteur thermique'], ['briquet', 'du briquet'], ['bougie', 'de la bougie'],
-    ['humain', 'de l\'être humain'], ['feudecamp', 'du feu de camp'], ['boeuf', 'du bœuf']
+    ['humain', 'de l\'être humain'], ['feudecamp', 'du feu'], ['boeuf', 'du bœuf']
   ];
   // Leurres : trois autres convertisseurs de la même liste
   function leurres(liste, i) { return [5, 9, 12].map(function (k) { return liste[(i + k) % liste.length][0]; }); }
@@ -169,8 +169,9 @@
   }
 
   // Niveau 3 : [consigne, source, objet, énergie utile de l'objet]
-  var CENTRALES = ['eolienne', 'photovoltaique', 'barrage', 'hydrolienne'];
-  var LEURRES_SRC = { vent: ['soleil', 'charbon'], soleil: ['vent', 'petrole'], eau: ['soleil', 'charbon'], lune: ['soleil', 'petrole'] };
+  var CENTRALES = ['eolienne', 'photovoltaique', 'barrage', 'hydrolienne', 'centralenucleaire', 'centralecharbon', 'geothermie'];
+  var LEURRES_SRC = { vent: ['soleil', 'charbon'], soleil: ['vent', 'petrole'], eau: ['soleil', 'charbon'], lune: ['soleil', 'petrole'],
+    uranium: ['charbon', 'vent'], charbon: ['uranium', 'soleil'], terre: ['uranium', 'eau'] };
   var LEURRES_OBJ = ['lampe', 'radiateur', 'ventilateur', 'television', 'grillepain'];
   var TROIS = [
     ['Allume une {o:lampe} grâce au {o:vent}.', 'vent', 'lampe', 'lumineuse'],
@@ -187,7 +188,10 @@
     ['Regarde la {o:télévision} grâce au {o:vent}.', 'vent', 'television', 'lumineuse'],
     ['Fais tourner un {o:moteur électrique} grâce à l\'{o:eau} d\'un barrage.', 'eau', 'moteurelec', 'mecanique'],
     ['Fais fonctionner un {o:réfrigérateur} grâce au {o:Soleil}.', 'soleil', 'frigo', 'thermique'],
-    ['Écoute de la musique avec un {o:haut-parleur} grâce au {o:vent}.', 'vent', 'hautparleur', 'mecanique']
+    ['Écoute de la musique avec un {o:haut-parleur} grâce au {o:vent}.', 'vent', 'hautparleur', 'mecanique'],
+    ['Allume une {o:lampe} grâce à l\'{o:uranium}.', 'uranium', 'lampe', 'lumineuse'],
+    ['Chauffe la maison avec un {o:radiateur} grâce au {o:charbon}.', 'charbon', 'radiateur', 'thermique'],
+    ['Fais tourner un {o:ventilateur} grâce à la {o:chaleur de la Terre}.', 'terre', 'ventilateur', 'mecanique']
   ];
   function niveau3(x) {
     var objets = [x[2]].concat(LEURRES_OBJ.filter(function (o) { return o !== x[2]; }).slice(0, 2));

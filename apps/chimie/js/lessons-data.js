@@ -17,7 +17,9 @@ window.LessonsData = (function () {
 
   // module : Les Bases de la Physique ou Les Bases de la Chimie (voir js/app.js) ; chaque module numérote ses leçons à partir de 1
   var GROUPS = [
-    { name: 'La matière', level: '4e', module: 'physique' },
+    { name: 'Les transformations physiques', level: '4e', module: 'physique' },
+    // soon : boutons « Bientôt » (inutilisables) pour voir le dégradé complet des couleurs du groupe
+    { name: 'La masse volumique', level: '4e', module: 'physique', soon: ['t3', 't4', 't5'] },
     { name: 'Molécules et transformations', level: '4e', module: 'chimie' },
     { name: 'Atomes et ions', level: '3e', module: 'chimie' },
     // Groupe sur deux niveaux : chaque leçon porte son niveau (sous-titres « Niveau 5e », « Niveau 3e », comme l'Énergie)
@@ -53,6 +55,8 @@ window.LessonsData = (function () {
   function MV() { return window.Mouvement; }
   function MVfrac(a, b) { return window.Mouvement.frac(a, b); }
   function nb(x) { return String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  // La masse volumique (js/masse.js)
+  function MS() { return window.Masse; }
 
   // Échelle de pH avec quelques solutions de la vie courante
   var PH_SCALE = '<div class="ph-scale ph-scale--subs">' +
@@ -160,10 +164,53 @@ window.LessonsData = (function () {
       train: qcm('les propriétés des gaz', ['gaz'])
     },
 
+    // ================= La masse volumique (js/masse.js) : bleu canard, du plus pâle (t1) au plus soutenu (t5) =================
+    {
+      id: 'rho-plume', group: 1, color: 't1', title: 'Plumes ou plomb ?', sub: 'Plus de matière, est-ce forcément plus lourd ?',
+      host: 'screen-rho1', start: function () { MS().L1.start(); }, state: function () { return MS().L1.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'La devinette', text: 'Voici une devinette bien connue : <b>qu\'est-ce qui pèse le plus lourd, un kilo de plumes ou un kilo de plomb ?</b><br><br>Les deux tombent sur une balance… qui n\'arrive pas à se décider !',
+          task: 'Qu\'est-ce qui pèse le plus lourd ? Réponds sous l\'animation.', setup: function () { MS().L1.plume(); },
+          check: function (s) { return s.plumeDone; } },
+        { title: 'Le sable et l\'eau', text: 'Sur cette balance, un bécher contient un peu de <b>sable</b>. L\'autre bécher est vide.<br><br>Verse de l\'<b>eau</b> dans le bécher vide pour que la balance soit <b>équilibrée</b>.',
+          task: 'Équilibre la balance : reste appuyé sur « Verser de l\'eau » et relâche au bon moment.', setup: function () { MS().L1.sable(); },
+          check: function (s) { return s.sableOk; }, hold: 600 }
+      ],
+      memo: function () {
+        return memo('La matière a une masse', '<p>Toute matière a une masse. Mais certaines matières sont faites de <b>particules plus lourdes ou plus serrées</b> : une plus grande quantité de matière n\'a pas forcément une masse plus importante.</p>' +
+            MS().memo.stone() + '<p class="rh-cap">Un petit caillou peut être plus lourd qu\'un gros sac de plumes.</p>') +
+          memo('Comparer des matières', MS().memo.sable() + '<p class="rh-cap">Un peu de sable pèse autant que beaucoup plus d\'eau.</p>' +
+            '<p>Pour comparer des matières, il faut mesurer leur <b class="rh-t">masse volumique</b>.</p>');
+      }
+    },
+    {
+      id: 'rho-litre', group: 1, color: 't2', title: 'Un litre de matière', sub: 'Comparer des matières en pesant le même volume',
+      host: 'screen-rho2', start: function () { MS().L2.start(); }, state: function () { return MS().L2.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'Le même volume', text: 'Dans la leçon précédente, il fallait beaucoup plus d\'eau que de sable pour équilibrer la balance.<br><br>Pour comparer correctement deux matières, il faut en prendre <b>la même quantité</b>, c\'est-à-dire <b>le même volume</b> : en général <b>1 litre (1 L)</b>.',
+          task: 'Verse 1 L d\'eau et 1 L de sable : reste appuyé sur les boutons et relâche au trait 1 L.', setup: function () { MS().L2.pour(); },
+          check: function (s) { return s.poured; } },
+        { title: 'La pesée', text: 'Tes deux béchers contiennent maintenant 1 L de matière chacun. Pose-les sur la balance pour les comparer.',
+          task: 'Glisse les deux béchers sur les plateaux de la balance.', setup: function () { MS().L2.place(); },
+          check: function (s) { return s.weighed; }, hold: 1200 },
+        { title: 'L\'huile ou l\'eau ?', text: 'L\'huile a l\'air épaisse et lourde… Mais qu\'est-ce qui pèse le plus lourd : <b>1 L d\'huile ou 1 L d\'eau</b> ?<br><br>Verse 1 L de chaque, pose les deux béchers sur la balance, puis réponds.',
+          task: 'Verse, pèse, puis réponds sous l\'animation : qu\'est-ce qui pèse le plus lourd ?', setup: function () { MS().L2.quiz(); },
+          check: function (s) { return s.quizOk; } },
+        { title: 'La masse volumique', text: '1 L d\'huile pèse 0,92 kg : on dit donc que la <b class="rh-t">masse volumique</b> de l\'huile est de <b>0,92 kg par L</b>.<br><br>' +
+            'De même, 1 L d\'eau pèse 1 kg : la masse volumique de l\'eau est de <b>1 kg par L</b>.<br>1 L de sable pèse 2 kg : la masse volumique du sable est de <b>2 kg par L</b>.' }
+      ],
+      memo: function () {
+        return memo('Comparer deux matières', '<p>Pour comparer deux matières, on compare la masse d\'un <b>même volume</b> de chacune, en général <b>1 L</b>.</p>' + MS().memo.litre()) +
+          memo('La masse volumique', '<p>1 L d\'huile pèse 0,92 kg : on dit que la <b class="rh-t">masse volumique</b> de l\'huile est de <b>0,92 kg par L</b>.</p>' +
+            '<p>Eau : 1 kg par L · Huile : 0,92 kg par L · Sable : 2 kg par L</p>');
+      },
+      train: { label: 'Compare 1 L de deux matières tirées au hasard', screen: 'screen-rho2', start: function () { MS().L2.train(); } }
+    },
+
     // ================= Les mouvements (js/mouvement.js) =================
     // Pas d'entraînement pour l'instant (questions du Challenge à venir) ; le dernier bouton devient « À retenir ».
     {
-      id: 'trajectoires', group: 3, level: '4e', color: 'o1', title: 'Les trajectoires', sub: 'Rectiligne, circulaire ou curviligne : classer les mouvements',
+      id: 'trajectoires', group: 4, level: '4e', color: 'o1', title: 'Les trajectoires', sub: 'Rectiligne, circulaire ou curviligne : classer les mouvements',
       host: 'screen-mv-traj', start: function () { MV().Traj.start(); }, state: function () { return MV().Traj.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'La trajectoire', text: 'Quand un objet se déplace, il occupe une suite de positions. La ligne qui relie toutes ces positions s\'appelle la <b>trajectoire</b>.<br><br>Ici, la voiture est vue de dessus : les points orange marquent ses positions successives. Quand la trajectoire est une <b>ligne droite</b>, elle est <b class="mv-o">rectiligne</b>.',
@@ -196,7 +243,7 @@ window.LessonsData = (function () {
       }
     },
     {
-      id: 'referentiels', group: 3, level: '4e', color: 'o2', title: 'Les référentiels', sub: 'Un mouvement dépend de ce que l\'on prend comme référence',
+      id: 'referentiels', group: 4, level: '4e', color: 'o2', title: 'Les référentiels', sub: 'Un mouvement dépend de ce que l\'on prend comme référence',
       host: 'screen-mv-ref', start: function () { MV().Ref.start(); }, state: function () { return MV().Ref.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'Il bouge ou pas ?', text: 'Voici un cycliste qui pédale. Regarde-le bien avant de répondre.',
@@ -236,7 +283,7 @@ window.LessonsData = (function () {
       }
     },
     {
-      id: 'variation', group: 3, level: '4e', color: 'o3', title: 'La variation de vitesse', sub: 'Accéléré, uniforme ou ralenti : le compteur et le graphique',
+      id: 'variation', group: 4, level: '4e', color: 'o3', title: 'La variation de vitesse', sub: 'Accéléré, uniforme ou ralenti : le compteur et le graphique',
       host: 'screen-mv-var', start: function () { MV().Var.start(); }, state: function () { return MV().Var.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'Décrire un mouvement', text: 'Pour décrire un mouvement, on utilise deux mots : un pour la <b>trajectoire</b> (rectiligne, circulaire ou curviligne), un pour la <b>variation de la vitesse</b> :' +
@@ -269,7 +316,7 @@ window.LessonsData = (function () {
       }
     },
     {
-      id: 'vitesse', group: 3, level: '3e', color: 'o4', title: 'Calculer une vitesse', sub: 'Vitesse, distance et temps de parcours',
+      id: 'vitesse', group: 4, level: '3e', color: 'o4', title: 'Calculer une vitesse', sub: 'Vitesse, distance et temps de parcours',
       host: 'screen-vitesse', start: function () { MV().Vitesse.start(); }, state: function () { return MV().Vitesse.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'La vitesse', text: 'La <b>vitesse</b> est la distance parcourue par unité de temps. Son symbole est <b>v</b>.<br>Son unité officielle est le <b>mètre par seconde (m/s)</b> ; le km/h est aussi utilisé.<br><br>On la calcule en divisant la distance <b>d</b> (en m) par le temps de parcours <b>t</b> (en s) :' +
@@ -298,7 +345,7 @@ window.LessonsData = (function () {
 
     // ================= 4. Atomes et molécules =================
     {
-      id: 'molecules', group: 1, color: 'b2', title: 'Atomes et molécules', sub: 'Construire des molécules et écrire leur formule chimique',
+      id: 'molecules', group: 2, color: 'b2', title: 'Atomes et molécules', sub: 'Construire des molécules et écrire leur formule chimique',
       host: 'screen-mode1-1', start: function () { window.App.sandbox().clearAll(); }, state: function () { return window.App.sandbox().getCounts(); },
       steps: [
         { title: 'Molécules et atomes', text: 'Une <b>molécule</b> est une particule microscopique qui constitue la matière. Chaque molécule est faite d\'<b>atomes</b> liés entre eux.<br><br>Un <b>atome</b> est indivisible. Les atomes sont classés dans le <b>tableau périodique</b> : chaque atome a un nom et un <b>symbole</b> (H pour l\'hydrogène, O pour l\'oxygène…).' },
@@ -329,7 +376,7 @@ window.LessonsData = (function () {
 
     // ================= 5. La transformation chimique =================
     {
-      id: 'transformation', group: 1, color: 'b3', title: 'La transformation chimique', sub: 'Réactifs, produits et équation chimique',
+      id: 'transformation', group: 2, color: 'b3', title: 'La transformation chimique', sub: 'Réactifs, produits et équation chimique',
       host: 'screen-equations-cours', start: function () { window.EquationsCours.startNewReaction(); }, state: function () { return window.EquationsCours.state(); },
       steps: [
         { title: 'Transformation chimique', text: 'Il y a une <b>transformation chimique</b> lorsqu\'on ne retrouve pas les mêmes molécules entre l\'<b>état initial</b> et l\'<b>état final</b>. On parle aussi de réaction chimique.<br><br>Exemple : le sucre chauffé donne du carbone et de l\'eau.<br>Contre-exemple : la glace qui fond reste de l\'eau, c\'est une transformation physique.' },
@@ -353,7 +400,7 @@ window.LessonsData = (function () {
 
     // ================= 6. Équilibrer une équation =================
     {
-      id: 'equilibrer', group: 1, color: 'b4', title: 'Équilibrer une équation', sub: 'Les coefficients et la conservation des atomes',
+      id: 'equilibrer', group: 2, color: 'b4', title: 'Équilibrer une équation', sub: 'Les coefficients et la conservation des atomes',
       host: 'screen-balance', start: function () { window.Balance.start(); }, state: function () { return window.Balance.state(); },
       steps: [
         { title: 'La conservation des atomes', text: 'Pendant une transformation chimique, les atomes des réactifs se réarrangent pour former les produits, mais ils sont <b>conservés</b> : on doit retrouver les mêmes atomes des deux côtés de l\'équation.<br><br>C\'est le principe de Lavoisier : « Rien ne se perd, rien ne se crée, tout se transforme ».' },
@@ -378,7 +425,7 @@ window.LessonsData = (function () {
 
     // ================= 7. L'atome =================
     {
-      id: 'atome', group: 2, color: 'k1', title: 'L\'atome', sub: 'Protons, neutrons, électrons et écriture conventionnelle',
+      id: 'atome', group: 3, color: 'k1', title: 'L\'atome', sub: 'Protons, neutrons, électrons et écriture conventionnelle',
       host: 'screen-atom-cours', start: function () { window.AtomCours.reset(); }, state: atom,
       steps: [
         { title: 'L\'atome', text: 'Un <b>atome</b> est une particule microscopique qui constitue les molécules. Il est indivisible. On connaît aujourd\'hui <b>118 types d\'atomes</b>, classés dans le <b>tableau périodique des éléments</b>.' },
@@ -420,7 +467,7 @@ window.LessonsData = (function () {
 
     // ================= 8. Les ions =================
     {
-      id: 'ions', group: 2, color: 'k2', title: 'Les ions', sub: 'Un atome qui a gagné ou perdu des électrons',
+      id: 'ions', group: 3, color: 'k2', title: 'Les ions', sub: 'Un atome qui a gagné ou perdu des électrons',
       host: 'screen-ion-cours', start: function () { window.Ions.cours.start(); }, state: function () { return window.Ions.cours.state(); },
       steps: [
         { title: 'Les ions', text: 'Un <b>ion</b> est un atome qui a <b>gagné</b> ou <b>perdu</b> un ou plusieurs électrons :<br>• un ion <span class="ion-pos">positif</span> a <span class="ion-pos">perdu</span> des électrons ; on note au-dessus de son symbole le nombre d\'électrons perdus suivi d\'un <span class="ion-pos">+</span> ;<br>• un ion <span class="ion-neg">négatif</span> a <span class="ion-neg">gagné</span> des électrons ; on note le nombre d\'électrons gagnés suivi d\'un <span class="ion-neg">−</span>.' },
@@ -448,7 +495,7 @@ window.LessonsData = (function () {
 
     // ================= 9. Identifier les ions =================
     {
-      id: 'tests', group: 2, color: 'k3', title: 'Identifier les ions', sub: 'Soude, nitrate d\'argent et test à la flamme',
+      id: 'tests', group: 3, color: 'k3', title: 'Identifier les ions', sub: 'Soude, nitrate d\'argent et test à la flamme',
       host: 'screen-lab', start: function () { window.Lab.free.start(); }, state: function () { return window.Lab.free.state(); },
       steps: [
         { title: 'Les tests chimiques', text: 'Les ions dissous dans une solution sont invisibles. Pour les identifier, on verse quelques gouttes d\'un <b>réactif</b> : avec certains ions, il se forme un <b>précipité</b>, un solide coloré qui apparaît dans le tube.' },
@@ -464,7 +511,7 @@ window.LessonsData = (function () {
         { title: 'Le test à la flamme', text: 'Certains ions colorent la flamme d\'un bec : c\'est le <b>test à la flamme</b>. Clique sur le bec pour l\'allumer, puis à nouveau pour y tester l\'échantillon.',
           setup: freshLab, task: 'Teste l\'ion lithium ' + ion('Li', 1) + ' à la flamme.', check: function (s) { return tested(s, 'Li+', 'flame', 'rouge fuchsia'); } },
         { title: 'Un ion inconnu', text: 'Un ion inconnu se trouve dans le tube. Il forme un précipité avec l\'un des réactifs. Fais des tests, compare avec le tableau de données, puis indique quel ion est dans le tube.',
-          setup: function () { window.Lab.free.mystery(pick(['Cl-', 'Fe2+', 'Fe3+', 'Zn2+', 'Al3+'])); },
+          setup: function () { window.Lab.free.mystery(pick(['Cl-', 'Fe2+', 'Fe3+', 'Zn2+'])); },
           task: 'Identifie l\'ion inconnu grâce à la soude et au nitrate d\'argent.', check: function (s) { return s.found; } },
         { title: 'Un autre ion inconnu', text: 'Cet ion ne forme aucun précipité, mais il colore la flamme. Fais le test à la flamme, puis indique quel ion est dans le tube.',
           setup: function () { window.Lab.free.mystery(pick(['Na+', 'Li+', 'Ca2+'])); },
@@ -479,7 +526,7 @@ window.LessonsData = (function () {
 
     // ================= 10. Acides et bases =================
     {
-      id: 'ph', group: 2, color: 'k4', title: 'Acides et bases', sub: 'Le pH et les ions H⁺ et HO⁻',
+      id: 'ph', group: 3, color: 'k4', title: 'Acides et bases', sub: 'Le pH et les ions H⁺ et HO⁻',
       host: 'screen-ph',
       start: function () { window.Lessons.setPh(7); window.PhLab.lesson.start(); },
       state: function () { return { v: +document.getElementById('ph-range').value, lab: window.PhLab.lesson.state() }; },

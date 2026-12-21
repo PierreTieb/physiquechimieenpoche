@@ -190,7 +190,6 @@
     ]
   };
 
-  var NON_RENOUV = ['source:charbon', 'source:petrole', 'source:gaz', 'source:uranium'];
   function sourcesVersLampe(p) {
     var ids = {};
     A.relie(p, 'source:*', ['conv:lampe', 'fleche:lumineuse']).forEach(function (c) { ids[c[0].ref] = true; });
@@ -199,7 +198,7 @@
   var CHAINES = {
     id: 'chaines', niveau: '5e', titre: "Les chaînes d'énergie",
     sousTitre: "Représenter le trajet de l'énergie, de la source à l'objet",
-    fin: 'Tu sais représenter le trajet de l\'énergie par une chaîne, de la source jusqu\'à l\'objet, et même jusqu\'à la centrale électrique !',
+    fin: 'Tu sais représenter le trajet de l\'énergie par une chaîne, de la source jusqu\'à l\'objet, même avec plusieurs convertisseurs !',
     bac: 'chaine',
     etapes: [
       { titre: 'Les règles', type: 'chaine', large: true,
@@ -225,33 +224,21 @@
       { titre: 'Du vent à la lumière', type: 'chaine',
         consigne: '<p>Une chaîne peut contenir <b>plusieurs convertisseurs</b> : l\'énergie produite par l\'un est consommée par le suivant.</p>',
         tache: 'Allume une lampe à partir du vent : construis toute la chaîne, de la source jusqu\'à la lumière.',
-        convs: ['eolienne', 'hydrolienne', 'photovoltaique', 'alternateur', 'dynamo', 'lampe', 'radiateur', 'ventilateur', 'pile', 'chargeur', 'batterie'], formes: TOUTES,
+        convs: ['eolienne', 'hydrolienne', 'photovoltaique', 'dynamo', 'lampe', 'radiateur', 'ventilateur', 'pile', 'chargeur', 'batterie'], formes: TOUTES,
         verifier: function (p) { return A.relie(p, 'source:vent', ['conv:lampe', 'fleche:lumineuse']).length > 0; } },
-      { titre: 'Une source non renouvelable', type: 'chaine',
-        consigne: '<p>Le charbon, le pétrole, le gaz naturel et l\'uranium sont des sources <b>non renouvelables</b>. On les utilise pourtant beaucoup !</p>',
-        tache: 'Fais tourner un ventilateur à partir d\'une source non renouvelable.',
-        convs: ['chaudiere', 'reacteur', 'turbine', 'alternateur', 'voiture', 'eolienne', 'photovoltaique', 'ventilateur', 'lampe'], formes: TOUTES,
-        verifier: function (p) { return A.relie(p, NON_RENOUV, ['conv:ventilateur', 'fleche:mecanique']).length > 0; } },
       { titre: 'Trois façons d\'allumer une lampe', type: 'chaine',
         consigne: '<p>Il existe de nombreuses façons de produire l\'électricité qui allume une lampe.</p><p>Construis trois chaînes différentes, chacune partant d\'une <b>source différente</b>.</p>',
         tache: 'Allume trois lampes à partir de trois sources différentes.',
         verifier: function (p) { return sourcesVersLampe(p) >= 3; },
-        progres: function (p) { return 'Sources différentes : <b>' + Math.min(3, sourcesVersLampe(p)) + '</b> / 3'; } },
-      { titre: 'La centrale nucléaire', type: 'chaine',
-        consigne: '<p>Dans une centrale nucléaire, l\'<b>uranium</b> fait chauffer de l\'eau dans le <b>réacteur</b>. La vapeur fait tourner une <b>turbine</b>, qui entraîne un <b>alternateur</b> : il produit l\'électricité.</p>',
-        tache: 'Construis la chaîne de la centrale nucléaire, de l\'uranium jusqu\'à l\'énergie électrique.',
-        sources: ['uranium', 'charbon', 'eau', 'vent'], convs: ['reacteur', 'chaudiere', 'turbine', 'alternateur', 'eolienne', 'lampe'], formes: TOUTES,
-        verifier: function (p) {
-          return A.has(p, ['source:uranium', 'fleche:nucleaire', 'conv:reacteur', 'fleche:thermique', 'conv:turbine', 'fleche:mecanique', 'conv:alternateur', 'fleche:electrique'], true);
-        } }
+        progres: function (p) { return 'Sources différentes : <b>' + Math.min(3, sourcesVersLampe(p)) + '</b> / 3'; } }
     ],
     retenir: [
       { titre: 'Les règles', html: '<p>Une <b>chaîne d\'énergie</b> représente le trajet de l\'énergie : la <b>source</b> dans un encadré, le <b>convertisseur</b> dans un ovale, les <b>formes d\'énergie</b> sur des flèches.</p>' +
         mini([['source', 'vent'], ['fleche', 'mecanique'], ['conv', 'eolienne'], ['fleche', 'electrique']]) },
       { titre: 'Plusieurs énergies produites', html: '<p>Un convertisseur peut produire plusieurs formes d\'énergie : on dessine une fourche.</p>' +
         mini([['fleche', 'chimique'], ['conv', 'briquet'], ['fourche', [['thermique'], ['lumineuse']]]]) },
-      { titre: 'Plusieurs convertisseurs', html: '<p>L\'énergie produite par un convertisseur peut être consommée par le suivant. Exemple : la centrale nucléaire.</p>' +
-        mini([['source', 'uranium'], ['fleche', 'nucleaire'], ['conv', 'reacteur'], ['fleche', 'thermique'], ['conv', 'turbine'], ['fleche', 'mecanique'], ['conv', 'alternateur'], ['fleche', 'electrique']]) }
+      { titre: 'Plusieurs convertisseurs', html: '<p>L\'énergie produite par un convertisseur peut être consommée par le suivant. Exemple : une lampe allumée grâce au vent.</p>' +
+        mini([['source', 'vent'], ['fleche', 'mecanique'], ['conv', 'eolienne'], ['fleche', 'electrique'], ['conv', 'lampe'], ['fleche', 'lumineuse']]) }
     ]
   };
 

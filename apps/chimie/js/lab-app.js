@@ -13,14 +13,14 @@
   // ---------- Données ----------
   var IONS = [
     { key: 'Cu2+', sym: 'Cu', charge: 2 }, { key: 'Cl-', sym: 'Cl', charge: -1 },
-    { key: 'Al3+', sym: 'Al', charge: 3 }, { key: 'Zn2+', sym: 'Zn', charge: 2 },
+    { key: 'Zn2+', sym: 'Zn', charge: 2 },
     { key: 'Li+', sym: 'Li', charge: 1 },  { key: 'Na+', sym: 'Na', charge: 1 },
     { key: 'Fe2+', sym: 'Fe', charge: 2 }, { key: 'Fe3+', sym: 'Fe', charge: 3 },
     { key: 'Ca2+', sym: 'Ca', charge: 2 }
   ];
   var PREC_COLOR = { bleu: '#3E86E0', vert: '#6FA862', rouille: '#B4531F', blanc: '#FFFFFF' };
   var DATA = {
-    naoh: { 'Cu2+': 'bleu', 'Fe2+': 'vert', 'Fe3+': 'rouille', 'Zn2+': 'blanc', 'Al3+': 'blanc' },
+    naoh: { 'Cu2+': 'bleu', 'Fe2+': 'vert', 'Fe3+': 'rouille', 'Zn2+': 'blanc' },
     ag:   { 'Cl-': 'blanc' },
     flame: {
       'Na+':  { name: 'jaune',         color: '#FFD91A' },
@@ -73,7 +73,7 @@
   }
 
   function dataHTML() {
-    var order1 = ['Cl-', 'Cu2+', 'Fe2+', 'Fe3+', 'Zn2+', 'Al3+'];
+    var order1 = ['Cl-', 'Cu2+', 'Fe2+', 'Fe3+', 'Zn2+'];
     function cell(color, what) {
       return '<td>' + tubeIcon(color) + '<span class="lab-cap">' + (color ? 'précipité ' + color : 'rien') + '</span></td>';
     }
@@ -383,23 +383,16 @@
       showTube(unknown);
       say('', '');
     }
-    // Al3+ et Zn2+ donnent exactement les mêmes résultats : les deux réponses sont acceptées.
-    function isAZ(i) { return i.key === 'Al3+' || i.key === 'Zn2+'; }
     function onValidate() {
       if (found) {
         if (cfg.expert) { if (cfg.expert.onNext) cfg.expert.onNext(); } else if (!free) newUnknown();
         return;
       }
       if (!chosen || busy) return;
-      var ok = chosen.key === unknown.key || (isAZ(chosen) && isAZ(unknown));
+      var ok = chosen.key === unknown.key;
       if (ok) {
         found = true;
-        if (isAZ(unknown)) {
-          say('Bravo ! Avec ces tests, ' + ionHTML(byKey('Al3+')) + ' et ' + ionHTML(byKey('Zn2+')) +
-            " sont impossibles à distinguer. Ici, c'était " + ionHTML(unknown) + '.', 'success');
-        } else {
-          say("Bravo, c'est bien l'ion " + ionHTML(unknown) + ' qui est dans le tube !', 'success');
-        }
+        say("Bravo, c'est bien l'ion " + ionHTML(unknown) + ' qui est dans le tube !', 'success');
         confetti(els.validate);
         els.validate.textContent = free ? 'Trouvé !' : 'Ion suivant';
         if (free) els.validate.disabled = true;

@@ -43,6 +43,11 @@ window.Lessons = (function () {
             '<span class="mode-btn__kicker">Leçon ' + num(l) + '</span>' +
             '<span class="mode-btn__title">' + l.title + '</span><span class="mode-btn__subtitle">' + l.sub + '</span>' +
             (done[l.id] ? '<span class="lesson-done" aria-label="Leçon terminée">✓</span>' : '') + '</button>';
+        }).join('') +
+        // Leçons à venir : boutons inutilisables, pour voir le dégradé complet des couleurs du groupe
+        (g.soon || []).map(function (col) {
+          return '<div class="mode-btn mode-btn--' + col + ' mode-btn--lesson mode-btn--avenir" aria-disabled="true">' +
+            '<span class="mode-btn__kicker">Bientôt</span><span class="mode-btn__title">Leçon à venir</span></div>';
         }).join('') + '</div>';
     }).join('');
   }
