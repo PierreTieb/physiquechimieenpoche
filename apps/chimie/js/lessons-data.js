@@ -19,7 +19,7 @@ window.LessonsData = (function () {
   var GROUPS = [
     { name: 'Les transformations physiques', level: '4e', module: 'physique' },
     // soon : boutons « Bientôt » (inutilisables) pour voir le dégradé complet des couleurs du groupe
-    { name: 'La masse volumique', level: '4e', module: 'physique', soon: ['t3', 't4', 't5'] },
+    { name: 'La masse volumique', level: '4e', module: 'physique', soon: ['t4', 't5'] },
     { name: 'Molécules et transformations', level: '4e', module: 'chimie' },
     { name: 'Atomes et ions', level: '3e', module: 'chimie' },
     // Groupe sur deux niveaux : chaque leçon porte son niveau (sous-titres « Niveau 5e », « Niveau 3e », comme l'Énergie)
@@ -205,6 +205,42 @@ window.LessonsData = (function () {
             '<p>Eau : 1 kg par L · Huile : 0,92 kg par L · Sable : 2 kg par L</p>');
       },
       train: { label: 'Compare 1 L de deux matières tirées au hasard', screen: 'screen-rho2', start: function () { MS().L2.train(); } }
+    },
+    {
+      id: 'rho-calcul', group: 1, color: 't3', title: 'Calculer une masse volumique', sub: 'La masse d\'1 L… même sans avoir 1 L',
+      host: 'screen-rho3', start: function () { MS().L3.start(); }, state: function () { return MS().L3.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'La définition', text: 'La <b class="rh-t">masse volumique</b> d\'une matière, c\'est <b>la masse d\'1 litre</b> de cette matière. Elle se compte en <b>kilogrammes par litre (kg/L)</b>.<br><br>' +
+            'Pour la mesurer, on utilise maintenant une <b>balance numérique</b> : elle affiche directement la masse de ce qu\'on pose dessus (elle est réglée pour ne pas compter le récipient).',
+          task: 'Verse 1 L d\'huile dans le bécher, puis glisse-le sur la balance.', setup: function () { MS().L3.oil(); },
+          check: function (s) { return s.mode === 'oil' && s.done; }, hold: 1500 },
+        { title: 'Le miel', text: 'Même chose avec du <b>miel</b> : cette fois, le bécher est déjà posé sur la balance.<br><br>Regarde bien la masse affichée pendant que tu verses.',
+          task: 'Reste appuyé sur « Verser du miel » et relâche au trait 1 L.', setup: function () { MS().L3.miel(); },
+          check: function (s) { return s.mode === 'miel' && s.done; }, hold: 1500 },
+        { title: 'Trop de miel', text: 'Nous avons maintenant <b>2 L de miel</b>, et la balance indique <b>2,80 kg</b>.<br><br>Mais la masse volumique, c\'est la masse d\'<b>1 L</b> de matière… Pas question de recommencer : on va calculer !',
+          setup: function () { MS().L3.mielFull(); } },
+        { title: 'Diviser', text: '2 L de miel pèsent 2,80 kg. Dans le bécher, la moitié du miel clignote : c\'est 1 L.<br><br><b>Par combien faut-il diviser la masse</b> pour connaître la masse d\'1 L de miel ?',
+          task: 'Tape le nombre par lequel il faut diviser la masse, sous l\'animation.', setup: function () { MS().L3.div(); },
+          check: function (s) { return s.mode === 'div' && s.done; }, hold: 1500 },
+        { title: 'Le café moulu', text: 'Voici un bidon transparent rempli de <b>5 L de café moulu</b>, posé sur la balance.<br><br>Quelle est la masse d\'1 L de café moulu ?',
+          task: 'Tape le nombre par lequel il faut diviser la masse, sous l\'animation.', setup: function () { MS().L3.cafe(); },
+          check: function (s) { return s.mode === 'cafe' && s.done; }, hold: 1500 },
+        { title: 'Le sirop', text: 'Pour le miel, on a divisé la masse par 2, car il y avait 2 L. Pour le café, par 5, car il y avait 5 L.<br>On divise toujours la masse par le volume :<br>' +
+            '<b class="rh-t">masse volumique = masse ÷ volume</b><br><br>Verse du <b>sirop</b>… mais il n\'en reste pas beaucoup dans la bouteille !',
+          task: 'Verse tout le sirop, puis calcule sa masse volumique sous l\'animation.', setup: function () { MS().L3.sirop(); },
+          check: function (s) { return s.mode === 'sirop' && s.done; }, hold: 1500 },
+        { title: 'L\'acétone', text: 'Dernière matière : l\'<b>acétone</b>. Cette fois, tu verses <b>le volume que tu veux</b> dans une éprouvette graduée (chaque petit trait vaut 0,1 L).<br><br>' +
+            'Lis la masse sur la balance et le volume sur l\'éprouvette, puis écris-les dans le calcul.',
+          task: 'Verse de l\'acétone, puis remplis le calcul avec la masse et le volume.', setup: function () { MS().L3.acet(); },
+          check: function (s) { return s.mode === 'acet' && s.done; }, hold: 1500 }
+      ],
+      memo: function () {
+        return memo('La masse volumique', '<p>La <b class="rh-t">masse volumique</b> d\'une matière, c\'est <b>la masse d\'1 litre</b> de cette matière. Elle se compte en <b>kilogrammes par litre (kg/L)</b>.</p>' +
+            '<p>Huile : 0,92 kg/L · Miel : 1,4 kg/L · Sirop : 1,3 kg/L</p>') +
+          memo('La calculer', '<p>Si on n\'a pas exactement 1 L, on divise la masse par le volume :</p><p class="rh-rule">masse volumique = masse ÷ volume</p>' +
+            MS().memo.miel() + '<p class="rh-cap">2 L de miel pèsent 2,80 kg : la masse volumique du miel est de 2,80 ÷ 2 = 1,4 kg/L.</p>');
+      },
+      train: { label: 'Calcule la masse volumique d\'une matière tirée au hasard', screen: 'screen-rho3', start: function () { MS().L3.train(); } }
     },
 
     // ================= Les mouvements (js/mouvement.js) =================

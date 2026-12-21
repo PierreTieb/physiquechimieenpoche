@@ -1455,6 +1455,8 @@ html[data-module="physique"] #btn-challenge { --c-light: #FFEDB8; --c-mid: #F6BD
 .mode-btn--avenir .mode-btn__title { font-style: italic; opacity: .8; }
 body[data-theme="t1"] { --bg-top: #F3FBFA; --bg-bottom: #C8EAE5; }
 body[data-theme="t2"] { --bg-top: #EFF9F8; --bg-bottom: #B2E0DA; }
+body[data-theme="t3"] { --bg-top: #ECF8F6; --bg-bottom: #A3D9D1; }
+.screen--t3, .screen--t3 .eq-catalog-panel { --acc-light: #B5E2DC; --acc-mid: #6CC4B9; --acc-dark: #2F9489; --acc-text: #052A26; }
 .screen--t1, .screen--t1 .eq-catalog-panel { --acc-light: #DDF3F0; --acc-mid: #9DD9D1; --acc-dark: #5DB5AB; --acc-text: #0B3B37; }
 .screen--t2, .screen--t2 .eq-catalog-panel { --acc-light: #C6EAE5; --acc-mid: #7FCDC4; --acc-dark: #3E9F94; --acc-text: #08332F; }
 .rh-t { color: #13877C; }
@@ -1488,4 +1490,22 @@ body[data-theme="t2"] { --bg-top: #EFF9F8; --bg-bottom: #B2E0DA; }
 .rh-score { text-align: center; font-weight: 800; color: var(--ink-soft); min-height: 1.4em; margin: 6px 0 0; }
 .rh-memo-img { display: block; width: 100%; max-width: 340px; margin: 8px auto 4px; border-radius: 14px; box-shadow: 0 2px 8px rgba(46,58,70,.12); }
 .rh-cap { text-align: center; font-size: .9rem; font-weight: 700; color: var(--ink-soft); margin: 2px 0 8px; }
-@media (max-width: 560px) { .rh-stage, .rh-stage2 { aspect-ratio: 4 / 3; } }
+.rh-stage { aspect-ratio: 16 / 9; }
+.rh-stage2 { aspect-ratio: 2 / 1; }
+.rh-stage3 { position: relative; aspect-ratio: 2 / 1; }
+@media (max-width: 560px) { .rh-stage { aspect-ratio: 5 / 4; } .rh-stage2, .rh-stage3 { aspect-ratio: 4 / 3; } }
+/* Leçon 3 : calcul sous l'animation (nombres à taper) */
+.rh-calcbox { max-width: 600px; margin: 6px auto 0; }
+.rh-calc { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; font-weight: 800; font-size: 1.05rem; color: var(--ink); margin: 4px 0; }
+.rh-calc--rule { color: #13877C; }
+.rh-calc__m { background: #fff; border: 2px solid var(--acc-mid); border-radius: 10px; padding: 4px 10px; }
+.rh-calc__r { min-width: 3ch; text-align: center; color: #13877C; font-size: 1.15rem; }
+.rh-in { width: 4.6em; font: inherit; font-weight: 800; text-align: center; padding: 6px 4px; border: 2px solid var(--acc-dark); border-radius: 10px; background: #fff; color: var(--ink); }
+.rh-in:focus { outline: 3px solid var(--acc-mid); outline-offset: 1px; }
+.rh-in.is-ok { border-color: #4FBE7A; background: #E8F8EE; }
+.rh-frac { display: inline-flex; flex-direction: column; align-items: center; }
+.rh-frac__n, .rh-frac__d { display: flex; align-items: center; gap: 5px; padding: 3px 2px; }
+.rh-frac__n { border-bottom: 3px solid var(--ink); }
+.rh-rule { text-align: center; font-weight: 900; color: #13877C; font-size: 1.1rem; }
+#screen-rho3 .mv-msg { margin-top: 6px; }
+@media (max-width: 420px) { .rh-calc { font-size: .95rem; gap: 4px 5px; } .rh-in { width: 3.5em; padding: 5px 2px; } .rh-calc__m { padding: 3px 6px; } }

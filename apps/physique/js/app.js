@@ -33,6 +33,7 @@ window.App = (function () {
     'screen-piston': 'r4',
     'screen-rho1': 't1',
     'screen-rho2': 't2',
+    'screen-rho3': 't3',
     'screen-mv-traj': 'o1',
     'screen-mv-ref': 'o2',
     'screen-mv-var': 'o3',
@@ -92,7 +93,7 @@ window.App = (function () {
     'btn-back-to-mode1', 'btn-back-to-mode1-ex', 'btn-back-to-mode1-eqc', 'btn-back-to-mode1-eqx', 'btn-back-to-mode1-bal',
     'btn-back-to-practice-bx', 'btn-back-to-mode2', 'btn-back-to-mode2-ion', 'btn-back-to-mode3', 'btn-back-to-mode3-tp',
     'btn-back-to-mode3-pi', 'btn-back-ph', 'btn-back-qcm',
-    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse', 'btn-back-rho1', 'btn-back-rho2'
+    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse', 'btn-back-rho1', 'btn-back-rho2', 'btn-back-rho3'
   ];
 
   // Paillasses du laboratoire : [titre, sous-titre, couleur, écran, démarrage, module]
