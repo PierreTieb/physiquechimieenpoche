@@ -883,6 +883,13 @@ body[data-theme="r4"] { --bg-top: #FFEBE7; --bg-bottom: #EC9E94; }
   animation: pop .35s cubic-bezier(.34,1.56,.64,1);
 }
 .lesson-bar__next[hidden] { display: none; }
+/* Boutons du bandeau : sans relief, tous deux centrés en hauteur (espace blanc au-dessus et en dessous) */
+.lesson-bar__next, .lesson-bar__memo { margin: 0 2px 0 0; }
+.lesson-bar__next { box-shadow: inset 0 0 0 2px var(--acc-dark), inset 0 2px 0 rgba(255,255,255,.55); }
+.lesson-bar__next:active:not(:disabled) { transform: scale(.97); box-shadow: inset 0 0 0 2px var(--acc-dark); }
+.lesson-bar__memo:active { transform: scale(.97); }
+.lesson-bar__memo { flex: none; min-height: 40px; padding: 8px 14px; font-size: .9rem; --acc-mid: #8FD6A8; --acc-text: #10391F; }
+.lesson-bar__memo[hidden] { display: none; }
 /* Compteur d'étapes cliquable et liste des étapes (reprendre une étape déjà réussie) */
 .lesson-bar { position: relative; }
 button.lesson-bar__step { border: none; cursor: pointer; font: inherit; font-weight: 800; font-size: .85rem; gap: 4px; }
@@ -1155,6 +1162,8 @@ button.lesson-bar__step::after { content: ''; border: 4px solid transparent; bor
   .mode-btn--icon { padding-right: 76px; }
   .lesson-bar { flex-wrap: wrap; }
   .lesson-bar__next { width: 100%; }
+  .lesson-bar__next, .lesson-bar__memo { flex: 1 1 40%; width: auto; }
+  .lesson-bar__goal { flex-basis: calc(100% - 64px); }   /* la consigne garde toute sa ligne ; les boutons passent dessous */
   .lesson-form__fields { grid-template-columns: 1fr; }
   .ch-hud { gap: 6px; padding-left: 8px; padding-right: 8px; }
   .ch-hud__time { min-width: 60px; font-size: 1.35rem; }
@@ -1493,7 +1502,7 @@ body[data-theme="t3"] { --bg-top: #ECF8F6; --bg-bottom: #A3D9D1; }
 .rh-stage { aspect-ratio: 16 / 9; }
 .rh-stage2 { aspect-ratio: 2 / 1; }
 .rh-stage3 { position: relative; aspect-ratio: 2 / 1; }
-@media (max-width: 560px) { .rh-stage { aspect-ratio: 5 / 4; } .rh-stage2, .rh-stage3 { aspect-ratio: 4 / 3; } }
+@media (max-width: 560px) { .rh-stage { aspect-ratio: 5 / 4; } .rh-stage2 { aspect-ratio: 4 / 3; } .rh-stage3 { aspect-ratio: 3 / 2; } }
 /* Leçon 3 : calcul sous l'animation (nombres à taper) */
 .rh-calcbox { max-width: 600px; margin: 6px auto 0; }
 .rh-calc { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; font-weight: 800; font-size: 1.05rem; color: var(--ink); margin: 4px 0; }
@@ -1508,4 +1517,10 @@ body[data-theme="t3"] { --bg-top: #ECF8F6; --bg-bottom: #A3D9D1; }
 .rh-frac__n { border-bottom: 3px solid var(--ink); }
 .rh-rule { text-align: center; font-weight: 900; color: #13877C; font-size: 1.1rem; }
 #screen-rho3 .mv-msg { margin-top: 6px; }
+/* Fractions dans les textes et les messages */
+.rh-frac--txt, .mv-msg .rh-frac { display: inline-flex; vertical-align: middle; font-size: .92em; margin: 0 2px; }
+.rh-frac--txt .rh-frac__n, .rh-frac--txt .rh-frac__d, .mv-msg .rh-frac__n, .mv-msg .rh-frac__d { padding: 0 4px; justify-content: center; }
+.rh-frac--txt .rh-frac__n, .mv-msg .rh-frac__n { border-bottom-width: 2px; border-bottom-color: currentColor; }
+.rh-rule { display: flex; justify-content: center; align-items: center; gap: 6px; }
+.rh-calc--rule .rh-frac__n { border-bottom-color: currentColor; }
 @media (max-width: 420px) { .rh-calc { font-size: .95rem; gap: 4px 5px; } .rh-in { width: 3.5em; padding: 5px 2px; } .rh-calc__m { padding: 3px 6px; } }

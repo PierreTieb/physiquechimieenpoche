@@ -93,6 +93,7 @@ window.Lessons = (function () {
     bar.innerHTML = '<button type="button" class="lesson-bar__step" id="lb-step" aria-haspopup="true" aria-expanded="false" aria-label="Liste des étapes"></button>' +
       '<div class="lesson-steps" id="lb-steps" hidden></div>' +
       '<button type="button" class="lesson-bar__goal" id="lb-goal" aria-label="Revoir la consigne"><span class="lesson-bar__kicker" id="lb-kicker"></span><span class="lesson-bar__text" id="lb-task"></span></button>' +
+      '<button type="button" class="btn-secondary lesson-bar__memo" id="lb-memo" hidden>À retenir</button>' +
       '<button type="button" class="btn-primary lesson-bar__next" id="lb-next" hidden>Consigne suivante</button>';
     form = document.createElement('div');
     form.className = 'lesson-form';
@@ -101,6 +102,8 @@ window.Lessons = (function () {
     title.parentNode.insertBefore(bar, form);
     $('lb-goal').addEventListener('click', function () { if (phase === 'doing') intro(); });
     $('lb-next').addEventListener('click', next);
+    // « À retenir » : ouvert à toute étape d'une leçon déjà terminée une fois
+    $('lb-memo').addEventListener('click', function () { if (cur && !window.Pop.isOpen()) showMemo(cur, true); });
     $('lb-step').addEventListener('click', function (e) { e.stopPropagation(); toggleSteps(); });
     $('lb-steps').addEventListener('click', function (e) {
       var b = e.target.closest('[data-goto]');
@@ -130,7 +133,14 @@ window.Lessons = (function () {
     $('lb-kicker').textContent = 'Leçon ' + num(cur) + ' · ' + s.title;
     $('lb-task').innerHTML = txt(s.task) || (s.quiz ? 'Réponds à la question.' : 'Lis l\'explication.');
     if (s.form) buildForm(s);
+    syncMemo();
     intro();
+  }
+  // Bouton « À retenir » du bandeau : leçon terminée au moins une fois, sauf quand « Consigne suivante » mène déjà à la fiche
+  function syncMemo() {
+    var b = $('lb-memo');
+    if (!b) return;
+    b.hidden = !readDone()[cur.id] || (!$('lb-next').hidden && idx === cur.steps.length - 1);
   }
   // Dernier bouton de la leçon : « Terminer la leçon », ou le libellé choisi par la leçon (endLabel, ex. « À retenir »)
   function endLabel() { return cur.endLabel || 'Terminer la leçon'; }
@@ -209,6 +219,7 @@ window.Lessons = (function () {
     var nx = $('lb-next');
     nx.textContent = idx === cur.steps.length - 1 ? endLabel() : 'Consigne suivante';
     nx.hidden = false;
+    syncMemo();
     celebrate(nx);
   }
 
@@ -289,15 +300,17 @@ window.Lessons = (function () {
     setStepCls('');
     showMemo(l);
   }
-  function showMemo(l) {
-    window.Pop.open('<p class="pop-kicker">Leçon ' + num(l) + ' terminée</p><h2 class="eq-catalog-title">À retenir</h2>' +
+  // mid : fiche ouverte depuis le bandeau, en cours de leçon (on la ferme pour continuer)
+  function showMemo(l, mid) {
+    window.Pop.open('<p class="pop-kicker">Leçon ' + num(l) + (mid ? '' : ' terminée') + '</p><h2 class="eq-catalog-title">À retenir</h2>' +
       '<div class="lesson-memo">' + l.memo() + '</div>' +
-      '<div class="ex-actions"><button type="button" class="btn-secondary" data-pop="menu">Retour aux leçons</button>' +
-      (l.train ? '<button type="button" class="btn-primary" data-pop="train">' + (l.train.button || 'S\'entraîner') + '</button>' : '') + '</div>', function (a) {
+      (mid ? '<div class="ex-actions"><button type="button" class="btn-primary" data-pop="close">Continuer la leçon</button></div>'
+        : '<div class="ex-actions"><button type="button" class="btn-secondary" data-pop="menu">Retour aux leçons</button>' +
+      (l.train ? '<button type="button" class="btn-primary" data-pop="train">' + (l.train.button || 'S\'entraîner') + '</button>' : '') + '</div>'), function (a) {
       if (a === 'menu') { window.Pop.close(); openMenu(); }
       else if (a === 'train') { window.Pop.close(); train(l); }
-    }, { wide: true, lock: true });
-    celebrate(null);
+    }, { wide: true, lock: !mid });
+    if (!mid) celebrate(null);
   }
 
   function celebrate(anchor) {

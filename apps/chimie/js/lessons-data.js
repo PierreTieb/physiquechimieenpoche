@@ -187,58 +187,57 @@ window.LessonsData = (function () {
       id: 'rho-litre', group: 1, color: 't2', title: 'Un litre de matière', sub: 'Comparer des matières en pesant le même volume',
       host: 'screen-rho2', start: function () { MS().L2.start(); }, state: function () { return MS().L2.state(); }, endLabel: 'À retenir',
       steps: [
-        { title: 'Le même volume', text: 'Dans la leçon précédente, il fallait beaucoup plus d\'eau que de sable pour équilibrer la balance.<br><br>Pour comparer correctement deux matières, il faut en prendre <b>la même quantité</b>, c\'est-à-dire <b>le même volume</b> : en général <b>1 litre (1 L)</b>.',
-          task: 'Verse 1 L d\'eau et 1 L de sable : reste appuyé sur les boutons et relâche au trait 1 L.', setup: function () { MS().L2.pour(); },
+        { title: 'Le même volume', text: 'Dans la leçon précédente, il fallait beaucoup plus d\'eau que de sable pour équilibrer la balance.<br><br>Pour comparer correctement deux matières, il faut en prendre <b>la même quantité</b>, c\'est-à-dire <b>le même volume</b> : en général <b>1 litre (1L)</b>.',
+          task: 'Verse 1L d\'eau et 1L de sable : reste appuyé sur les boutons et relâche au trait 1L.', setup: function () { MS().L2.pour(); },
           check: function (s) { return s.poured; } },
-        { title: 'La pesée', text: 'Tes deux béchers contiennent maintenant 1 L de matière chacun. Pose-les sur la balance pour les comparer.',
+        { title: 'La pesée', text: 'Tes deux béchers contiennent maintenant 1L de matière chacun. Pose-les sur la balance pour les comparer.',
           task: 'Glisse les deux béchers sur les plateaux de la balance.', setup: function () { MS().L2.place(); },
           check: function (s) { return s.weighed; }, hold: 1200 },
-        { title: 'L\'huile ou l\'eau ?', text: 'L\'huile a l\'air épaisse et lourde… Mais qu\'est-ce qui pèse le plus lourd : <b>1 L d\'huile ou 1 L d\'eau</b> ?<br><br>Verse 1 L de chaque, pose les deux béchers sur la balance, puis réponds.',
+        { title: 'L\'huile ou l\'eau ?', text: 'L\'huile a l\'air épaisse et lourde… Mais qu\'est-ce qui pèse le plus lourd : <b>1L d\'huile ou 1L d\'eau</b> ?<br><br>Verse 1L de chaque, pose les deux béchers sur la balance, puis réponds.',
           task: 'Verse, pèse, puis réponds sous l\'animation : qu\'est-ce qui pèse le plus lourd ?', setup: function () { MS().L2.quiz(); },
           check: function (s) { return s.quizOk; } },
-        { title: 'La masse volumique', text: '1 L d\'huile pèse 0,92 kg : on dit donc que la <b class="rh-t">masse volumique</b> de l\'huile est de <b>0,92 kg par L</b>.<br><br>' +
-            'De même, 1 L d\'eau pèse 1 kg : la masse volumique de l\'eau est de <b>1 kg par L</b>.<br>1 L de sable pèse 2 kg : la masse volumique du sable est de <b>2 kg par L</b>.' }
+        { title: 'La masse volumique', text: '1L d\'huile pèse 0,92 kg : on dit donc que la <b class="rh-t">masse volumique</b> de l\'huile est de <b>0,92 kg par L</b>.<br><br>' +
+            'De même, 1L d\'eau pèse 1 kg : la masse volumique de l\'eau est de <b>1 kg par L</b>.<br>1L de sable pèse 2 kg : la masse volumique du sable est de <b>2 kg par L</b>.' }
       ],
       memo: function () {
-        return memo('Comparer deux matières', '<p>Pour comparer deux matières, on compare la masse d\'un <b>même volume</b> de chacune, en général <b>1 L</b>.</p>' + MS().memo.litre()) +
-          memo('La masse volumique', '<p>1 L d\'huile pèse 0,92 kg : on dit que la <b class="rh-t">masse volumique</b> de l\'huile est de <b>0,92 kg par L</b>.</p>' +
+        return memo('Comparer deux matières', '<p>Pour comparer deux matières, on compare la masse d\'un <b>même volume</b> de chacune, en général <b>1L</b>.</p>' + MS().memo.litre()) +
+          memo('La masse volumique', '<p>1L d\'huile pèse 0,92 kg : on dit que la <b class="rh-t">masse volumique</b> de l\'huile est de <b>0,92 kg par L</b>.</p>' +
             '<p>Eau : 1 kg par L · Huile : 0,92 kg par L · Sable : 2 kg par L</p>');
       },
-      train: { label: 'Compare 1 L de deux matières tirées au hasard', screen: 'screen-rho2', start: function () { MS().L2.train(); } }
+      train: { label: 'Compare 1L de deux matières tirées au hasard', screen: 'screen-rho2', start: function () { MS().L2.train(); } }
     },
     {
-      id: 'rho-calcul', group: 1, color: 't3', title: 'Calculer une masse volumique', sub: 'La masse d\'1 L… même sans avoir 1 L',
+      id: 'rho-calcul', group: 1, color: 't3', title: 'Calculer une masse volumique', sub: 'La masse d\'1L… même sans avoir 1L',
       host: 'screen-rho3', start: function () { MS().L3.start(); }, state: function () { return MS().L3.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'La définition', text: 'La <b class="rh-t">masse volumique</b> d\'une matière, c\'est <b>la masse d\'1 litre</b> de cette matière. Elle se compte en <b>kilogrammes par litre (kg/L)</b>.<br><br>' +
-            'Pour la mesurer, on utilise maintenant une <b>balance numérique</b> : elle affiche directement la masse de ce qu\'on pose dessus (elle est réglée pour ne pas compter le récipient).',
-          task: 'Verse 1 L d\'huile dans le bécher, puis glisse-le sur la balance.', setup: function () { MS().L3.oil(); },
+            'Pour la mesurer, on utilise maintenant une <b>balance numérique</b> : elle affiche directement la masse de ce qu\'on pose dessus.',
+          task: 'Verse 1L d\'huile dans le bécher posé sur la balance : reste appuyé et relâche au trait 1L.', setup: function () { MS().L3.oil(); },
           check: function (s) { return s.mode === 'oil' && s.done; }, hold: 1500 },
-        { title: 'Le miel', text: 'Même chose avec du <b>miel</b> : cette fois, le bécher est déjà posé sur la balance.<br><br>Regarde bien la masse affichée pendant que tu verses.',
-          task: 'Reste appuyé sur « Verser du miel » et relâche au trait 1 L.', setup: function () { MS().L3.miel(); },
+        { title: 'Le miel', text: 'Même chose avec du <b>miel</b>.<br><br>Regarde bien la masse affichée pendant que tu verses.',
+          task: 'Reste appuyé sur « Verser du miel » et relâche au trait 1L.', setup: function () { MS().L3.miel(); },
           check: function (s) { return s.mode === 'miel' && s.done; }, hold: 1500 },
-        { title: 'Trop de miel', text: 'Nous avons maintenant <b>2 L de miel</b>, et la balance indique <b>2,80 kg</b>.<br><br>Mais la masse volumique, c\'est la masse d\'<b>1 L</b> de matière… Pas question de recommencer : on va calculer !',
-          setup: function () { MS().L3.mielFull(); } },
-        { title: 'Diviser', text: '2 L de miel pèsent 2,80 kg. Dans le bécher, la moitié du miel clignote : c\'est 1 L.<br><br><b>Par combien faut-il diviser la masse</b> pour connaître la masse d\'1 L de miel ?',
+        { title: 'Diviser', text: 'Nous avons maintenant <b>2L de miel</b>, et la balance indique <b>2,80 kg</b>.<br><br>Mais la masse volumique, c\'est la masse d\'<b>1L</b> de matière… Pas question de recommencer : on va calculer !<br><br>' +
+            'Dans le bécher, la moitié du miel clignote : c\'est 1L. <b>Par combien faut-il diviser la masse</b> pour connaître la masse d\'1L de miel ?',
           task: 'Tape le nombre par lequel il faut diviser la masse, sous l\'animation.', setup: function () { MS().L3.div(); },
           check: function (s) { return s.mode === 'div' && s.done; }, hold: 1500 },
-        { title: 'Le café moulu', text: 'Voici un bidon transparent rempli de <b>5 L de café moulu</b>, posé sur la balance.<br><br>Quelle est la masse d\'1 L de café moulu ?',
-          task: 'Tape le nombre par lequel il faut diviser la masse, sous l\'animation.', setup: function () { MS().L3.cafe(); },
-          check: function (s) { return s.mode === 'cafe' && s.done; }, hold: 1500 },
-        { title: 'Le sirop', text: 'Pour le miel, on a divisé la masse par 2, car il y avait 2 L. Pour le café, par 5, car il y avait 5 L.<br>On divise toujours la masse par le volume :<br>' +
-            '<b class="rh-t">masse volumique = masse ÷ volume</b><br><br>Verse du <b>sirop</b>… mais il n\'en reste pas beaucoup dans la bouteille !',
+        { title: 'Le sable', text: 'Voici un bidon transparent rempli de <b>5L de sable</b>, posé sur la balance.<br><br>Quelle est la masse d\'1L de sable ?',
+          task: 'Tape le nombre par lequel il faut diviser la masse, sous l\'animation.', setup: function () { MS().L3.sable(); },
+          check: function (s) { return s.mode === 'sable' && s.done; }, hold: 1500 },
+        { title: 'Le sirop', text: 'Pour le miel, on a divisé la masse par 2, car il y avait 2L. Pour le sable, par 5, car il y avait 5L.<br>On divise toujours la masse par le volume :<br>' +
+            '<span class="rh-rule">masse volumique = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">masse</span><span class="rh-frac__d">volume</span></span></span><br>Verse du <b>sirop</b>… mais il n\'en reste pas beaucoup dans la bouteille !',
           task: 'Verse tout le sirop, puis calcule sa masse volumique sous l\'animation.', setup: function () { MS().L3.sirop(); },
           check: function (s) { return s.mode === 'sirop' && s.done; }, hold: 1500 },
-        { title: 'L\'acétone', text: 'Dernière matière : l\'<b>acétone</b>. Cette fois, tu verses <b>le volume que tu veux</b> dans une éprouvette graduée (chaque petit trait vaut 0,1 L).<br><br>' +
+        { title: 'L\'acétone', text: 'Dernière matière : l\'<b>acétone</b>. Cette fois, tu verses <b>le volume que tu veux</b> dans une éprouvette graduée (chaque petit trait vaut 0,1L).<br><br>' +
             'Lis la masse sur la balance et le volume sur l\'éprouvette, puis écris-les dans le calcul.',
           task: 'Verse de l\'acétone, puis remplis le calcul avec la masse et le volume.', setup: function () { MS().L3.acet(); },
           check: function (s) { return s.mode === 'acet' && s.done; }, hold: 1500 }
       ],
       memo: function () {
         return memo('La masse volumique', '<p>La <b class="rh-t">masse volumique</b> d\'une matière, c\'est <b>la masse d\'1 litre</b> de cette matière. Elle se compte en <b>kilogrammes par litre (kg/L)</b>.</p>' +
-            '<p>Huile : 0,92 kg/L · Miel : 1,4 kg/L · Sirop : 1,3 kg/L</p>') +
-          memo('La calculer', '<p>Si on n\'a pas exactement 1 L, on divise la masse par le volume :</p><p class="rh-rule">masse volumique = masse ÷ volume</p>' +
-            MS().memo.miel() + '<p class="rh-cap">2 L de miel pèsent 2,80 kg : la masse volumique du miel est de 2,80 ÷ 2 = 1,4 kg/L.</p>');
+            '<p>Huile : 0,92 kg/L · Miel : 1,4 kg/L · Sable : 2 kg/L · Sirop : 1,3 kg/L</p>') +
+          memo('La calculer', '<p>Si on n\'a pas exactement 1L, on divise la masse par le volume :</p><p class="rh-rule">masse volumique = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">masse</span><span class="rh-frac__d">volume</span></span></p>' +
+            MS().memo.miel() + '<p class="rh-cap">2L de miel pèsent 2,80 kg : la masse volumique du miel est de <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">2,80</span><span class="rh-frac__d">2</span></span> = 1,4 kg/L.</p>');
       },
       train: { label: 'Calcule la masse volumique d\'une matière tirée au hasard', screen: 'screen-rho3', start: function () { MS().L3.train(); } }
     },
