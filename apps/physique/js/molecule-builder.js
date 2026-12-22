@@ -36,7 +36,7 @@ window.MoleculeBuilder = (function () {
       }
       var va = window.Units.getValence(a), vb = window.Units.getValence(b);
       if (vb !== va) return vb - va;
-      var ma = window.Units.getBySymbol(a).mass, mb = window.Units.getBySymbol(b).mass;
+      var ma = window.Units.getBySymbol(a, true).mass, mb = window.Units.getBySymbol(b, true).mass;
       return mb - ma;
     });
     return arr;
@@ -184,7 +184,7 @@ window.MoleculeBuilder = (function () {
       dropZoneEl.innerHTML = '';
       placedAtoms = [];
       orderForLayout(sequence).forEach(function (sym) {
-        var el = window.Units.getBySymbol(sym);
+        var el = window.Units.getBySymbol(sym, true);
         if (el) placeOne(el);
       });
       if (onChange) onChange(tally(sequence));

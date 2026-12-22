@@ -2,7 +2,7 @@
 // Mode Challenge : 2 minutes pour marquer un maximum de points.
 // Avant de commencer, on choisit son niveau : « 4e » (sans les questions de 3e) ou « 3e » (toutes les questions).
 // Chaque question est rangée au niveau où la notion arrive (lvl) ; le tri fin des niveaux viendra avec les prochaines notions.
-// - Chimie : molécules, transformations, équations, combustion (4e) ; combustion des carburants, atomes, ions, tests, pH (3e) ;
+// - Chimie : molécules, transformations, équations, combustion (4e) ; atomes, ions, tests, pH (3e) ;
 // - Physique : la matière, la masse volumique, trajectoires, référentiels, variation de vitesse (4e) ;
 //   décrire un mouvement, calculer une vitesse (3e).
 // Barème : 1 point par question à choix, 3 points pour une manipulation, 5 points pour une question de labo.
@@ -32,7 +32,7 @@ window.Challenge = (function () {
     { id: '3e', name: 'Niveau 3e', desc: 'Toutes les questions, avec en plus : décrire un mouvement et calculer une vitesse' }
   ] : [
     { id: '4e', name: 'Niveau 4e', desc: 'Molécules, transformations, équations chimiques et combustion' },
-    { id: '3e', name: 'Niveau 3e', desc: 'Toutes les questions, avec en plus : combustion des carburants, atomes, ions, tests d\'identification et pH' }
+    { id: '3e', name: 'Niveau 3e', desc: 'Toutes les questions, avec en plus : atomes, ions, tests d\'identification et pH' }
   ];
   function levelOf(id) { return LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[1]; }
   // Part des questions à 1, 3 et 5 points dans le tirage
@@ -104,11 +104,9 @@ window.Challenge = (function () {
   }
   // La combustion (js/combustion.js)
   function CB() { return window.Combustion; }
-  function cbTri(h) { task('screen-cb1', 'Retrouve le <b>combustible</b>, le <b>comburant</b> et la <b>source de chaleur</b>, puis valide.'); CB().Tri.ask(h); }
-  function cbFeu(h) { var t = CB().Fight.ask(h); task('screen-cb3', t); }
-  function cbEq(lvl) {
-    return function (h) { var t = CB().Rx.ask(lvl, h); task('screen-cb2', t + '. Équilibre l\'équation, puis fais réagir.'); };
-  }
+  function cbSort(h) { task('screen-cb1', 'Classe ces objets : combustible ou non combustible ?'); CB().chal.sort(h); }
+  function cbTags(h) { CB().chal.tags(h); task('screen-cb2', 'Place les étiquettes « combustible » et « comburant » sous les bons réactifs.'); }
+  function cbMass(h) { task('screen-cb3', 'Calcule la masse manquante, écris-la dans sa case, puis vérifie.'); CB().chal.mass(h); }
   // Labo Vitesse : deux valeurs données, la troisième à calculer et à écrire
   function vitesse(h) {
     var V = MV().Vitesse, p = V.problem(), k = ['v', 'd', 't'][Math.floor(Math.random() * 3)];
@@ -139,10 +137,9 @@ window.Challenge = (function () {
     { id: 'atomId', lvl: '3e', pts: 3, label: 'Identifier un atome', screen: 'screen-atom-expert-q', run: function (h) { quiz({ type: 'identify', ions: false }, h); } },
     { id: 'ionBuild', lvl: '3e', pts: 3, label: 'Construire un ion', screen: 'screen-atom-expert-q', run: function (h) { quiz({ type: 'construct', ions: true }, h); } },
     { id: 'ionId', lvl: '3e', pts: 3, label: 'Identifier un ion', screen: 'screen-atom-expert-q', run: function (h) { quiz({ type: 'identify', ions: true }, h); } },
-    { id: 'cbTri', lvl: '4e', pts: 3, label: 'Le triangle du feu', screen: 'screen-cb1', run: cbTri },
-    { id: 'cbFeu', lvl: '4e', pts: 3, label: 'Éteindre un feu', screen: 'screen-cb3', run: cbFeu },
-    { id: 'cbEq', lvl: '4e', pts: 5, label: 'Équilibrer une combustion', screen: 'screen-cb2', run: cbEq(1) },
-    { id: 'cbEq3', lvl: '3e', pts: 5, label: 'La combustion d\'un carburant', screen: 'screen-cb2', run: cbEq(2) },
+    { id: 'cbSort', lvl: '4e', pts: 3, label: 'Combustible ou non ?', screen: 'screen-cb1', run: cbSort },
+    { id: 'cbTags', lvl: '4e', pts: 3, label: 'Combustible et comburant', screen: 'screen-cb2', run: cbTags },
+    { id: 'cbMass', lvl: '4e', pts: 5, label: 'Calculer une masse', screen: 'screen-cb3', run: cbMass },
     { id: 'eqWrite', lvl: '4e', pts: 5, label: 'Écrire une équation', screen: 'screen-expert', run: function (h) { window.Expert.startOne('write', h, game.sigs); } },
     { id: 'eqBalance', lvl: '4e', pts: 5, label: 'Équilibrer une équation', screen: 'screen-expert', run: function (h) { window.Expert.startOne('balance', h, game.sigs); } },
     { id: 'ionLab', lvl: '3e', pts: 5, label: 'Identifier un ion au labo', screen: 'screen-atom-expert-lab',
@@ -453,9 +450,7 @@ window.Challenge = (function () {
     if (id === 'rhoCalc') MS().L3.quit();
     if (id === 'rhoDose') MS().L4.quit();
     if (id === 'rhoFlotte') MS().L5.quit();
-    if (id === 'cbTri') CB().Tri.quit();
-    if (id === 'cbFeu') CB().Fight.quit();
-    if (/^cbEq/.test(id)) CB().Rx.quit();
+    if (/^cb/.test(id)) CB().chal.quit();
   }
 
   function stopGame() {

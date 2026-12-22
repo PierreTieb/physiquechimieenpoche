@@ -34,8 +34,12 @@ window.Units = (function () {
   // Valence simplifiée (nombre de liaisons "normales") pour guider l'accrochage automatique.
   var VALENCE = {
     H: 1, He: 0, Li: 1, Be: 2, B: 3, C: 4, N: 3, O: 2, F: 1, Ne: 0,
-    Na: 1, Mg: 2, Al: 3, Si: 4, P: 3, S: 2, Cl: 1, Ar: 0, K: 1, Ca: 2
+    Na: 1, Mg: 2, Al: 3, Si: 4, P: 3, S: 2, Cl: 1, Ar: 0, K: 1, Ca: 2, Fe: 2
   };
+
+  // Éléments utilisés seulement pour dessiner des molécules (combustion du fer) : absents de la classification
+  // périodique et du labo, donc hors de getAll().
+  var EXTRA = [{ z: 26, symbol: 'Fe', name: 'Fer', mass: 56, color: '#7D8A96' }];
 
   function getValence(symbol) {
     return VALENCE.hasOwnProperty(symbol) ? VALENCE[symbol] : 1;
@@ -45,9 +49,13 @@ window.Units = (function () {
     return ELEMENTS.slice();
   }
 
-  function getBySymbol(symbol) {
+  // withExtra : chercher aussi parmi les éléments réservés au dessin des molécules (EXTRA)
+  function getBySymbol(symbol, withExtra) {
     for (var i = 0; i < ELEMENTS.length; i++) {
       if (ELEMENTS[i].symbol === symbol) return ELEMENTS[i];
+    }
+    if (withExtra) for (var j = 0; j < EXTRA.length; j++) {
+      if (EXTRA[j].symbol === symbol) return EXTRA[j];
     }
     return null;
   }
@@ -61,7 +69,7 @@ window.Units = (function () {
 
   // Rayon croissant avec le numéro atomique (interpolation linéaire simple).
   function radiusFor(z) {
-    var ratio = (z - MIN_Z) / (MAX_Z - MIN_Z);
+    var ratio = Math.min(1, (z - MIN_Z) / (MAX_Z - MIN_Z));
     return MIN_RADIUS + ratio * (MAX_RADIUS - MIN_RADIUS);
   }
 

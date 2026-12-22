@@ -1,16 +1,13 @@
 // combustion.js
 // La combustion (module Les Bases de la Chimie, 4e, Chap. A.4) : couleurs « braise », du jaune pâle (f1) au rouge braise (f4).
-//   Scene      : une paillasse où l'on fait brûler un combustible (bougie, bois, papier, charbon, alcool, paille de fer,
-//                gaz, casserole d'huile) ; allumette, cloche, dioxygène pur, eau, couverture, retrait du combustible,
-//                balance. Le triangle du feu s'allume côté par côté, sous la scène.
-//   Combustion.L1 / L3 / L4 / Lab : les écrans des leçons « Le triangle du feu », « Lutter contre le feu »,
-//                « La masse et la combustion », et la paillasse « Combustion » du Laboratoire.
-//   Combustion.Rx  : le « réacteur » de la leçon « L'équation d'une combustion » : des modèles moléculaires,
-//                des coefficients à régler, puis les atomes des réactifs qui se réarrangent en produits.
-//   Combustion.Tri : retrouver le combustible, le comburant et la source de chaleur d'une situation.
-//   Combustion.Fight : éteindre un feu avec la bonne méthode (entraînement et Challenge).
-// Chaque partie : start() remet à zéro, state() donne l'état lu par les consignes des leçons (js/lessons-data.js) ;
-// drill() lance un entraînement, ask(h) une question du Challenge (h.onSolved, h.onFail), quit() l'arrête.
+// Ce fichier : les scènes dessinées (canvas) où l'on manipule en glissant les objets.
+//   Combustion.TriView : le triangle du feu sous la scène ; côtés séparés (« parts », découverte), puis assemblés
+//                        (« live ») ; un côté se casse quand sa jauge tombe à zéro.
+//   Combustion.L1      : leçon « Le triangle du feu » (classement, silex, cloche, feu à éteindre avec 3 jauges).
+//   Combustion.MS      : scène de la leçon « La conservation de la masse » (bougie, paille de fer, cloche, jauges en grammes).
+//   Combustion.Lab     : paillasse « Combustion » du Laboratoire (combustibles, objets pour éteindre ou attiser le feu).
+// Les exercices (classement, équations, calculs de masse) sont dans js/combustion-ex.js.
+// Chaque partie : start() remet à zéro, state() donne l'état lu par les consignes des leçons (js/lessons-data.js).
 window.Combustion = (function () {
   'use strict';
 
@@ -24,6 +21,7 @@ window.Combustion = (function () {
   function lerp(a, b, t) { return a + (b - a) * t; }
   function ease(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   function hash(i) { var x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+  function dist(ax, ay, bx, by) { return Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by)); }
   // Tirages au hasard (Math.random : le Challenge le remplace par un tirage fixé pendant les duels)
   function rnd(n) { return Math.floor(Math.random() * n); }
   function pick(a) { return a[rnd(a.length)]; }
@@ -35,6 +33,13 @@ window.Combustion = (function () {
     try { if (el) { var rc = el.getBoundingClientRect(); window.Confetti.burst($('confetti-canvas'), rc.left + rc.width / 2, rc.top + rc.height / 2); } else window.Confetti.burst($('confetti-canvas')); } catch (x) { /* décoratif */ }
   }
   function shake(el) { if (!el) return; el.classList.remove('mv-shake'); void el.offsetWidth; el.classList.add('mv-shake'); }
+  function popOpen() { return !!(window.Pop && window.Pop.isOpen && window.Pop.isOpen()); }
+  function say(el, html, kind) {
+    if (!el) return;
+    el.innerHTML = html || '';
+    el.className = 'mv-msg cb-msg' + (kind ? ' mv-msg--' + kind : '');
+    if (kind === 'bad') shake(el);
+  }
 
   function fit(cv) {
     var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -51,1239 +56,1343 @@ window.Combustion = (function () {
     var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0;
     lastT = now;
     anims.forEach(function (a) {
-      var el = $(a.s);
-      if (el && el.classList.contains('active')) { try { a.fn(dt); } catch (e) { if (window.console) console.error(e); } }
+      var e = $(a.s);
+      if (e && e.classList.contains('active')) { try { a.fn(dt); } catch (x) { if (window.console) console.error(x); } }
     });
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
 
   function rr(c, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
     c.beginPath(); c.moveTo(x + r, y);
     c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
     c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
   }
-  function cssW(c) { return c.canvas.width / Math.min(window.devicePixelRatio || 1, 2); }
-  // Texte cerné de blanc
-  function label(c, x, y, text, size, col) {
-    c.font = '800 ' + size + 'px Nunito, sans-serif';
-    var tw = c.measureText(text).width, w = cssW(c);
-    x = clamp(x, tw / 2 + 3, w - tw / 2 - 3);
-    c.textAlign = 'center'; c.lineJoin = 'round';
-    c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(text, x, y);
-    c.fillStyle = col || '#2E3A46'; c.fillText(text, x, y);
+  function txt(c, s, x, y, size, col, align, weight) {
+    c.font = (weight || 800) + ' ' + size + 'px Nunito, sans-serif';
+    c.textAlign = align || 'center'; c.textBaseline = 'middle';
+    c.fillStyle = col || '#2E3A46'; c.fillText(s, x, y);
+    c.textBaseline = 'alphabetic';
   }
-  function el(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstChild; }
 
   /* =====================================================================
-     Le triangle du feu (dessin SVG) : côtés allumés ou éteints
+     LA SCÈNE : un canvas en unités « logiques » (au moins 480 × 360), le sol en bas.
+     sc : { frame(c, g, dt), down(p, g) → true si un objet est saisi, move(p, g), up(p, g), hover(p, g) }
+     p : position du pointeur (unités logiques), avec sa vitesse (speed) pendant un glissé.
      ===================================================================== */
-  var TRI_COL = { fuel: '#C8661B', oxy: '#2F86D0', heat: '#E0412C' };
-  function triSVG(on, big) {
-    on = on || { fuel: 1, oxy: 1, heat: 1, fire: 1 };
-    function side(k, x1, y1, x2, y2) {
-      return '<line class="cb-tri__side' + (on[k] ? ' is-on' : '') + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (on[k] ? TRI_COL[k] : '#C9CED3') + '"' +
-        (on[k] ? '' : ' stroke-dasharray="7 7"') + '/>';
+  function Stage(box, screenId, sc) {
+    box.innerHTML = '<div class="mv-stage cb-stage"><canvas class="mv-cv"></canvas></div>';
+    var cv = box.querySelector('canvas'), held = false, last = null;
+    var g = geom(480, 360);
+    function geom(w, h) { var u = Math.min(w / 480, h / 360), W = w / u, H = h / u; return { w: w, h: h, u: u, W: W, H: H, floor: H - 44, cx: W / 2 }; }
+    function pt(e) {
+      var r = cv.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / g.u, y: (e.clientY - r.top) / g.u, t: performance.now() / 1000, speed: 0, vx: 0, vy: 0 };
     }
-    var fire = on.fire ? '<path d="M110 72c14 16 22 28 22 42a22 22 0 0 1-44 0c0-10 6-17 11-22 1 8 4 12 8 13-2-12 0-23 3-33z" fill="#FF9A2E"/>' +
-      '<path d="M110 100c7 8 10 14 10 20a10 10 0 0 1-20 0c0-6 4-11 10-20z" fill="#FFE07A"/>' : '';
-    return '<svg class="cb-tri__svg' + (big ? ' cb-tri__svg--big' : '') + '" viewBox="0 0 220 196" aria-hidden="true">' +
-      '<polygon points="110,22 196,170 24,170" fill="' + (on.fire ? 'rgba(255,190,90,.18)' : 'rgba(0,0,0,.03)') + '"/>' +
-      side('fuel', 24, 170, 110, 22) + side('oxy', 110, 22, 196, 170) + side('heat', 196, 170, 24, 170) + fire +
-      '<text x="48" y="84" transform="rotate(-60 48 84)" text-anchor="middle" fill="' + (on.fuel ? TRI_COL.fuel : '#9AA3AB') + '">COMBUSTIBLE</text>' +
-      '<text x="172" y="84" transform="rotate(60 172 84)" text-anchor="middle" fill="' + (on.oxy ? TRI_COL.oxy : '#9AA3AB') + '">COMBURANT</text>' +
-      '<text x="110" y="190" text-anchor="middle" fill="' + (on.heat ? TRI_COL.heat : '#9AA3AB') + '">CHALEUR</text></svg>';
+    cv.addEventListener('pointerdown', function (e) {
+      var p = pt(e);
+      if (sc.down && sc.down(p, g)) {
+        held = true; last = p;
+        try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignoré */ }
+        cv.style.cursor = 'grabbing';
+        e.preventDefault();
+      }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      var p = pt(e);
+      if (held) {
+        var dtp = Math.max(0.008, p.t - last.t);
+        p.vx = (p.x - last.x) / dtp; p.vy = (p.y - last.y) / dtp; p.speed = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+        last = p;
+        if (sc.move) sc.move(p, g);
+      } else cv.style.cursor = sc.hover && sc.hover(p, g) ? 'grab' : '';
+    });
+    function up(e) {
+      if (!held) return;
+      held = false; cv.style.cursor = '';
+      if (sc.up) sc.up(pt(e), g);
+    }
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    anim(screenId, function (dt) {
+      if (!cv.offsetParent) return;                       // vue cachée
+      var F = fit(cv);
+      g = geom(F.w, F.h);
+      var c = F.c;
+      c.save(); c.scale(g.u, g.u);
+      sc.frame(c, g, popOpen() ? 0 : dt);                 // le temps s'arrête pendant les fenêtres des leçons
+      c.restore();
+    });
+    return { geo: function () { return g; } };
   }
 
   /* =====================================================================
-     Les combustibles
-     m0 : masse du combustible (g) ; cont : masse du support (coupelle, bougeoir, lampe) ; rate : g brûlés par seconde
-     (le temps est accéléré) ; eqW : équation en mots [combustible, comburant, produits…] ; eqF : équation équilibrée.
+     Particules : flammes, fumée, étincelles, brume (eau, CO₂)
      ===================================================================== */
-  var FUELS = {
-    bougie:  { nom: 'Bougie', la: 'la bougie', kind: 'candle', m0: 80, cont: 30, rate: 0.65, eqW: ['paraffine (cire)', 'dioxygène', 'dioxyde de carbone', 'eau'] },
-    bois:    { nom: 'Bois', la: 'le bois', kind: 'flame', m0: 120, cont: 45, rate: 1.1, dish: 1, eqW: ['bois', 'dioxygène', 'dioxyde de carbone', 'eau'] },
-    papier:  { nom: 'Papier', la: 'le papier', kind: 'flame', m0: 25, cont: 45, rate: 0.9, dish: 1, eqW: ['papier', 'dioxygène', 'dioxyde de carbone', 'eau'] },
-    charbon: { nom: 'Charbon de bois', la: 'le charbon de bois', kind: 'glow', m0: 40, cont: 45, rate: 0.35, dish: 1, eqF: 'C + O2 → CO2', eqW: ['carbone', 'dioxygène', 'dioxyde de carbone'] },
-    alcool:  { nom: 'Alcool à brûler', la: 'l\'alcool', kind: 'blue', m0: 60, cont: 140, rate: 0.5, eqF: 'C2H6O + 3 O2 → 2 CO2 + 3 H2O', eqW: ['éthanol', 'dioxygène', 'dioxyde de carbone', 'eau'] },
-    fer:     { nom: 'Paille de fer', la: 'la paille de fer', kind: 'sparks', m0: 20, cont: 45, gain: 7.6, dish: 1, eqF: '3 Fe + 2 O2 → Fe3O4', eqW: ['fer', 'dioxygène', 'oxyde de fer'] },
-    gaz:     { nom: 'Gaz de ville', la: 'le gaz', kind: 'gas', noScale: 1, endless: 1, eqF: 'CH4 + 2 O2 → CO2 + 2 H2O', eqW: ['méthane', 'dioxygène', 'dioxyde de carbone', 'eau'] },
-    huile:   { nom: 'Casserole d\'huile', la: 'l\'huile', kind: 'flame', noScale: 1, endless: 1, pan: 1, eqW: ['huile', 'dioxygène', 'dioxyde de carbone', 'eau'] }
-  };
-  var DE = { bougie: 'de la bougie', bois: 'du bois', papier: 'du papier', charbon: 'du charbon de bois (carbone)', alcool: 'de l\'alcool à brûler (éthanol)',
-    fer: 'du fer', gaz: 'du gaz de ville (méthane)', huile: 'de l\'huile' };
-  var LAB_FUELS = ['bougie', 'bois', 'papier', 'charbon', 'alcool', 'fer', 'gaz'];
-  var CLOCHE_G = 250, COVER_G = 180, WATER_G = 30, O2_MIN = 14.3;
-
-  // Équation écrite « 3 Fe + 2 O2 → Fe3O4 » : indices dans les formules, pas dans les coefficients
-  function fmtEq(t2) { return t2.split(' ').map(function (w) { return /^(\d+|\+|→)$/.test(w) ? w : sub(w); }).join(' '); }
-  // Équation en mots (le combustible et le comburant repérés), puis en formules quand on la connaît
-  function eqHTML(k) {
-    var F = FUELS[k];
-    if (!F) return '';
-    var w = F.eqW, prods = w.slice(2).join(' + ');
-    return '<p class="cb-eq__w"><span class="cb-eq__t cb-eq__t--fuel">' + w[0] + '<small>combustible</small></span> + ' +
-      '<span class="cb-eq__t cb-eq__t--oxy">' + w[1] + '<small>comburant</small></span> → <span class="cb-eq__t">' + prods + '<small>produits</small></span></p>' +
-      (F.eqF ? '<p class="cb-eq__f">' + fmtEq(F.eqF) + '</p>' : '');
+  var STOPS = [[255, 212, 90], [255, 176, 64], [236, 84, 30], [130, 32, 18]], BSTOPS = [[120, 175, 255], [70, 120, 245], [52, 82, 222], [40, 50, 160]];
+  function colAt(st, t2) {
+    t2 = clamp(t2, 0, 0.999);
+    var i = Math.min(2, Math.floor(t2 * 3)), f2 = t2 * 3 - i, a = st[i], b = st[i + 1];
+    return Math.round(lerp(a[0], b[0], f2)) + ',' + Math.round(lerp(a[1], b[1], f2)) + ',' + Math.round(lerp(a[2], b[2], f2));
+  }
+  function FX() {
+    var P = [], S = [], K = [], M = [];
+    return {
+      flame: function (x, y, k, o) {
+        o = o || {};
+        var blue = !!o.blue, sz = (blue ? 7 : 11) + Math.random() * (blue ? 5 : 9);
+        P.push({ x: x, y: y, vx: (Math.random() - 0.5) * (o.burst ? 320 : 26), vy: -((o.burst ? 140 + Math.random() * 280 : (blue ? 62 : 80) + Math.random() * 55) * (0.8 + 0.25 * Math.min(k, 2))),
+          age: 0, life: o.burst ? 0.55 + Math.random() * 0.5 : (blue ? 0.34 : 0.5) + Math.random() * 0.35, r: sz * (0.65 + 0.35 * Math.min(k, 2)) * (o.size || 1),
+          blue: blue, ax: o.ax === undefined ? x : o.ax });
+      },
+      smoke: function (x, y, o) {
+        o = o || {};
+        S.push({ x: x + (Math.random() - 0.5) * (o.spread || 30), y: y, vx: (Math.random() - 0.5) * 18, vy: -(22 + Math.random() * 30), age: 0, life: 1.6 + Math.random() * 1.4,
+          r: 7 + Math.random() * 7, col: o.col || '105,104,108', a: o.a || 0.28, ceil: o.ceil });
+      },
+      spark: function (x, y, vx, vy, life) { K.push({ x: x, y: y, vx: vx, vy: vy, age: 0, life: life || 0.35 + Math.random() * 0.4 }); },
+      mist: function (x, y, vx, vy, col, r, life) { M.push({ x: x, y: y, vx: vx, vy: vy, age: 0, life: life || 0.6 + Math.random() * 0.4, col: col || '150,200,255', r: r || 3 }); },
+      step: function (dt) {
+        P.forEach(function (p) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx += (p.ax - p.x) * 1.6 * dt; p.vy -= 20 * dt; });
+        P = P.filter(function (p) { return p.age < p.life; });
+        if (P.length > 520) P.splice(0, P.length - 520);
+        S.forEach(function (p) {
+          p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 12 * dt;
+          if (p.ceil !== undefined && p.y < p.ceil) { p.y = p.ceil; p.vx += (Math.random() - 0.5) * 30 * dt; p.age += dt * 0.3; }
+        });
+        S = S.filter(function (p) { return p.age < p.life; });
+        K.forEach(function (p) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; });
+        K = K.filter(function (p) { return p.age < p.life; });
+        M.forEach(function (p) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 30 * dt; p.vx *= (1 - 0.8 * dt); p.r += 9 * dt; });
+        M = M.filter(function (p) { return p.age < p.life; });
+      },
+      drawBack: function (c) {
+        S.forEach(function (p) {
+          var tt = p.age / p.life;
+          c.fillStyle = 'rgba(' + p.col + ',' + (p.a * (1 - tt)).toFixed(3) + ')';
+          c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill();
+        });
+      },
+      draw: function (c) {
+        P.forEach(function (p) {
+          var tt = p.age / p.life;
+          c.fillStyle = 'rgba(' + colAt(p.blue ? BSTOPS : STOPS, tt) + ',' + ((p.blue ? 0.42 : 0.56) * Math.pow(1 - tt, 0.9)).toFixed(3) + ')';
+          c.beginPath(); c.arc(p.x, p.y, Math.max(0.5, p.r * (1 - 0.55 * tt)), 0, TAU); c.fill();
+        });
+        M.forEach(function (p) {
+          var tt = p.age / p.life;
+          c.fillStyle = 'rgba(' + p.col + ',' + (0.55 * (1 - tt)).toFixed(3) + ')';
+          c.beginPath(); c.arc(p.x, p.y, p.r, 0, TAU); c.fill();
+        });
+        c.lineCap = 'round';
+        K.forEach(function (p) {
+          var tt = p.age / p.life;
+          c.strokeStyle = 'rgba(255,' + Math.round(220 - 110 * tt) + ',70,' + (1 - tt).toFixed(2) + ')'; c.lineWidth = 2.2;
+          c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025); c.stroke();
+        });
+      },
+      clear: function () { P = []; S = []; K = []; M = []; },
+      count: function () { return P.length; }
+    };
+  }
+  function glow(c, x, y, r, a, blue) {
+    if (r <= 1 || a <= 0) return;
+    var gl = c.createRadialGradient(x, y, 1, x, y, r);
+    gl.addColorStop(0, blue ? 'rgba(120,160,255,' + a + ')' : 'rgba(255,150,50,' + a + ')'); gl.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = gl; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  }
+  // Flammes d'un foyer : x, y (base des flammes), w (largeur), k (intensité)
+  function burn(fx, dt, x, y, w, k, o) {
+    o = o || {};
+    if (k <= 0.02 || !dt) return;
+    var n = (o.rate || 130) * k * dt + Math.random();
+    for (var i = 0; i < Math.floor(n); i++) fx.flame(x + (Math.random() - 0.5) * w, y + 4, k, { ax: x, blue: o.blue, size: o.size });
+    if (Math.random() < dt * 4 * k) fx.smoke(x, y - 60 * Math.min(k, 1.5), { ceil: o.ceil, a: 0.16 });
   }
 
   /* =====================================================================
-     Dessins des combustibles. Chaque fonction renvoie le point d'où partent les flammes : { x, y, w }
-     st : { b (part brûlée, 0 à 1), p (paille de fer oxydée, 0 à 1), lit, f, wet, t, valve, cover }
+     Décor et objets dessinés (unités logiques)
      ===================================================================== */
-  function dish(c, x, base, u) {
-    c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, base + 1, 52 * u, 6 * u, 0, 0, TAU); c.fill();
-    var gr = c.createLinearGradient(0, base - 14 * u, 0, base);
-    gr.addColorStop(0, '#B9C2CA'); gr.addColorStop(1, '#69737C');
+  function room(c, g) {
+    var gr = c.createLinearGradient(0, 0, 0, g.floor);
+    gr.addColorStop(0, '#FBF3EA'); gr.addColorStop(1, '#F0DDC8');
+    c.fillStyle = gr; c.fillRect(0, 0, g.W, g.floor);
+    c.strokeStyle = 'rgba(190,110,40,.07)'; c.lineWidth = 1;
+    for (var x = 16; x < g.W; x += 32) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, g.floor); c.stroke(); }
+    for (var y = g.floor - 32; y > 0; y -= 32) { c.beginPath(); c.moveTo(0, y); c.lineTo(g.W, y); c.stroke(); }
+    c.fillStyle = '#4E5860'; c.fillRect(0, g.floor, g.W, g.H - g.floor);
+    c.fillStyle = '#6C7780'; c.fillRect(0, g.floor, g.W, 5);
+  }
+  function shadow(c, x, y, rx) { c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.ellipse(x, y + 1, rx, rx * 0.12, 0, 0, TAU); c.fill(); }
+
+  // Bûches empilées, vues de face (on voit le bois des extrémités) : 3 en bas, 2 au-dessus
+  var LOGS = [[-50, -25], [0, -25], [50, -25], [-25, -69], [25, -69]], LOG_R = 25;
+  function logEnd(c, x, y, r, burnt, hot) {
+    var dx = r * 0.6, dy = -r * 0.42, L = Math.sqrt(dx * dx + dy * dy), nx = -dy / L * r, ny = dx / L * r;
+    c.fillStyle = '#4E3018'; c.beginPath(); c.arc(x + dx, y + dy, r, 0, TAU); c.fill();
+    var bg = c.createLinearGradient(x - r, y - r, x + r, y + r);
+    bg.addColorStop(0, '#7B4D26'); bg.addColorStop(1, '#4A2C14');
+    c.fillStyle = bg;
+    c.beginPath(); c.moveTo(x + nx, y + ny); c.lineTo(x + dx + nx, y + dy + ny); c.lineTo(x + dx - nx, y + dy - ny); c.lineTo(x - nx, y - ny); c.closePath(); c.fill();
+    var fg = c.createRadialGradient(x - r * 0.2, y - r * 0.2, 2, x, y, r);
+    fg.addColorStop(0, '#F1D29E'); fg.addColorStop(0.7, '#D9A866'); fg.addColorStop(1, '#B7803F');
+    c.fillStyle = fg; c.beginPath(); c.arc(x, y, r - 3, 0, TAU); c.fill();
+    c.strokeStyle = '#5A3818'; c.lineWidth = 5; c.beginPath(); c.arc(x, y, r - 2.5, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(150,95,45,.55)'; c.lineWidth = 1.4;
+    [0.62, 0.36, 0.14].forEach(function (k) { c.beginPath(); c.arc(x + 1, y - 1, (r - 4) * k, 0, TAU); c.stroke(); });
+    if (burnt > 0) {
+      c.fillStyle = 'rgba(28,16,8,' + clamp(burnt, 0, 0.88).toFixed(2) + ')';
+      c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+      c.beginPath(); c.moveTo(x + nx, y + ny); c.lineTo(x + dx + nx, y + dy + ny); c.lineTo(x + dx - nx, y + dy - ny); c.lineTo(x - nx, y - ny); c.closePath(); c.fill();
+    }
+    if (hot > 0) { c.strokeStyle = 'rgba(255,110,30,' + clamp(hot, 0, 0.9).toFixed(2) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r - 1, 0, TAU); c.stroke(); }
+  }
+  // Foyer de bûches : logs = tableau de 5 valeurs (0 : absente, sinon ce qui reste de la bûche) ; renvoie la base des flammes
+  function drawPile(c, X, F, logs, lit, t, skip) {
+    shadow(c, X, F, 92);
+    var top = null, x0 = 1e9, x1 = -1e9;
+    for (var i = 0; i < 5; i++) {
+      if (!logs[i] || i === skip) continue;
+      var L = LOGS[i], life = logs[i], r = LOG_R * (0.75 + 0.25 * life);
+      logEnd(c, X + L[0], F + L[1] + (LOG_R - r), r, (1 - life) * 1.1, lit ? 0.35 + 0.3 * Math.sin(t * 7 + i) : 0);
+      var ty = F + L[1] - r;
+      top = top === null ? ty : Math.min(top, ty);
+      x0 = Math.min(x0, X + L[0] - r); x1 = Math.max(x1, X + L[0] + r);
+    }
+    if (top === null) return { x: X, y: F - 10, w: 30, none: true };
+    return { x: (x0 + x1) / 2, y: top + 14, w: Math.max(40, (x1 - x0) * 0.8) };
+  }
+  // Coupelle métallique ; renvoie le haut de la coupelle
+  function dish(c, x, base, w) {
+    w = w || 150;
+    shadow(c, x, base, w * 0.55);
+    var gr = c.createLinearGradient(0, base - 18, 0, base);
+    gr.addColorStop(0, '#C3CBD2'); gr.addColorStop(1, '#69737C');
     c.fillStyle = gr;
-    c.beginPath(); c.moveTo(x - 48 * u, base - 14 * u); c.quadraticCurveTo(x - 44 * u, base, x - 30 * u, base);
-    c.lineTo(x + 30 * u, base); c.quadraticCurveTo(x + 44 * u, base, x + 48 * u, base - 14 * u); c.closePath(); c.fill();
-    c.strokeStyle = '#59636B'; c.lineWidth = 1; c.stroke();
-    c.fillStyle = '#4C555D'; c.beginPath(); c.ellipse(x, base - 14 * u, 47 * u, 5.5 * u, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#D5DBE0'; c.lineWidth = 1.5; c.stroke();
-    return base - 14 * u;
+    c.beginPath(); c.moveTo(x - w / 2, base - 18); c.quadraticCurveTo(x - w * 0.46, base, x - w * 0.32, base);
+    c.lineTo(x + w * 0.32, base); c.quadraticCurveTo(x + w * 0.46, base, x + w / 2, base - 18); c.closePath(); c.fill();
+    c.strokeStyle = '#59636B'; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = '#4C555D'; c.beginPath(); c.ellipse(x, base - 18, w / 2 - 1, 7, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#D5DBE0'; c.lineWidth = 2; c.stroke();
+    return base - 18;
   }
-  function log(c, x, y, len, rad, ang, ch) {
-    c.save(); c.translate(x, y); c.rotate(ang);
-    var gr = c.createLinearGradient(0, -rad, 0, rad);
-    gr.addColorStop(0, '#9A6634'); gr.addColorStop(0.5, '#7A4C23'); gr.addColorStop(1, '#4F3014');
-    rr(c, -len / 2, -rad, len, rad * 2, rad); c.fillStyle = gr; c.fill();
-    c.strokeStyle = 'rgba(40,20,8,.5)'; c.lineWidth = 1; c.stroke();
-    c.strokeStyle = 'rgba(60,32,12,.45)';
-    for (var i = 0; i < 3; i++) { c.beginPath(); c.moveTo(-len * 0.4 + i * len * 0.25, -rad * 0.4); c.lineTo(-len * 0.25 + i * len * 0.25, -rad * 0.2); c.stroke(); }
-    c.fillStyle = '#D8A66A'; c.beginPath(); c.ellipse(len / 2 - 1, 0, rad * 0.45, rad * 0.95, 0, 0, TAU); c.fill();
-    c.strokeStyle = '#9A6634'; c.beginPath(); c.ellipse(len / 2 - 1, 0, rad * 0.22, rad * 0.5, 0, 0, TAU); c.stroke();
-    if (ch > 0) { rr(c, -len / 2, -rad, len, rad * 2, rad); c.fillStyle = 'rgba(30,18,10,' + clamp(ch, 0, 0.9) + ')'; c.fill(); }
+  // Silex : pierre noire à facettes claires
+  var SIL_PTS = [[-34, 6], [-27, -13], [-8, -20], [14, -18], [33, -7], [31, 11], [9, 18], [-21, 16]];
+  function drawSilex(c, x, y, s, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
+    c.beginPath(); SIL_PTS.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.closePath();
+    var gr = c.createLinearGradient(-30, -20, 30, 20); gr.addColorStop(0, '#6E7682'); gr.addColorStop(1, '#2C3138');
+    c.fillStyle = gr; c.fill(); c.strokeStyle = '#1D2126'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = 'rgba(190,200,212,.45)';
+    c.beginPath(); c.moveTo(-20, -10); c.lineTo(-6, -17); c.lineTo(2, -6); c.lineTo(-12, -2); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(190,200,212,.25)';
+    c.beginPath(); c.moveTo(10, -12); c.lineTo(26, -6); c.lineTo(20, 6); c.lineTo(8, 0); c.closePath(); c.fill();
     c.restore();
   }
-  function lumps(c, x, y, u, n, sz, col, seed) {
-    for (var i = 0; i < n; i++) {
-      var cx = x + (i - (n - 1) / 2) * sz * 1.3 * u + (hash(seed + i) - 0.5) * 4 * u, cy = y - (i % 2) * sz * 0.55 * u, r = sz * u * (0.8 + hash(seed + i * 3) * 0.35);
+  // Cloche en verre : x (centre), bas, largeur, hauteur
+  function drawCloche(c, x, yb, w, h, alpha) {
+    var yt = yb - h;
+    c.save(); c.globalAlpha = alpha === undefined ? 1 : alpha;
+    c.fillStyle = 'rgba(215,236,250,.26)'; c.strokeStyle = 'rgba(90,130,165,.95)'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(x - w / 2, yb); c.lineTo(x - w / 2, yt + w / 2); c.arc(x, yt + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w / 2, yb); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(90,130,165,.95)'; rr(c, x - 12, yt - 12, 24, 15, 5); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 6;
+    c.beginPath(); c.moveTo(x - w * 0.36, yb - 16); c.lineTo(x - w * 0.36, yt + w * 0.5); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.arc(x, yt + w / 2, w / 2 - 12, Math.PI * 1.15, Math.PI * 1.45); c.stroke();
+    c.restore();
+  }
+  // Brumisateur (flacon pulvérisateur), buse vers la gauche (dir = -1) ou la droite ; renvoie la position de la buse
+  function drawSpray(c, x, yb, a, dir) {
+    dir = dir || 1;
+    c.save(); c.globalAlpha = a === undefined ? 1 : a;
+    if (dir < 0) { c.translate(2 * x, 0); c.scale(-1, 1); }
+    shadow(c, x, yb, 26);
+    var gr = c.createLinearGradient(x - 22, 0, x + 22, 0);
+    gr.addColorStop(0, 'rgba(160,205,235,.85)'); gr.addColorStop(0.45, 'rgba(225,243,255,.95)'); gr.addColorStop(1, 'rgba(140,190,225,.85)');
+    c.fillStyle = gr; rr(c, x - 22, yb - 86, 44, 86, 12); c.fill(); c.strokeStyle = '#5C8FB5'; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = 'rgba(80,150,220,.55)'; rr(c, x - 19, yb - 58, 38, 55, 9); c.fill();
+    c.fillStyle = '#F4F7FA'; c.fillRect(x - 14, yb - 50, 28, 22);
+    c.save(); if (dir < 0) { c.translate(2 * x, 0); c.scale(-1, 1); } txt(c, 'EAU', x, yb - 39, 10, '#2F6FA8'); c.restore();
+    c.fillStyle = '#E5E9ED'; rr(c, x - 9, yb - 98, 18, 14, 3); c.fill(); c.strokeStyle = '#8C98A3'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#3D82C4'; rr(c, x - 13, yb - 118, 34, 22, 6); c.fill();
+    c.fillStyle = '#2C649A'; c.beginPath(); c.moveTo(x - 4, yb - 98); c.lineTo(x - 13, yb - 80); c.lineTo(x - 7, yb - 78); c.lineTo(x + 3, yb - 97); c.closePath(); c.fill();
+    c.fillStyle = '#2C649A'; c.fillRect(x + 19, yb - 112, 8, 7);
+    c.restore();
+    return { x: x + 27 * dir, y: yb - 108 };
+  }
+  // Boîte d'allumettes posée à plat, frottoir brun sur la face avant ; renvoie la zone du frottoir
+  function drawBox(c, x, F) {
+    shadow(c, x, F, 46);
+    c.fillStyle = '#E9E1CF'; rr(c, x - 40, F - 34, 80, 12, 3); c.fill();
+    c.fillStyle = '#C83A2A'; rr(c, x - 42, F - 26, 84, 26, 4); c.fill();
+    c.strokeStyle = '#8E2316'; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = '#5B3A24'; rr(c, x - 36, F - 21, 72, 15, 3); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.12)';
+    for (var i = 0; i < 18; i++) c.fillRect(x - 34 + i * 4, F - 20 + (i % 3) * 4, 2, 2);
+    return { x0: x - 44, x1: x + 44, y0: F - 38, y1: F + 2 };
+  }
+  // Allumette : tête en (hx, hy), le bâton part vers la droite et le bas ; brûle (life 0 → 1), s'efface (fade)
+  var M_DX = Math.cos(0.32) * 66, M_DY = Math.sin(0.32) * 66;
+  function drawMatch(c, hx, hy, lit, k, alpha, t) {
+    c.save(); c.globalAlpha = alpha;
+    c.strokeStyle = lit ? '#6B4A2B' : '#E8CFA0'; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(hx + 4, hy + 1.5); c.lineTo(hx + M_DX, hy + M_DY); c.stroke();
+    if (!lit) { c.strokeStyle = '#E8CFA0'; c.beginPath(); c.moveTo(hx + 12, hy + 4); c.lineTo(hx + M_DX, hy + M_DY); c.stroke(); }
+    c.fillStyle = lit ? '#2E2420' : '#B5332A'; c.beginPath(); c.ellipse(hx, hy, 6.5, 5, 0.32, 0, TAU); c.fill();
+    if (lit && k > 0) {
+      var h = 26 * k * (1 + 0.08 * Math.sin(t * 16)), w = 8 * Math.sqrt(k);
+      glow(c, hx, hy - h * 0.4, 46 * k, 0.28);
+      c.fillStyle = 'rgba(255,150,40,.92)'; c.beginPath(); c.moveTo(hx, hy - h); c.bezierCurveTo(hx + w, hy - h * 0.45, hx + w, hy + 4, hx, hy + 4); c.bezierCurveTo(hx - w, hy + 4, hx - w, hy - h * 0.45, hx, hy - h); c.fill();
+      c.fillStyle = 'rgba(255,240,190,.95)'; c.beginPath(); c.ellipse(hx, hy - 3, w * 0.38, h * 0.22, 0, 0, TAU); c.fill();
+    }
+    c.restore();
+  }
+  // Flamme de bougie (forme de goutte)
+  function candleFlame(c, x, y, k, t) {
+    var h = 40 * k * (1 + 0.06 * Math.sin(t * 13)), w = 11 * Math.sqrt(k), sway = Math.sin(t * 3.1) * 2;
+    glow(c, x, y - h * 0.4, h * 2.2, 0.3);
+    function drop(sc, col) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(x + sway * sc, y - h * sc);
+      c.bezierCurveTo(x + w * sc, y - h * 0.45 * sc, x + w * sc, y + 3, x, y + 3);
+      c.bezierCurveTo(x - w * sc, y + 3, x - w * sc, y - h * 0.45 * sc, x + sway * sc, y - h * sc); c.fill();
+    }
+    drop(1, 'rgba(255,150,40,.9)'); drop(0.72, 'rgba(255,214,90,.95)'); drop(0.42, 'rgba(255,250,225,.95)');
+    c.fillStyle = 'rgba(80,120,255,.55)'; c.beginPath(); c.ellipse(x, y, w * 0.55, 4, 0, 0, TAU); c.fill();
+  }
+  // Bougie sur son bougeoir ; wax : cire restante (g, 60 au départ) ; renvoie le haut de la mèche
+  function drawCandle(c, x, base, wax) {
+    shadow(c, x, base, 44);
+    var hg = c.createLinearGradient(0, base - 12, 0, base);
+    hg.addColorStop(0, '#E8C778'); hg.addColorStop(1, '#A9832E');
+    c.fillStyle = hg; c.beginPath(); c.ellipse(x, base - 5, 42, 7, 0, 0, TAU); c.fill();
+    c.fillRect(x - 16, base - 14, 32, 9);
+    var H = 24 + 116 * clamp(wax / 60, 0, 1), top = base - 13 - H;
+    var cg = c.createLinearGradient(x - 18, 0, x + 18, 0);
+    cg.addColorStop(0, '#E9E2CE'); cg.addColorStop(0.35, '#FFFDF6'); cg.addColorStop(1, '#D9D0B8');
+    c.fillStyle = cg; c.fillRect(x - 18, top, 36, H);
+    c.fillStyle = '#FFF6DC'; c.beginPath(); c.ellipse(x, top, 18, 4.5, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#3A3030'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, top); c.quadraticCurveTo(x + 2, top - 7, x + 1, top - 12); c.stroke();
+    return { x: x + 1, y: top - 11 };
+  }
+  // Paille de fer dans une coupelle : p (part brûlée, 0 → 1), le front incandescent avance de gauche à droite
+  function drawWool(c, x, base, p, lit, t, w) {
+    w = w || 150;
+    var top = dish(c, x, base, w), N = 120, cy = top - 22, rx = w * 0.42, ry = 26;
+    c.lineCap = 'round';
+    for (var i = 0; i < N; i++) {
+      var u = hash(i * 5.3), v = hash(i * 7.9), hx = x + (u - 0.5) * 2 * rx * 0.92, hy = cy + (v - 0.5) * 2 * ry * 0.8 * Math.sqrt(1 - Math.pow((u - 0.5) * 2, 2) * 0.6);
+      var r = 8 + hash(i * 3.1) * 13, a0 = hash(i * 13.7) * TAU, sw = 2.2 + hash(i * 17.3) * 2.8, pos = u;
+      var burnt = pos < p - 0.06, hot = lit && pos >= p - 0.06 && pos < p + 0.02;
+      c.strokeStyle = hot ? (hash(i + Math.floor(t * 14)) > 0.4 ? '#FFC04D' : '#FF6A1E') : burnt ? (i % 2 ? '#2A2D35' : '#3A3F4A') : (i % 3 ? '#A8AFB6' : i % 3 === 1 ? '#8B939B' : '#C3C9CE');
+      c.lineWidth = hot ? 2.2 : 1.5;
+      c.beginPath(); c.ellipse(hx, hy, r, r * 0.55, hash(i * 2.2) * 0.8, a0, a0 + sw); c.stroke();
+    }
+    return { x: x + (clamp(p, 0, 1) - 0.5) * 2 * rx * 0.9, y: cy - 6, cx: x, cy: cy, rx: rx, ry: ry };
+  }
+  // Balance électronique, grand afficheur ; renvoie le haut du plateau
+  function drawScale(c, x, F, grams) {
+    var W = 230, H = 46, y0 = F - H;
+    shadow(c, x, F, W * 0.56);
+    var gr = c.createLinearGradient(0, y0, 0, F);
+    gr.addColorStop(0, '#F6F8FA'); gr.addColorStop(0.5, '#DCE2E7'); gr.addColorStop(1, '#A9B4BD');
+    rr(c, x - W / 2, y0, W, H - 2, 11); c.fillStyle = gr; c.fill(); c.strokeStyle = '#6E7C88'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = '#7E8B96'; c.fillRect(x - 16, y0 - 7, 32, 8);
+    var pg = c.createLinearGradient(x - 100, 0, x + 100, 0);
+    pg.addColorStop(0, '#AEB9C2'); pg.addColorStop(0.3, '#F7F9FA'); pg.addColorStop(0.6, '#CDD5DC'); pg.addColorStop(1, '#9CA8B2');
+    rr(c, x - 100, y0 - 13, 200, 8, 4); c.fillStyle = pg; c.fill(); c.strokeStyle = '#6E7C88'; c.lineWidth = 1; c.stroke();
+    var lw = 122, lh = 28, lx = x - W / 2 + 14, ly = y0 + 8;
+    c.fillStyle = '#2F3A42'; rr(c, lx - 3, ly - 3, lw + 6, lh + 6, 6); c.fill();
+    var lg = c.createLinearGradient(0, ly, 0, ly + lh); lg.addColorStop(0, '#CFE0B8'); lg.addColorStop(1, '#AFC596');
+    c.fillStyle = lg; rr(c, lx, ly, lw, lh, 4); c.fill();
+    txt(c, g1(grams), lx + lw - 22, ly + lh / 2 + 1, 23, '#1D2A18', 'right', 900);
+    txt(c, 'g', lx + lw - 10, ly + lh / 2 + 3, 15, '#1D2A18', 'center', 900);
+    c.fillStyle = '#E0573E'; c.beginPath(); c.arc(x + W / 2 - 30, y0 + H / 2 - 1, 8, 0, TAU); c.fill();
+    return y0 - 13;
+  }
+  // Papiers froissés, morceaux de carton, charbon de bois, lampe à alcool (b : part brûlée)
+  function drawPaper(c, x, base, b) {
+    var top = dish(c, x, base, 150), s = 1 - 0.65 * b;
+    for (var i = 0; i < 5; i++) {
+      var px = x + (i - 2) * 24 * s, py = top - 14 * s - (i % 2) * 12 * s, r = (16 + hash(i * 3) * 5) * s;
       c.beginPath();
-      for (var k = 0; k < 7; k++) {
-        var a = k / 7 * TAU, rr2 = r * (0.78 + hash(seed + i * 11 + k) * 0.35);
-        if (k) c.lineTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2 * 0.8); else c.moveTo(cx + Math.cos(a) * rr2, cy + Math.sin(a) * rr2 * 0.8);
-      }
-      c.closePath(); c.fillStyle = typeof col === 'function' ? col(i, cx, cy, r) : col; c.fill();
-      c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1; c.stroke();
+      for (var k = 0; k < 9; k++) { var a = k / 9 * TAU, q = r * (0.75 + hash(i * 11 + k) * 0.4); if (k) c.lineTo(px + Math.cos(a) * q, py + Math.sin(a) * q * 0.85); else c.moveTo(px + Math.cos(a) * q, py + Math.sin(a) * q * 0.85); }
+      c.closePath(); c.fillStyle = b > 0.55 ? '#5E5750' : i % 2 ? '#F6F3EC' : '#E7E2D7'; c.fill();
+      c.strokeStyle = 'rgba(120,110,95,.5)'; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = 'rgba(120,110,95,.35)'; c.beginPath(); c.moveTo(px - r * 0.5, py - r * 0.2); c.lineTo(px + r * 0.1, py + r * 0.15); c.lineTo(px + r * 0.5, py - r * 0.3); c.stroke();
+      if (b > 0.05 && b <= 0.55) { c.fillStyle = 'rgba(30,25,20,' + (b * 1.4).toFixed(2) + ')'; c.beginPath(); c.arc(px, py, r * 0.9, 0, TAU); c.fill(); }
     }
+    return { x: x, y: top - 24 * s, w: 110 * s };
   }
-  function drawFuel(c, k, x, base, u, st) {
-    var F = FUELS[k], b = st.b || 0, y0;
-    if (!F) return { x: x, y: base, w: 0 };
-    if (k === 'bois') {
-      y0 = dish(c, x, base, u);
-      var s = 1 - 0.45 * b;
-      log(c, x, y0 - 7 * u, 86 * u * s, 8 * u * s, 0, b * 1.1);
-      log(c, x - 6 * u, y0 - 17 * u * s, 70 * u * s, 7 * u * s, -0.38, b * 1.2);
-      log(c, x + 6 * u, y0 - 17 * u * s, 70 * u * s, 7 * u * s, 0.38, b * 1.2);
-      if (st.lit) { c.fillStyle = 'rgba(255,120,30,' + (0.35 + 0.2 * Math.sin(st.t * 9)) * Math.min(1, st.f) + ')'; c.beginPath(); c.ellipse(x, y0 - 9 * u, 28 * u * s, 6 * u, 0, 0, TAU); c.fill(); }
-      return { x: x, y: y0 - 22 * u * s, w: 54 * u * s };
-    }
-    if (k === 'papier') {
-      y0 = dish(c, x, base, u);
-      var sp = 1 - 0.7 * b;
-      lumps(c, x, y0 - 10 * u * sp, u, 4, 13 * sp, function (i) { return b > 0.5 ? '#6E655C' : i % 2 ? '#F3F0E8' : '#E6E1D6'; }, 40);
-      if (b > 0.05) lumps(c, x, y0 - 10 * u * sp, u, 4, 13 * sp, 'rgba(30,25,20,' + clamp(b * 1.3, 0, 0.85) + ')', 40);
-      return { x: x, y: y0 - 20 * u * sp, w: 52 * u * sp };
-    }
-    if (k === 'charbon') {
-      y0 = dish(c, x, base, u);
-      var sc = 1 - 0.5 * b, glow = st.lit ? clamp(st.f, 0, 2) : 0;
-      lumps(c, x, y0 - 8 * u * sc, u, 5, 10 * sc, function (i, cx, cy, r) {
-        if (!glow) return '#2C2B2E';
-        var gr = c.createRadialGradient(cx, cy, 1, cx, cy, r * 1.1), pul = 0.75 + 0.25 * Math.sin(st.t * 5 + i * 1.7);
-        gr.addColorStop(0, glow > 1.3 ? '#FFF3C4' : '#FFB347'); gr.addColorStop(0.5 * pul, glow > 1.3 ? '#FFB347' : '#E5541C'); gr.addColorStop(1, '#3A1F14');
-        return gr;
-      }, 70);
-      return { x: x, y: y0 - 16 * u * sc, w: 50 * u * sc };
-    }
-    if (k === 'fer') {
-      y0 = dish(c, x, base, u);
-      var N = 64, front = (st.p || 0) * N;
-      c.lineCap = 'round';
-      for (var i = 0; i < N; i++) {
-        var hx = x + (i / (N - 1) - 0.5) * 70 * u + (hash(i * 5) - 0.5) * 10 * u, hy = y0 - 10 * u - (hash(i * 7) - 0.3) * 12 * u;
-        var r = (5 + hash(i * 3) * 8) * u, a0 = hash(i * 13) * TAU, sw = 2 + hash(i * 17) * 2.5;
-        var burnt = i < front - 5, hot = st.lit && i >= front - 5 && i < front + 1;
-        c.strokeStyle = hot ? (hash(i + Math.floor(st.t * 12)) > 0.4 ? '#FFB347' : '#FF6A1E') : burnt ? '#2B2E36' : (i % 3 ? '#9AA1A8' : '#7E868D');
-        c.lineWidth = hot ? 1.8 : 1.2;
-        c.beginPath(); c.ellipse(hx, hy, r, r * 0.55, 0, a0, a0 + sw); c.stroke();
-      }
-      var fx = x + (clamp(front, 0, N) / N - 0.5) * 70 * u;
-      return { x: fx, y: y0 - 14 * u, w: 16 * u };
-    }
-    if (k === 'bougie') {
-      c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, base + 1, 30 * u, 4 * u, 0, 0, TAU); c.fill();
-      var hg = c.createLinearGradient(0, base - 8 * u, 0, base);
-      hg.addColorStop(0, '#E8C778'); hg.addColorStop(1, '#A9832E');
-      c.fillStyle = hg; c.beginPath(); c.ellipse(x, base - 3 * u, 28 * u, 5 * u, 0, 0, TAU); c.fill();
-      var H = (14 + 62 * (1 - b)) * u, top = base - 4 * u - H;
-      var cg = c.createLinearGradient(x - 11 * u, 0, x + 11 * u, 0);
-      cg.addColorStop(0, '#E9E2CE'); cg.addColorStop(0.35, '#FFFDF6'); cg.addColorStop(1, '#D9D0B8');
-      c.fillStyle = cg; c.fillRect(x - 11 * u, top, 22 * u, H);
-      c.fillStyle = st.lit ? '#FFF6DC' : '#F4EEDD'; c.beginPath(); c.ellipse(x, top, 11 * u, 3 * u, 0, 0, TAU); c.fill();
-      c.strokeStyle = '#3A3030'; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(x, top); c.quadraticCurveTo(x + 1.5 * u, top - 5 * u, x + 0.5 * u, top - 9 * u); c.stroke();
-      return { x: x + 0.5 * u, y: top - 8 * u, w: 6 * u };
-    }
-    if (k === 'alcool') {
-      c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, base + 1, 34 * u, 5 * u, 0, 0, TAU); c.fill();
-      var cy = base - 24 * u;
-      c.save(); c.beginPath(); c.ellipse(x, cy, 31 * u, 23 * u, 0, 0, TAU); c.clip();
-      c.fillStyle = 'rgba(225,240,250,.6)'; c.fillRect(x - 32 * u, cy - 24 * u, 64 * u, 48 * u);
-      var lv = cy + 22 * u - 34 * u * (1 - b * 0.9);
-      c.fillStyle = 'rgba(150,200,235,.75)'; c.fillRect(x - 32 * u, lv, 64 * u, 50 * u);
+  function drawCarton(c, x, base, b) {
+    var top = dish(c, x, base, 160), s = 1 - 0.6 * b;
+    var pcs = [[-34, -10, -0.25], [8, -14, 0.18], [30, -6, -0.1], [-8, -24, 0.05]];
+    pcs.forEach(function (q, i) {
+      c.save(); c.translate(x + q[0] * s, top + q[1] * s); c.rotate(q[2]);
+      c.fillStyle = b > 0.6 ? '#4A3A2C' : '#C79A5E'; rr(c, -30 * s, -9 * s, 60 * s, 18 * s, 2); c.fill();
+      c.strokeStyle = 'rgba(110,75,35,.7)'; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = 'rgba(110,75,35,.35)';
+      for (var k = -24; k <= 24; k += 6) { c.beginPath(); c.moveTo(k * s, -8 * s); c.lineTo(k * s, 8 * s); c.stroke(); }
+      if (b > 0.05 && b <= 0.6) { c.fillStyle = 'rgba(30,22,15,' + (b * 1.3).toFixed(2) + ')'; rr(c, -30 * s, -9 * s, 60 * s, 18 * s, 2); c.fill(); }
       c.restore();
-      c.strokeStyle = 'rgba(90,130,160,.9)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, cy, 31 * u, 23 * u, 0, 0, TAU); c.stroke();
-      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2.5; c.beginPath(); c.arc(x - 6 * u, cy, 20 * u, 3.6, 4.3); c.stroke();
-      c.fillStyle = '#C9A240'; rr(c, x - 9 * u, cy - 33 * u, 18 * u, 11 * u, 3 * u); c.fill(); c.strokeStyle = '#8C6D1F'; c.lineWidth = 1; c.stroke();
-      c.fillStyle = '#F3EEE0'; c.fillRect(x - 2.5 * u, cy - 41 * u, 5 * u, 8 * u);
-      c.fillStyle = '#4A4040'; c.fillRect(x - 2.5 * u, cy - 42 * u, 5 * u, 2 * u);
-      return { x: x, y: cy - 42 * u, w: 8 * u };
-    }
-    if (k === 'gaz') {
-      c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, base + 1, 30 * u, 4 * u, 0, 0, TAU); c.fill();
-      // tuyau et robinet
-      var rx = x + 110 * u;
-      c.strokeStyle = '#C2622E'; c.lineWidth = 7 * u; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(x + 12 * u, base - 14 * u); c.bezierCurveTo(x + 50 * u, base - 2 * u, rx - 40 * u, base - 2 * u, rx - 8 * u, base - 18 * u); c.stroke();
-      c.fillStyle = '#C9A240'; rr(c, rx - 10 * u, base - 30 * u, 20 * u, 20 * u, 4 * u); c.fill(); c.strokeStyle = '#8C6D1F'; c.lineWidth = 1; c.stroke();
-      c.save(); c.translate(rx, base - 20 * u); c.rotate(st.valve ? 0 : Math.PI / 2);
-      c.fillStyle = '#D23B2B'; rr(c, -16 * u, -3.5 * u, 32 * u, 7 * u, 3 * u); c.fill(); c.restore();
-      c.fillStyle = '#6E7A84'; c.fillRect(rx - 4 * u, base - 10 * u, 8 * u, 10 * u);
-      // bec
-      var bg = c.createLinearGradient(x - 26 * u, 0, x + 26 * u, 0);
-      bg.addColorStop(0, '#5D6871'); bg.addColorStop(0.4, '#C2CBD2'); bg.addColorStop(1, '#55606A');
-      c.fillStyle = bg; c.beginPath(); c.ellipse(x, base - 4 * u, 26 * u, 6 * u, 0, 0, TAU); c.fill();
-      c.fillRect(x - 26 * u, base - 8 * u, 52 * u, 4 * u);
-      var tg = c.createLinearGradient(x - 7 * u, 0, x + 7 * u, 0);
-      tg.addColorStop(0, '#6F7A83'); tg.addColorStop(0.45, '#E4E9ED'); tg.addColorStop(1, '#5F6A73');
-      c.fillStyle = tg; c.fillRect(x - 7 * u, base - 72 * u, 14 * u, 66 * u);
-      c.fillStyle = '#8C969E'; c.fillRect(x - 9 * u, base - 30 * u, 18 * u, 8 * u);
-      c.fillStyle = '#3B4248'; c.beginPath(); c.ellipse(x, base - 72 * u, 7 * u, 2 * u, 0, 0, TAU); c.fill();
-      return { x: x, y: base - 72 * u, w: 10 * u };
-    }
-    if (k === 'huile') {
-      // plaque électrique et casserole
-      c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, base + 1, 70 * u, 6 * u, 0, 0, TAU); c.fill();
-      c.fillStyle = '#F2F4F5'; rr(c, x - 62 * u, base - 22 * u, 124 * u, 22 * u, 5 * u); c.fill(); c.strokeStyle = '#9AA5AE'; c.lineWidth = 1.2; c.stroke();
-      c.fillStyle = '#2E3338'; c.beginPath(); c.ellipse(x, base - 22 * u, 46 * u, 6 * u, 0, 0, TAU); c.fill();
-      c.fillStyle = '#E0573E'; c.beginPath(); c.arc(x + 48 * u, base - 11 * u, 3.2 * u, 0, TAU); c.fill();
-      var py = base - 24 * u, ph = 38 * u;
-      c.strokeStyle = '#2B2F33'; c.lineWidth = 6 * u; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(x + 50 * u, py - ph + 8 * u); c.lineTo(x + 104 * u, py - ph - 2 * u); c.stroke();
-      var pg = c.createLinearGradient(x - 50 * u, 0, x + 50 * u, 0);
-      pg.addColorStop(0, '#2E3338'); pg.addColorStop(0.35, '#6C757D'); pg.addColorStop(1, '#2A2E32');
-      c.fillStyle = pg; c.beginPath(); c.moveTo(x - 50 * u, py - ph); c.lineTo(x - 46 * u, py); c.lineTo(x + 46 * u, py); c.lineTo(x + 50 * u, py - ph); c.closePath(); c.fill();
-      c.fillStyle = '#E3B93C'; c.beginPath(); c.ellipse(x, py - ph, 50 * u, 7 * u, 0, 0, TAU); c.fill();
-      c.strokeStyle = '#1E2226'; c.lineWidth = 2; c.stroke();
-      return { x: x, y: py - ph, w: 80 * u };
-    }
-    return { x: x, y: base, w: 0 };
+    });
+    return { x: x, y: top - 30 * s, w: 110 * s };
   }
-  // Petite image d'un combustible (cartes de la fenêtre de choix)
-  var iconCache = {};
-  function fuelIcon(k) {
-    if (iconCache[k]) return iconCache[k];
-    var cv = document.createElement('canvas'), s = 2; cv.width = 64 * s; cv.height = 64 * s;
-    var c = cv.getContext('2d'); c.scale(s, s);
-    var u = k === 'gaz' ? 0.42 : k === 'alcool' || k === 'bougie' ? 0.62 : 0.55;
-    drawFuel(c, k, k === 'gaz' ? 24 : 32, 58, u, { b: 0, p: 0, lit: false, f: 0, t: 0, valve: true });
-    return (iconCache[k] = cv.toDataURL('image/png'));
+  function drawCharcoal(c, x, base, b, glowK, t) {
+    var top = dish(c, x, base, 150), s = 1 - 0.5 * b;
+    for (var i = 0; i < 6; i++) {
+      var cx = x + (i - 2.5) * 20 * s, cy = top - 10 * s - (i % 2) * 11 * s, r = (12 + hash(i * 3) * 4) * s;
+      c.beginPath();
+      for (var k = 0; k < 7; k++) { var a = k / 7 * TAU, q = r * (0.78 + hash(i * 11 + k) * 0.35); if (k) c.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q * 0.8); else c.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q * 0.8); }
+      c.closePath();
+      if (glowK > 0) {
+        var gr = c.createRadialGradient(cx, cy, 1, cx, cy, r * 1.1), pul = 0.7 + 0.3 * Math.sin(t * 5 + i * 1.7);
+        gr.addColorStop(0, glowK > 1.2 ? '#FFF3C4' : '#FFB347'); gr.addColorStop(0.55 * pul, glowK > 1.2 ? '#FFB347' : '#E5541C'); gr.addColorStop(1, '#3A1F14');
+        c.fillStyle = gr;
+      } else c.fillStyle = '#2C2B2E';
+      c.fill(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 1; c.stroke();
+    }
+    return { x: x, y: top - 18 * s, w: 90 * s };
+  }
+  function drawLamp(c, x, base, b) {
+    shadow(c, x, base, 48);
+    var cy = base - 34;
+    c.save(); c.beginPath(); c.ellipse(x, cy, 44, 32, 0, 0, TAU); c.clip();
+    c.fillStyle = 'rgba(225,240,250,.6)'; c.fillRect(x - 46, cy - 34, 92, 68);
+    var lv = cy + 30 - 46 * (1 - b * 0.9);
+    c.fillStyle = 'rgba(150,200,235,.8)'; c.fillRect(x - 46, lv, 92, 70);
+    c.restore();
+    c.strokeStyle = 'rgba(90,130,160,.95)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, cy, 44, 32, 0, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3.5; c.beginPath(); c.arc(x - 8, cy, 28, 3.6, 4.3); c.stroke();
+    c.fillStyle = '#C9A240'; rr(c, x - 12, cy - 46, 24, 15, 4); c.fill(); c.strokeStyle = '#8C6D1F'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#F3EEE0'; c.fillRect(x - 3.5, cy - 57, 7, 11);
+    c.fillStyle = '#4A4040'; c.fillRect(x - 3.5, cy - 58, 7, 3);
+    return { x: x, y: cy - 58, w: 12 };
+  }
+  // Couverture anti-feu : pliée (posée), ou drapée sur le foyer (over)
+  function drawBlanket(c, x, yb, over, s) {
+    s = s || 1;
+    if (!over) {
+      shadow(c, x, yb, 70 * s);
+      c.fillStyle = '#D23B2B'; rr(c, x - 64 * s, yb - 34 * s, 128 * s, 34 * s, 6 * s); c.fill();
+      c.strokeStyle = '#8E2316'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#F4EFE6'; rr(c, x - 52 * s, yb - 28 * s, 104 * s, 22 * s, 4 * s); c.fill();
+      txt(c, 'COUVERTURE', x, yb - 21 * s, 10 * s, '#B3261E', 'center', 900);
+      txt(c, 'ANTI-FEU', x, yb - 11 * s, 9 * s, '#B3261E', 'center', 900);
+      return;
+    }
+    var w = 110, top = yb - 118;
+    c.fillStyle = '#E2DED3'; c.strokeStyle = '#A79F88'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x - w, yb); c.bezierCurveTo(x - w * 0.8, top + 30, x - 30, top, x, top); c.bezierCurveTo(x + 30, top, x + w * 0.8, top + 30, x + w, yb); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(140,130,105,.55)';
+    [-0.6, -0.25, 0.15, 0.5].forEach(function (q) { c.beginPath(); c.moveTo(x + q * 40, top + 8); c.lineTo(x + q * w, yb - 4); c.stroke(); });
+  }
+  // Ventilateur sur pied, tourné vers la droite (dir = 1) ou la gauche
+  function drawFan(c, x, yb, dir, t, s, on) {
+    s = s || 1;
+    c.save(); c.translate(x, yb); c.scale(s * dir, s);
+    shadow(c, 0, 0, 36);
+    c.fillStyle = '#5E6A74'; rr(c, -30, -10, 60, 10, 4); c.fill();
+    c.fillStyle = '#7E8B96'; c.fillRect(-4, -72, 8, 64);
+    c.fillStyle = '#3F4A53'; rr(c, -16, -88, 22, 22, 6); c.fill();
+    var cx = 10, cy = -82, R = 34;
+    c.strokeStyle = '#8A97A2'; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, cy, 9, R, 0, 0, TAU); c.stroke();
+    var a = on ? t * 22 : 0.4;
+    for (var i = 0; i < 3; i++) {
+      var aa = a + i * TAU / 3;
+      c.fillStyle = 'rgba(90,170,220,.85)';
+      c.beginPath(); c.ellipse(cx, cy + Math.sin(aa) * R * 0.5, 5, R * 0.48 * Math.abs(Math.cos(aa)) + 4, 0, 0, TAU); c.fill();
+    }
+    c.fillStyle = '#2F3A42'; c.beginPath(); c.arc(cx, cy, 5, 0, TAU); c.fill();
+    c.restore();
+  }
+  // Extincteurs : rouge (eau) ou blanc (CO₂) ; dir : côté de la lance ; renvoie le bout de la lance
+  function drawExt(c, x, yb, kind, dir, s) {
+    s = s || 1;
+    c.save(); c.translate(x, yb); c.scale(s, s);
+    shadow(c, 0, 0, 24);
+    var co2 = kind === 'extco2';
+    var gr = c.createLinearGradient(-22, 0, 22, 0);
+    if (co2) { gr.addColorStop(0, '#C9CFD5'); gr.addColorStop(0.45, '#FFFFFF'); gr.addColorStop(1, '#B4BCC4'); }
+    else { gr.addColorStop(0, '#A8231A'); gr.addColorStop(0.45, '#E8493A'); gr.addColorStop(1, '#94190F'); }
+    c.fillStyle = gr; rr(c, -21, -100, 42, 100, 14); c.fill(); c.strokeStyle = co2 ? '#7E8892' : '#6E140C'; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = co2 ? '#2F3A42' : '#F4EFE6'; rr(c, -15, -70, 30, 26, 3); c.fill();
+    txt(c, co2 ? 'CO₂' : 'EAU', 0, -57, 11, co2 ? '#FFFFFF' : '#B3261E', 'center', 900);
+    c.fillStyle = '#2F3A42'; rr(c, -9, -116, 18, 18, 4); c.fill();
+    c.fillStyle = '#5E6A74'; c.fillRect(-14, -122, 28, 6);
+    c.strokeStyle = '#1F252B'; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(6 * dir, -108); c.quadraticCurveTo(30 * dir, -112, 34 * dir, -96); c.stroke();
+    if (co2) { c.fillStyle = '#1F252B'; c.beginPath(); c.moveTo(30 * dir, -98); c.lineTo(50 * dir, -110); c.lineTo(54 * dir, -94); c.closePath(); c.fill(); }
+    c.restore();
+    return { x: x + (co2 ? 52 : 36) * dir * s, y: yb - (co2 ? 102 : 96) * s };
   }
 
   /* =====================================================================
-     LA SCÈNE : une paillasse où l'on fait brûler un combustible
-     opts : { lab (choix du combustible, réinitialiser), tri (triangle du feu sous la scène), eq (équation) }
-     reset(cfg) : { fuel, lit, scale, tools: ['match','cloche','o2','eau','cover','remove'], endless }
-     onOut(méthode) : appelé quand le feu s'éteint ('eau', 'cover', 'remove', 'o2', 'burnt') ; onEvent(nom) pour le reste
+     Jauges du triangle du feu (en haut à droite) : une petite bûche, O₂, une flamme. Au-dessus, de la place
+     pour que le comburant déborde (ventilateur) et tremble.
      ===================================================================== */
-  var TOOLS = {
-    match:  function (S) { return 'Allumette'; },
-    cloche: function (S) { return S.cloche ? 'Retirer la cloche' : 'Poser la cloche'; },
-    o2:     function (S) { return S.o2flow ? 'Fermer le dioxygène' : 'Ouvrir le dioxygène pur'; },
-    eau:    function (S) { return 'Jeter de l\'eau'; },
-    cover:  function (S) { return FUELS[S.fuel] && FUELS[S.fuel].pan ? (S.cover ? 'Retirer le couvercle' : 'Poser le couvercle') : (S.cover ? 'Retirer la couverture' : 'Couverture anti-feu'); },
-    remove: function (S) { return S.fuel === 'gaz' ? (S.valve ? 'Fermer le gaz' : 'Ouvrir le gaz') : 'Retirer le combustible'; }
-  };
-  function Scene(hostId, screenId, opts) {
-    opts = opts || {};
-    var host = $(hostId), api = {};
-    var S = {}, parts = [], smoke = [], drops = [], G = null, t = 0, uiKey = '', hintT = 0;
-    host.innerHTML =
-      (opts.lab ? '<div class="rl-top cb-top"><button type="button" class="st-btn rl-choose cb-choose" data-act="choose">Choisir un combustible</button>' +
-        '<button type="button" class="st-btn rl-reset" data-act="reset">Réinitialiser</button></div>' : '') +
-      '<div class="mv-stage cb-stage"><canvas class="mv-cv"></canvas></div>' +
-      '<div class="cb-tools"></div>' +
-      '<p class="mv-hint cb-hint" aria-live="polite"></p>' +
-      '<div class="cb-info"><div class="cb-tri" hidden></div><div class="cb-eq" hidden></div></div>';
-    var cv = host.querySelector('canvas'), toolsEl = host.querySelector('.cb-tools'), hintEl = host.querySelector('.cb-hint');
-    var triEl = host.querySelector('.cb-tri'), eqEl = host.querySelector('.cb-eq');
-
-    function fresh(cfg) {
-      cfg = cfg || {};
-      S = { fuel: cfg.fuel || null, lit: false, f: 0, o2: 21, o2flow: false, cloche: false, closed: false, mClose: 0, cover: false, wet: false,
-        valve: true, removed: false, burned: 0, p: 0, flare: 0, anim: null, events: [], lastOut: null, scale: !!cfg.scale,
-        tools: cfg.tools || ['match'], endless: !!cfg.endless, mStart: 0, litT: 0, litClosedT: 0, outClosed: false, dx: 0 };
-      parts = []; smoke = []; drops = [];
-      if (cfg.lit) { S.lit = true; S.f = 1; }
-      S.mStart = mass();
-      hint(cfg.hint || '');
-      uiKey = '';
-    }
-    function F() { return FUELS[S.fuel]; }
-    function scaleOn() { return S.scale && !(F() && F().noScale); }
-    function mass() {
-      if (!S.fuel) return 0;
-      var Fu = F();
-      if (!Fu || Fu.noScale) return 0;
-      var m;
-      if (S.removed) m = 0;
-      else m = Fu.cont + Fu.m0 - S.burned + (Fu.gain ? Fu.gain * S.p : 0);
-      if (S.wet && !S.removed) m += WATER_G;
-      if (S.cover) m += COVER_G;
-      if (S.closed) return S.mClose + CLOCHE_G;
-      return m;
-    }
-    function hint(txt, kind) {
-      hintEl.innerHTML = txt || '';
-      hintEl.className = 'mv-hint cb-hint' + (kind ? ' cb-hint--' + kind : '');
-      if (kind) shake(hintEl);
-    }
-    function ev(name) { S.events.push(name); if (opts.onEvent) opts.onEvent(name); if (api.onEvent) api.onEvent(name); }
-    function out(method, html, kind) {
-      if (!S.lit) return;
-      S.lit = false; S.lastOut = method;
-      if (html) hint(html, kind);
-      if (S.closed) S.outClosed = true;
-      for (var i = 0; i < 26; i++) puff(G ? G.ex : 0, G ? G.ey : 0, 1);
-      ev('out:' + method);
-      if (method === 'o2') hint('Il n\'y a plus assez de <b>dioxygène</b> sous la cloche : la combustion s\'arrête.', 'info');
-      if (method === 'burnt') hint(S.fuel === 'fer' ? 'Toute la paille de fer a brûlé : elle est devenue de l\'<b>oxyde de fer</b>, noir.' : 'Tout le combustible a brûlé.', 'info');
-      if (api.onOut) api.onOut(method);
-    }
-    function puff(x, y, k) {
-      smoke.push({ x: x + (Math.random() - 0.5) * 30 * (G ? G.u : 1), y: y + (Math.random() - 0.5) * 10, vx: (Math.random() - 0.5) * 18, vy: -(25 + Math.random() * 35), age: 0, life: 1.4 + Math.random() * 1.2, r: 6 + Math.random() * 6, steam: k === 2 });
-    }
-
-    /* ---------- Actions ---------- */
-    function busy() { return !!S.anim; }
-    function act(a) {
-      if (a === 'choose') return pickFuel();
-      if (a === 'reset') { fresh({ fuel: S.fuel, scale: S.scale, tools: S.tools }); return; }
-      if (busy()) return;
-      var Fu = F();
-      if (a === 'match') {
-        if (!S.fuel || S.removed) { hint('Il n\'y a <b>rien à faire brûler</b> : il manque le combustible !', 'bad'); return; }
-        if (S.lit) { hint('C\'est déjà allumé !'); return; }
-        if (S.cloche) { hint('Retire d\'abord la cloche : l\'allumette ne passe pas à travers le verre.', 'bad'); return; }
-        if (S.cover) { hint('Retire d\'abord ' + (Fu.pan ? 'le couvercle' : 'la couverture') + '.', 'bad'); return; }
-        S.anim = { k: 'match', t: 0, done: false }; return;
+  var TRI_COL = { fuel: '#C8661B', oxy: '#2F86D0', heat: '#E0412C' };
+  function gauges(c, g, v, t) {
+    var bw = 18, H = 92, top = 62, gap = 34, x0 = g.W - 26 - 2 * gap;
+    ['fuel', 'oxy', 'heat'].forEach(function (k, i) {
+      var x = x0 + i * gap, val = Math.max(0, v[k] || 0);
+      c.fillStyle = 'rgba(255,255,255,.88)'; rr(c, x - bw / 2, top, bw, H, 7); c.fill();
+      c.strokeStyle = '#B9A893'; c.lineWidth = 1.5; c.stroke();
+      var fh = H * clamp(val, 0, 1) - 4;
+      if (fh > 0.5) { c.fillStyle = TRI_COL[k]; rr(c, x - bw / 2 + 3, top + H - 2 - fh, bw - 6, fh, 4); c.fill(); }
+      if (val > 1.01) {
+        var ex = H * (val - 1), jx = (Math.random() - 0.5) * 2.6, jy = (Math.random() - 0.5) * 2;
+        c.fillStyle = TRI_COL[k];
+        rr(c, x - bw / 2 + 3 + jx, top - ex + jy, bw - 6, ex + 6, 4); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.7)';
+        for (var b = 0; b < 2; b++) { c.beginPath(); c.arc(x + (hash(Math.floor(t * 6) + b * 7) - 0.5) * 6 + jx, top - ex * hash(Math.floor(t * 5) + b * 3) + jy, 1.6, 0, TAU); c.fill(); }
       }
-      if (a === 'cloche') {
-        if (S.cover) { hint('Retire d\'abord la couverture.', 'bad'); return; }
-        if (!S.cloche) {
-          if (S.o2flow) { S.o2flow = false; }
-          S.anim = { k: 'clocheDown', t: 0 }; S.cloche = true; S.o2 = 21;
-          if (scaleOn()) { S.closed = true; S.mClose = mass(); S.outClosed = false; }
-          ev('cloche');
-        } else { S.anim = { k: 'clocheUp', t: 0 }; }
-        return;
+      var iy = top + H + 17;
+      if (k === 'fuel') { logEnd(c, x - 3, iy + 1, 8, 0, 0); }
+      else if (k === 'oxy') { txt(c, 'O', x - 3, iy, 15, TRI_COL.oxy, 'center', 900); txt(c, '2', x + 5, iy + 5, 10, TRI_COL.oxy, 'center', 900); }
+      else {
+        c.fillStyle = '#FF8A2A'; c.beginPath(); c.moveTo(x, iy - 11); c.bezierCurveTo(x + 9, iy - 2, x + 8, iy + 8, x, iy + 8); c.bezierCurveTo(x - 8, iy + 8, x - 9, iy - 2, x, iy - 11); c.fill();
+        c.fillStyle = '#FFE07A'; c.beginPath(); c.ellipse(x, iy + 3, 3, 4.5, 0, 0, TAU); c.fill();
       }
-      if (a === 'o2') {
-        if (S.cloche) { hint('Le tuyau de dioxygène ne passe pas sous la cloche.', 'bad'); return; }
-        S.o2flow = !S.o2flow; ev(S.o2flow ? 'o2on' : 'o2off');
-        if (S.o2flow) hint('Le dioxygène pur arrive sur ' + (Fu ? Fu.la : 'la paillasse') + '.');
-        return;
-      }
-      if (a === 'eau') { if (S.cover) { hint('Retire d\'abord ' + (Fu && Fu.pan ? 'le couvercle' : 'la couverture') + '.', 'bad'); return; } S.anim = { k: 'eau', t: 0, done: false }; return; }
-      if (a === 'cover') {
-        if (S.cloche) { hint('Retire d\'abord la cloche.', 'bad'); return; }
-        if (!S.fuel || S.removed) return;
-        S.anim = { k: S.cover ? 'coverUp' : 'coverDown', t: 0, done: false };
-        if (!S.cover) { S.cover = true; ev('cover'); }
-        return;
-      }
-      if (a === 'remove') {
-        if (!S.fuel || S.removed) return;
-        if (Fu.pan) { hint('Impossible : on ne peut pas retirer de l\'huile en feu sans se brûler !', 'bad'); ev('remove-no'); return; }
-        if (S.fuel === 'gaz') {
-          S.valve = !S.valve;
-          if (!S.valve) { ev('valve'); if (S.lit) out('remove', 'Le robinet est fermé : le gaz (le combustible) n\'arrive plus, le feu s\'éteint.', 'ok'); else hint('Le robinet du gaz est fermé.'); }
-          return;
-        }
-        if (S.cloche || S.cover) { hint('Retire d\'abord ' + (S.cloche ? 'la cloche' : 'la couverture') + '.', 'bad'); return; }
-        S.anim = { k: 'remove', t: 0, done: false }; return;
-      }
-    }
-    function ignite() {
-      var Fu = F();
-      if (S.wet) { hint(cap(Fu.la) + ' est mouillé' + (/^la /.test(Fu.la) ? 'e' : '') + ' : il ne s\'enflamme pas.', 'bad'); ev('fail-wet'); return; }
-      if (S.fuel === 'gaz' && !S.valve) { hint('Le robinet du gaz est fermé : il n\'y a pas de combustible !', 'bad'); ev('fail-fuel'); return; }
-      if ((Fu.gain && S.p >= 1) || (!Fu.gain && !Fu.endless && S.burned >= Fu.m0 * 0.92)) { hint('Il n\'y a plus rien à faire brûler.', 'bad'); return; }
-      S.lit = true; S.f = 0.3; ev('lit');
-      hint(cap(Fu.la) + ' brûle : <b>combustible</b>, <b>comburant</b> (le dioxygène de l\'air) et <b>chaleur</b> (l\'allumette) sont réunis.', 'ok');
-    }
-    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-    function applyWater() {
-      var Fu = F();
-      if (!S.fuel || S.removed) { hint('L\'eau tombe sur la paillasse vide.'); return; }
-      if (S.lit && Fu.pan) {
-        S.flare = 1.6; ev('flare');
-        for (var i = 0; i < 160; i++) flame(G.ex + (Math.random() - 0.5) * 60 * G.u, G.ey, 2.6, true);
-        hint('<b>Danger !</b> L\'eau tombe au fond de l\'huile brûlante, se vaporise d\'un coup et projette l\'huile enflammée : une boule de feu ! <b>Jamais d\'eau sur un feu d\'huile.</b>', 'bad');
-        return;
-      }
-      if (S.lit && S.fuel === 'gaz') { ev('eau-gaz'); hint('Le gaz continue d\'arriver : le feu ne s\'éteint pas !', 'bad'); return; }
-      S.wet = true;
-      for (var j = 0; j < 14; j++) puff(G.ex, G.ey, 2);
-      if (S.lit) out('eau', 'L\'eau refroidit le combustible : le feu est privé de <b>chaleur</b>, il s\'éteint.', 'ok');
-      else hint(cap(Fu.la) + ' est mouillé' + (/^la /.test(Fu.la) ? 'e' : '') + '.');
-    }
-
-    /* ---------- Particules ---------- */
-    function flame(x, y, k, burst) {
-      var u = G.u, Fu = F(), blue = Fu && (Fu.kind === 'blue');
-      var sz = blue ? 6 + Math.random() * 4 : 9 + Math.random() * 8;
-      parts.push({ x: x, y: y, vx: (Math.random() - 0.5) * (burst ? 260 : 24) * u, vy: -(burst ? 120 + Math.random() * 260 : (blue ? 55 : 70) + Math.random() * 50) * u * (0.8 + 0.25 * k),
-        age: 0, life: burst ? 0.6 + Math.random() * 0.6 : (blue ? 0.32 : 0.45) + Math.random() * 0.35, r: sz * u * (0.65 + 0.35 * Math.min(k, 2)), blue: blue, alc: Fu && S.fuel === 'alcool' });
-    }
-    function spark(x, y, k) {
-      var u = G.u, a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, v = (60 + Math.random() * 120) * u * (0.7 + 0.3 * k);
-      drops.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 0.3 + Math.random() * 0.45, spark: true });
-    }
-    function stepParts(dt) {
-      var ex = G.ex;
-      parts.forEach(function (p) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx += (ex - p.x) * 1.6 * dt; p.vy -= 20 * dt; });
-      parts = parts.filter(function (p) { return p.age < p.life; });
-      smoke.forEach(function (p) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 14 * dt; });
-      smoke = smoke.filter(function (p) { return p.age < p.life; });
-      drops.forEach(function (p) { p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.spark ? 260 : 900) * G.u * dt; });
-      drops = drops.filter(function (p) { return p.age < p.life && (p.spark || p.y < G.ey + 6 * G.u); });
-      if (parts.length > 420) parts.splice(0, parts.length - 420);
-    }
-    var STOPS = [[255, 212, 90], [255, 176, 64], [236, 84, 30], [130, 32, 18]], BSTOPS = [[120, 175, 255], [70, 120, 245], [52, 82, 222], [40, 50, 160]];
-    function colAt(st, t2) {
-      var i = Math.min(2, Math.floor(t2 * 3)), f2 = t2 * 3 - i, a = st[i], b = st[i + 1];
-      return [Math.round(lerp(a[0], b[0], f2)), Math.round(lerp(a[1], b[1], f2)), Math.round(lerp(a[2], b[2], f2))];
-    }
-    function drawParts(c) {
-      c.save(); // mélange normal : sur un fond clair, « lighter » sature tout en blanc
-      parts.forEach(function (p) {
-        var tt = p.age / p.life, col = colAt(p.blue ? (p.alc && tt > 0.6 ? STOPS : BSTOPS) : STOPS, tt);
-        c.fillStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + ((p.blue ? 0.4 : 0.55) * Math.pow(1 - tt, 0.9)).toFixed(3) + ')';
-        c.beginPath(); c.arc(p.x, p.y, Math.max(0.5, p.r * (1 - 0.55 * tt)), 0, TAU); c.fill();
-      });
-      drops.forEach(function (p) {
-        if (!p.spark) return;
-        var tt = p.age / p.life;
-        c.strokeStyle = 'rgba(255,' + Math.round(200 - 90 * tt) + ',80,' + (1 - tt).toFixed(2) + ')'; c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke();
-      });
-      c.restore();
-      drops.forEach(function (p) {
-        if (p.spark) return;
-        c.fillStyle = 'rgba(80,150,230,.85)'; c.beginPath(); c.ellipse(p.x, p.y, 2.6 * G.u, 4 * G.u, 0, 0, TAU); c.fill();
-      });
-    }
-    function drawSmoke(c) {
-      smoke.forEach(function (p) {
-        var tt = p.age / p.life;
-        c.fillStyle = p.steam ? 'rgba(255,255,255,' + (0.6 * (1 - tt)).toFixed(3) + ')' : 'rgba(105,104,108,' + (0.32 * (1 - tt)).toFixed(3) + ')';
-        c.beginPath(); c.arc(p.x, p.y, p.r * G.u, 0, TAU); c.fill();
-      });
-    }
-    // Flamme de bougie (forme de goutte) et flamme du bec à gaz (cône bleu)
-    function candleFlame(c, x, y, k) {
-      var u = G.u, h = 30 * u * k * (1 + 0.06 * Math.sin(t * 13)), w = 8 * u * Math.sqrt(k), sway = Math.sin(t * 3.1) * 1.5 * u;
-      c.save(); c.globalCompositeOperation = 'lighter';
-      var gl = c.createRadialGradient(x, y - h * 0.4, 1, x, y - h * 0.4, h * 1.6);
-      gl.addColorStop(0, 'rgba(255,200,90,.35)'); gl.addColorStop(1, 'rgba(255,160,60,0)');
-      c.fillStyle = gl; c.beginPath(); c.arc(x, y - h * 0.4, h * 1.6, 0, TAU); c.fill();
-      c.restore();
-      function drop(sc, col) {
-        c.fillStyle = col; c.beginPath(); c.moveTo(x + sway * sc, y - h * sc);
-        c.bezierCurveTo(x + w * sc, y - h * 0.45 * sc, x + w * sc, y + 2 * u, x, y + 2 * u);
-        c.bezierCurveTo(x - w * sc, y + 2 * u, x - w * sc, y - h * 0.45 * sc, x + sway * sc, y - h * sc); c.fill();
-      }
-      drop(1, 'rgba(255,150,40,.9)'); drop(0.72, 'rgba(255,214,90,.95)'); drop(0.42, 'rgba(255,250,225,.95)');
-      c.fillStyle = 'rgba(80,120,255,.55)'; c.beginPath(); c.ellipse(x, y, w * 0.55, 3 * u, 0, 0, TAU); c.fill();
-    }
-    function gasFlame(c, x, y, k) {
-      var u = G.u, h = 54 * u * k * (1 + 0.05 * Math.sin(t * 17)), w = 9 * u * Math.sqrt(k);
-      c.save();
-      c.fillStyle = 'rgba(70,110,255,.55)'; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * 0.9, y - h * 0.6, x, y - h); c.quadraticCurveTo(x + w * 0.9, y - h * 0.6, x + w, y); c.closePath(); c.fill();
-      c.fillStyle = 'rgba(150,215,255,.8)'; c.beginPath(); c.moveTo(x - w * 0.6, y); c.quadraticCurveTo(x, y - h * 0.62, x + w * 0.6, y); c.closePath(); c.fill();
-      var gl = c.createRadialGradient(x, y - h * 0.4, 1, x, y - h * 0.4, h);
-      gl.addColorStop(0, 'rgba(120,160,255,.25)'); gl.addColorStop(1, 'rgba(120,160,255,0)');
-      c.fillStyle = gl; c.beginPath(); c.arc(x, y - h * 0.4, h, 0, TAU); c.fill();
-      c.restore();
-    }
-    function glowAt(c, x, y, r, a, blue) {
-      c.save(); a *= 0.6;
-      var gl = c.createRadialGradient(x, y, 1, x, y, r);
-      gl.addColorStop(0, blue ? 'rgba(120,160,255,' + a + ')' : 'rgba(255,150,50,' + a + ')'); gl.addColorStop(1, 'rgba(255,120,40,0)');
-      c.fillStyle = gl; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.restore();
-    }
-
-    /* ---------- Géométrie et décor ---------- */
-    function geo(w, h) {
-      var n = w < 520, u = Math.min(w / 600, h / 375) * (n ? 1.12 : 1), g = { w: w, h: h, n: n, u: u, floor: h * 0.9, fx: w * 0.5 };
-      g.SW = 170 * u; g.bodyH = 30 * u; g.top = g.floor - g.bodyH - 5 * u;
-      g.base = scaleOn() ? g.top : g.floor;
-      g.bottleX = Math.max(30 * u, g.fx - (n ? 150 : 205) * u);
-      return g;
-    }
-    function room(c, g) {
-      var gr = c.createLinearGradient(0, 0, 0, g.floor);
-      gr.addColorStop(0, '#FBF3EA'); gr.addColorStop(1, '#F0DDC8');
-      c.fillStyle = gr; c.fillRect(0, 0, g.w, g.floor);
-      c.strokeStyle = 'rgba(190,110,40,.07)'; c.lineWidth = 1;
-      var s = Math.max(24, g.w / 18);
-      for (var x = s / 2; x < g.w; x += s) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, g.floor); c.stroke(); }
-      for (var y = g.floor - s; y > 0; y -= s) { c.beginPath(); c.moveTo(0, y); c.lineTo(g.w, y); c.stroke(); }
-      c.fillStyle = '#4E5860'; c.fillRect(0, g.floor, g.w, g.h - g.floor);
-      c.fillStyle = '#6C7780'; c.fillRect(0, g.floor, g.w, Math.max(3, g.h * 0.012));
-    }
-    function scale(c, g, grams) {
-      var x = g.fx, W = g.SW, H = g.bodyH, y0 = g.floor - H, u = g.u;
-      c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(x, g.floor + 1, W * 0.55, 4, 0, 0, TAU); c.fill();
-      var gr = c.createLinearGradient(0, y0, 0, g.floor);
-      gr.addColorStop(0, '#F6F8FA'); gr.addColorStop(0.5, '#DCE2E7'); gr.addColorStop(1, '#A9B4BD');
-      rr(c, x - W / 2, y0, W, H - 2, Math.min(10, H * 0.3)); c.fillStyle = gr; c.fill(); c.strokeStyle = '#6E7C88'; c.lineWidth = 1.5; c.stroke();
-      c.fillStyle = '#7E8B96'; c.fillRect(x - W * 0.07, g.top + 4 * u, W * 0.14, y0 - g.top - 3 * u);
-      var pg = c.createLinearGradient(x - W * 0.44, 0, x + W * 0.44, 0);
-      pg.addColorStop(0, '#AEB9C2'); pg.addColorStop(0.3, '#F7F9FA'); pg.addColorStop(0.6, '#CDD5DC'); pg.addColorStop(1, '#9CA8B2');
-      rr(c, x - W * 0.44, g.top, W * 0.88, 5 * u, 2.5 * u); c.fillStyle = pg; c.fill(); c.strokeStyle = '#6E7C88'; c.lineWidth = 1; c.stroke();
-      var lw = W * 0.5, lh = H * 0.6, lx = x - W * 0.42, ly = y0 + (H - lh) / 2 - 1;
-      c.fillStyle = '#2F3A42'; rr(c, lx - 3, ly - 3, lw + 6, lh + 6, 5); c.fill();
-      var lg = c.createLinearGradient(0, ly, 0, ly + lh);
-      lg.addColorStop(0, '#CFE0B8'); lg.addColorStop(1, '#AFC596');
-      c.fillStyle = lg; rr(c, lx, ly, lw, lh, 3); c.fill();
-      c.fillStyle = '#1D2A18'; c.textBaseline = 'middle';
-      c.font = '800 ' + Math.round(lh * 0.78) + 'px Nunito, sans-serif'; c.textAlign = 'right';
-      c.fillText(g1(grams), lx + lw - lh * 0.7, ly + lh / 2 + 1);
-      c.font = '800 ' + Math.round(lh * 0.5) + 'px Nunito, sans-serif'; c.textAlign = 'left';
-      c.fillText('g', lx + lw - lh * 0.6, ly + lh / 2 + 1);
-      c.textBaseline = 'alphabetic';
-      var bx = x + W * 0.3, by = y0 + H / 2 - 1, br = H * 0.17;
-      c.fillStyle = '#E0573E'; c.beginPath(); c.arc(bx, by, br, 0, TAU); c.fill();
-    }
-    function bottle(c, g) {
-      var x = g.bottleX, u = g.u, y1 = g.floor, y0 = g.floor - 140 * u;
-      c.fillStyle = 'rgba(0,0,0,.15)'; c.beginPath(); c.ellipse(x, y1 + 1, 24 * u, 4 * u, 0, 0, TAU); c.fill();
-      var gr = c.createLinearGradient(x - 20 * u, 0, x + 20 * u, 0);
-      gr.addColorStop(0, '#D3D9DE'); gr.addColorStop(0.4, '#FFFFFF'); gr.addColorStop(1, '#BFC7CE');
-      c.fillStyle = gr; rr(c, x - 20 * u, y0, 40 * u, y1 - y0, 16 * u); c.fill(); c.strokeStyle = '#8F9AA3'; c.lineWidth = 1.2; c.stroke();
-      c.fillStyle = '#2E3A46'; c.font = '900 ' + Math.round(15 * u) + 'px Nunito, sans-serif'; c.textAlign = 'center';
-      c.fillText('O', x - 3 * u, y0 + 62 * u); c.font = '900 ' + Math.round(9 * u) + 'px Nunito, sans-serif'; c.fillText('2', x + 6 * u, y0 + 66 * u);
-      c.fillStyle = '#C9A240'; rr(c, x - 7 * u, y0 - 14 * u, 14 * u, 15 * u, 3 * u); c.fill();
-      c.fillStyle = S.o2flow ? '#3FAE6B' : '#D23B2B'; rr(c, x - 13 * u, y0 - 20 * u, 26 * u, 6 * u, 3 * u); c.fill();
-      // tuyau jusqu'au combustible
-      var tx = G.ex - 26 * u, ty = Math.min(G.ey + 6 * u, g.base - 8 * u);
-      c.strokeStyle = '#8FA1AE'; c.lineWidth = 4 * u; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(x + 7 * u, y0 - 8 * u); c.bezierCurveTo(x + 60 * u, y0 - 50 * u, tx - 60 * u, ty - 30 * u, tx, ty); c.stroke();
-      if (S.o2flow) {
-        c.save(); c.setLineDash([5 * u, 9 * u]); c.lineDashOffset = -t * 60 * u; c.strokeStyle = '#7CC4FF'; c.lineWidth = 2 * u;
-        c.beginPath(); c.moveTo(x + 7 * u, y0 - 8 * u); c.bezierCurveTo(x + 60 * u, y0 - 50 * u, tx - 60 * u, ty - 30 * u, tx, ty); c.stroke(); c.restore();
-      }
-    }
-    function cloche(c, g, dy, alpha) {
-      var u = g.u, x = g.fx, w = 150 * u, h = 170 * u, yb = g.base + dy, yt = yb - h;
-      c.save(); c.globalAlpha = alpha;
-      c.fillStyle = 'rgba(215,236,250,.22)'; c.strokeStyle = 'rgba(100,140,170,.9)'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(x - w / 2, yb); c.lineTo(x - w / 2, yt + w / 2); c.arc(x, yt + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w / 2, yb); c.fill(); c.stroke();
-      c.fillStyle = 'rgba(100,140,170,.9)'; rr(c, x - 9 * u, yt - 9 * u, 18 * u, 11 * u, 4 * u); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4 * u;
-      c.beginPath(); c.moveTo(x - w * 0.36, yb - 12 * u); c.lineTo(x - w * 0.36, yt + w * 0.5); c.stroke();
-      c.restore();
-      return yt;
-    }
-    function blanket(c, g, k) {
-      var u = g.u, x = g.fx, top = G.ey - 18 * u, base = g.base + 2 * u, y = lerp(-80 * u, 0, ease(k));
-      if (F() && F().pan) {
-        var py = G.ey - 3 * u + y;
-        c.fillStyle = '#9AA5AE'; c.beginPath(); c.ellipse(x, py, 54 * u, 9 * u, 0, Math.PI, 0); c.fill();
-        c.fillStyle = '#7B8790'; c.fillRect(x - 54 * u, py - 1, 108 * u, 3 * u);
-        c.fillStyle = '#2E3338'; rr(c, x - 8 * u, py - 16 * u, 16 * u, 8 * u, 3 * u); c.fill();
-        return;
-      }
-      var wb = 72 * u;
-      c.fillStyle = '#D9D3C2'; c.strokeStyle = '#A79F88'; c.lineWidth = 1.2;
-      c.beginPath(); c.moveTo(x - wb, base + y); c.bezierCurveTo(x - wb * 0.7, top + y, x - 20 * u, top - 14 * u + y, x, top - 14 * u + y);
-      c.bezierCurveTo(x + 20 * u, top - 14 * u + y, x + wb * 0.7, top + y, x + wb, base + y); c.closePath(); c.fill(); c.stroke();
-      c.strokeStyle = 'rgba(140,130,105,.6)';
-      [-0.5, -0.15, 0.2, 0.55].forEach(function (q) { c.beginPath(); c.moveTo(x + q * 30 * u, top + y); c.lineTo(x + q * wb, base + y - 3 * u); c.stroke(); });
-    }
-    function bucket(c, g, k) {
-      var u = g.u, x = lerp(g.fx - 200 * u, g.fx - 70 * u, ease(Math.min(1, k * 2.2))), y = lerp(G.ey - 150 * u, G.ey - 95 * u, ease(Math.min(1, k * 2.2)));
-      var a = lerp(0, 1.15, ease(clamp((k - 0.15) * 2.5, 0, 1)));
-      c.save(); c.translate(x, y); c.rotate(a);
-      c.fillStyle = '#3C7FD1'; c.beginPath(); c.moveTo(-22 * u, -24 * u); c.lineTo(22 * u, -24 * u); c.lineTo(16 * u, 22 * u); c.lineTo(-16 * u, 22 * u); c.closePath(); c.fill();
-      c.strokeStyle = '#25588F'; c.lineWidth = 2; c.stroke();
-      c.strokeStyle = '#2B3238'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -24 * u, 22 * u, Math.PI, 0); c.stroke();
-      c.restore();
-      if (k > 0.25 && k < 0.75) for (var i = 0; i < 3; i++) drops.push({ x: x + 22 * u, y: y - 6 * u, vx: (110 + Math.random() * 70) * u, vy: (-30 + Math.random() * 40) * u, age: 0, life: 2 });
-    }
-    function matchDraw(c, g, k) {
-      var u = g.u, sx = g.w - 40 * u, sy = g.floor - 40 * u, ex = G.ex + 10 * u, ey = G.ey + 6 * u;
-      var mv = k < 0.6 ? ease(k / 0.6) : k < 1.1 ? 1 : 1 - ease((k - 1.1) / 0.5);
-      var x = lerp(sx, ex, mv), y = lerp(sy, ey, mv) - Math.sin(mv * Math.PI) * 40 * u, alpha = k > 1.4 ? clamp(1 - (k - 1.4) / 0.2, 0, 1) : 1;
-      c.save(); c.globalAlpha = alpha; c.translate(x, y); c.rotate(-0.6);
-      c.fillStyle = '#E8CFA0'; c.fillRect(0, -1.6 * u, 46 * u, 3.2 * u);
-      c.fillStyle = '#B5332A'; c.beginPath(); c.ellipse(0, 0, 4 * u, 3 * u, 0, 0, TAU); c.fill();
-      c.restore();
-      c.save(); c.globalAlpha = alpha;
-      var fx = x - 1 * u, fy = y - 2 * u, h = 13 * u;
-      c.fillStyle = 'rgba(255,170,60,.9)'; c.beginPath(); c.moveTo(fx, fy - h); c.quadraticCurveTo(fx + 6 * u, fy - 3 * u, fx, fy + 3 * u); c.quadraticCurveTo(fx - 6 * u, fy - 3 * u, fx, fy - h); c.fill();
-      c.fillStyle = 'rgba(255,240,190,.95)'; c.beginPath(); c.ellipse(fx, fy - 2 * u, 2.4 * u, 4 * u, 0, 0, TAU); c.fill();
-      c.restore();
-    }
-
-    /* ---------- Boucle ---------- */
-    function frame(dt) {
-      t += dt;
-      var Fx = fit(cv), c = Fx.c, g = geo(Fx.w, Fx.h), Fu = F();
-      G = G || g; G.u = g.u;
-      // animation en cours
-      var A = S.anim;
-      if (A) {
-        A.t += dt;
-        if (A.k === 'match' && !A.done && A.t >= 0.62) { A.done = true; ignite(); }
-        if (A.k === 'match' && A.t >= 1.6) S.anim = null;
-        if (A.k === 'clocheDown' && A.t >= 0.6) S.anim = null;
-        if (A.k === 'clocheUp' && A.t >= 0.6) { S.anim = null; S.cloche = false; S.closed = false; }
-        if (A.k === 'eau' && !A.done && A.t >= 0.55) { A.done = true; applyWater(); }
-        if (A.k === 'eau' && A.t >= 1.1) S.anim = null;
-        if (A.k === 'coverDown' && !A.done && A.t >= 0.6) { A.done = true; if (S.lit) out('cover', 'Étouffé : le feu est privé de <b>comburant</b> (l\'air), il s\'éteint.', 'ok'); }
-        if (A.k === 'coverDown' && A.t >= 0.75) S.anim = null;
-        if (A.k === 'coverUp' && A.t >= 0.5) { S.anim = null; S.cover = false; }
-        if (A.k === 'remove' && !A.done && A.t >= 0.25) { A.done = true; if (S.lit) out('remove', 'Le feu est privé de <b>combustible</b> : il s\'éteint.', 'ok'); }
-        if (A.k === 'remove') S.dx = ease(A.t / 0.8) * g.w * 0.7;
-        if (A.k === 'remove' && A.t >= 0.8) { S.anim = null; S.removed = true; ev('removed'); }
-      }
-      // dioxygène sous la cloche
-      var clocheReady = S.cloche && !(A && A.k === 'clocheDown' && A.t < 0.55);
-      if (clocheReady) {
-        if (S.lit) S.o2 = Math.max(0, S.o2 - dt * 2.1 * Math.max(0.55, S.f));
-      } else S.o2 += (21 - S.o2) * Math.min(1, dt * 3);
-      // intensité
-      var T = 0;
-      if (S.lit) {
-        var oxy = clocheReady ? clamp((S.o2 - 13.5) / 7.5, 0, 1) : S.o2flow ? 1.85 : 1;
-        T = oxy;
-        if (Fu && !Fu.endless && !Fu.gain) { var left = 1 - S.burned / Fu.m0; if (left < 0.2) T *= clamp((left - 0.08) / 0.12, 0, 1); }
-        if (Fu && Fu.gain && S.p > 0.9) T *= clamp((1 - S.p) / 0.1, 0, 1);
-        if (S.flare > 0) T = Math.max(T, 1 + S.flare);
-        if (S.fuel === 'gaz' && !S.valve) T = 0;
-      }
-      S.f += (T - S.f) * Math.min(1, dt * (S.lit ? 3 : 6));
-      S.flare = Math.max(0, S.flare - dt * 0.9);
-      if (S.lit) {
-        S.litT += dt;
-        if (S.closed) S.litClosedT += dt;
-        if (Fu.gain) S.p = Math.min(1, S.p + dt * 0.11 * S.f);
-        else if (!Fu.endless && !S.endless) S.burned = Math.min(Fu.m0 * 0.95, S.burned + dt * Fu.rate * S.f);
-        if (clocheReady && S.o2 < O2_MIN) out('o2');
-        else if ((Fu.gain && S.p >= 1) || (!Fu.gain && !Fu.endless && S.burned >= Fu.m0 * 0.92)) out('burnt');
-      }
-      // dessin
-      G = g;
-      room(c, g);
-      var showO2 = S.tools.indexOf('o2') >= 0;
-      if (scaleOn()) scale(c, g, mass());
-      var fp = { x: g.fx, y: g.base, w: 0 };
-      if (S.fuel) {
-        c.save(); if (S.dx) { c.translate(S.dx, 0); c.globalAlpha = clamp(1 - S.dx / (g.w * 0.6), 0, 1); }
-        if (!S.removed) fp = drawFuel(c, S.fuel, g.fx, g.base, g.u, { b: Fu.m0 ? S.burned / Fu.m0 : 0, p: S.p, lit: S.lit, f: S.f, t: t, valve: S.valve });
-        c.restore();
-        if (S.wet && !S.removed) { c.fillStyle = 'rgba(90,150,220,.25)'; c.beginPath(); c.ellipse(fp.x, fp.y + 12 * g.u, 40 * g.u, 10 * g.u, 0, 0, TAU); c.fill(); }
-      } else {
-        dish(c, g.fx, g.base, g.u);
-        label(c, g.fx, g.base - 40 * g.u, 'Choisis un combustible', Math.max(12, Math.round(14 * g.u)));
-      }
-      G.ex = fp.x + (S.dx || 0); G.ey = fp.y;
-      if (showO2) bottle(c, g);
-      // flammes
-      var k = S.f;
-      if (k > 0.02 && S.fuel) {
-        var kind = Fu.kind;
-        if (kind === 'candle') { glowAt(c, G.ex, G.ey - 10 * g.u, 70 * g.u * k, 0.18, false); candleFlame(c, G.ex, G.ey, Math.max(0.15, k)); }
-        else if (kind === 'gas') gasFlame(c, G.ex, G.ey, Math.max(0.1, k));
-        else {
-          var rate = kind === 'glow' ? 16 : kind === 'sparks' ? 0 : kind === 'blue' ? 55 : 110;
-          var n = rate * k * dt + Math.random();
-          for (var i = 0; i < Math.floor(n); i++) flame(G.ex + (Math.random() - 0.5) * fp.w, G.ey + 4 * g.u, k);
-          if (kind === 'sparks') { var ns = 70 * k * dt + Math.random(); for (var j = 0; j < Math.floor(ns); j++) spark(G.ex + (Math.random() - 0.5) * 14 * g.u, G.ey, k); }
-          glowAt(c, G.ex, G.ey - 14 * g.u, (kind === 'sparks' ? 50 : 90) * g.u * Math.min(k, 2.2), kind === 'blue' ? 0.18 : 0.26, kind === 'blue');
-        }
-      }
-      stepParts(dt);
-      drawSmoke(c);
-      drawParts(c);
-      if (S.lit === false && S.f < 0.05 && smoke.length < 30 && S.lastOut && S.litT > 0 && Math.random() < dt * 6) puff(G.ex, G.ey, 1);
-      // couverture, cloche, seau, allumette
-      if (S.cover || (A && A.k === 'coverUp')) blanket(c, g, A && A.k === 'coverDown' ? A.t / 0.6 : A && A.k === 'coverUp' ? 1 - A.t / 0.5 : 1);
-      if (S.cloche) {
-        var dy = A && A.k === 'clocheDown' ? -(1 - ease(A.t / 0.6)) * g.h * 0.6 : A && A.k === 'clocheUp' ? -ease(A.t / 0.6) * g.h * 0.6 : 0;
-        var yt = cloche(c, g, dy, 1);
-        if (!dy) label(c, g.fx, yt - 16 * g.u, 'Dioxygène : ' + Math.round(S.o2) + ' %', Math.max(12, Math.round(13 * g.u)), S.o2 > 17 ? '#2E7D4F' : S.o2 > O2_MIN ? '#B86A0C' : '#B3261E');
-      }
-      if (A && A.k === 'eau') bucket(c, g, A.t / 1.1);
-      if (A && A.k === 'match') matchDraw(c, g, A.t);
-      syncUI();
-    }
-
-    /* ---------- Boutons, triangle et équation sous la scène ---------- */
-    function triState() {
-      var Fu = F(), comb = !!(S.fuel && !S.removed && !(S.fuel === 'gaz' && !S.valve) && !(Fu && Fu.gain && S.p >= 1) && !(Fu && !Fu.gain && !Fu.endless && S.burned >= Fu.m0 * 0.92));
-      var oxy = !S.cover && !(S.cloche && S.o2 < O2_MIN);
-      var heat = S.lit || !!(S.anim && S.anim.k === 'match' && S.anim.t > 0.3 && S.anim.t < 1.1);
-      return { fuel: comb ? 1 : 0, oxy: oxy ? 1 : 0, heat: heat ? 1 : 0, fire: S.lit && S.f > 0.15 ? 1 : 0 };
-    }
-    function syncUI() {
-      var tr = triState(), key = S.tools.join(',') + '|' + S.fuel + S.cloche + S.o2flow + S.cover + S.valve + S.removed + busy() + '|' + tr.fuel + tr.oxy + tr.heat + tr.fire + '|' + opts.tri + opts.eq;
-      if (key === uiKey) return;
-      uiKey = key;
-      toolsEl.innerHTML = S.tools.map(function (a) {
-        return '<button type="button" class="cb-tool cb-tool--' + a + (a === 'cloche' && S.cloche || a === 'o2' && S.o2flow || a === 'cover' && S.cover ? ' is-on' : '') + '" data-act="' + a + '"' + (busy() ? ' disabled' : '') + '>' + TOOLS[a](S) + '</button>';
-      }).join('');
-      triEl.hidden = !opts.tri;
-      if (opts.tri) triEl.innerHTML = triSVG(tr) + '<p class="cb-tri__cap">Le triangle du feu</p>';
-      eqEl.hidden = !(opts.eq && S.fuel);
-      if (opts.eq && S.fuel) eqEl.innerHTML = '<p class="cb-eq__h">La combustion ' + DE[S.fuel] + '</p>' + eqHTML(S.fuel);
-    }
-    host.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-act]');
-      if (b && !b.disabled) act(b.getAttribute('data-act'));
     });
+  }
 
-    /* ---------- Choix du combustible (labo) ---------- */
-    function pickFuel() {
-      window.Pop.open('<h2 class="eq-catalog-title">Choisis un combustible</h2><div class="rl-cards cb-cards">' + LAB_FUELS.map(function (k) {
-        return '<button type="button" class="rl-card cb-card' + (k === S.fuel ? ' on' : '') + '" data-pop="fuel" data-k="' + k + '"><img class="rl-ico" src="' + fuelIcon(k) + '" alt="">' +
-          '<span><b>' + FUELS[k].nom + '</b><small>' + (k === 'gaz' ? 'méthane' : FUELS[k].eqW[0]) + '</small></span></button>';
-      }).join('') + '</div><div class="ex-actions"><button type="button" class="btn-secondary" data-pop="close">Fermer</button></div>', function (a, b) {
-        if (a !== 'fuel') return;
-        window.Pop.close();
-        fresh({ fuel: b.getAttribute('data-k'), scale: true, tools: S.tools });
-        hint('Approche une allumette pour l\'allumer, puis essaie la cloche, le dioxygène pur ou les moyens d\'éteindre le feu.');
-      });
+  /* =====================================================================
+     Le triangle du feu sous la scène (SVG). mode « parts » : côtés séparés, visibles s'ils sont découverts ;
+     mode « live » : triangle assemblé, un côté absent est cassé (gris, en pointillés, décalé).
+     ===================================================================== */
+  var TV_OFF = { fuel: [-22, -8], oxy: [22, -8], heat: [0, 18] }, TV_BRK = { fuel: [-14, 2, -10], oxy: [14, 2, 10], heat: [0, 12, 4] };
+  var FLAME_SVG = '<path d="M110 74c14 16 22 28 22 42a22 22 0 0 1-44 0c0-10 6-17 11-22 1 8 4 12 8 13-2-12 0-23 3-33z" fill="#FF9A2E"/>' +
+    '<path d="M110 102c7 8 10 14 10 20a10 10 0 0 1-20 0c0-6 4-11 10-20z" fill="#FFE07A"/>';
+  function TriView(box) {
+    box.classList.add('cb-tv');
+    function side(k, x1, y1, x2, y2, tx, ty, rot, name) {
+      return '<g class="cb-tv__side" data-k="' + k + '"><line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + TRI_COL[k] + '"/>' +
+        '<text x="' + tx + '" y="' + ty + '" transform="rotate(' + rot + ' ' + tx + ' ' + ty + ')" text-anchor="middle" fill="' + TRI_COL[k] + '">' + name + '</text></g>';
     }
+    box.innerHTML = '<svg class="cb-tv__svg" viewBox="-30 -16 280 238" aria-hidden="true">' +
+      '<polygon class="cb-tv__bg" points="110,24 194,168 26,168"/>' +
+      side('fuel', 26, 168, 110, 24, 50, 86, -60, 'COMBUSTIBLE') + side('oxy', 110, 24, 194, 168, 170, 86, 60, 'COMBURANT') +
+      side('heat', 194, 168, 26, 168, 110, 194, 0, 'CHALEUR') +
+      '<g class="cb-tv__fire">' + FLAME_SVG + '</g></svg><p class="cb-tv__cap">Le triangle du feu</p>';
+    var G = {}, fire = box.querySelector('.cb-tv__fire'), bg = box.querySelector('.cb-tv__bg'), key = '';
+    box.querySelectorAll('.cb-tv__side').forEach(function (s) { G[s.getAttribute('data-k')] = s; });
+    function set(mode, on) {
+      on = on || {};
+      var k2 = mode + (on.fuel ? 1 : 0) + (on.oxy ? 1 : 0) + (on.heat ? 1 : 0) + (on.fire ? 1 : 0);
+      if (k2 === key) return;
+      key = k2;
+      ['fuel', 'oxy', 'heat'].forEach(function (k) {
+        var s = G[k], v = !!on[k], o;
+        if (mode === 'parts') {
+          o = TV_OFF[k];
+          s.style.transform = 'translate(' + o[0] + 'px,' + o[1] + 'px) rotate(0deg)';
+          s.style.opacity = v ? 1 : 0;
+          s.classList.remove('is-broken');
+        } else {
+          s.style.opacity = 1;
+          if (v) { s.style.transform = 'translate(0px,0px) rotate(0deg)'; s.classList.remove('is-broken'); }
+          else { o = TV_BRK[k]; s.style.transform = 'translate(' + o[0] + 'px,' + o[1] + 'px) rotate(' + o[2] + 'deg)'; s.classList.add('is-broken'); }
+        }
+      });
+      var all = mode === 'live' && on.fuel && on.oxy && on.heat;
+      bg.style.opacity = all ? 1 : 0;
+      fire.style.opacity = all && on.fire ? 1 : 0;
+    }
+    return { set: set };
+  }
+  // Triangle complet, statique (fiches « À retenir »)
+  function triSVG() {
+    function side(k, x1, y1, x2, y2) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + TRI_COL[k] + '"/>'; }
+    return '<svg class="cb-tri__svg" viewBox="0 0 220 200" aria-hidden="true">' +
+      '<polygon points="110,24 194,168 26,168" fill="rgba(255,190,90,.18)"/>' +
+      side('fuel', 26, 168, 110, 24) + side('oxy', 110, 24, 194, 168) + side('heat', 194, 168, 26, 168) + FLAME_SVG +
+      '<text x="50" y="86" transform="rotate(-60 50 86)" text-anchor="middle" fill="' + TRI_COL.fuel + '">COMBUSTIBLE</text>' +
+      '<text x="170" y="86" transform="rotate(60 170 86)" text-anchor="middle" fill="' + TRI_COL.oxy + '">COMBURANT</text>' +
+      '<text x="110" y="192" text-anchor="middle" fill="' + TRI_COL.heat + '">CHALEUR</text></svg>';
+  }
 
-    fresh({});
-    anim(screenId, frame);
-    api.reset = function (cfg) { fresh(cfg); };
-    api.act = act;
-    api.hint = hint;
-    api.rekindle = function () { if (!S.fuel) return; S.removed = false; S.dx = 0; S.cover = false; S.wet = false; S.valve = true; S.cloche = false; S.closed = false; S.lit = true; S.f = 0.6; S.anim = null; };
-    api.opts = opts;
-    api.state = function () {
-      return { fuel: S.fuel, lit: S.lit, f: S.f, o2: S.o2, o2flow: S.o2flow, cloche: S.cloche, closed: S.closed, cover: S.cover, wet: S.wet, removed: S.removed, valve: S.valve,
-        events: S.events.slice(), lastOut: S.lastOut, m: mass(), dm: mass() - S.mStart, litT: S.litT, litClosedT: S.litClosedT, outClosed: S.outClosed, busy: busy(), tri: triState() };
-    };
-    return api;
+  /* =====================================================================
+     Frotter deux silex : un silex fixe au sol, l'autre à glisser dessus. Chaque passage rapide fait jaillir des
+     étincelles vers le combustible ; au 4e, il s'enflamme. Partagé par la leçon 1 et le labo.
+     ===================================================================== */
+  var SIL_FIX = { dx: -138, dy: -17 };
+  function silexStrike(S, p, rel, fx, g, dir, onStrike) {
+    // S.sil : silex mobile { dx, dy } ; rel : position relative du pointeur ; renvoie true si un coup est porté
+    var fxp = { x: g.cx + SIL_FIX.dx, y: g.floor + SIL_FIX.dy };
+    var ddx = S.sil.dx - SIL_FIX.dx, inZone = Math.abs(ddx) < 50 && S.sil.dy > -78 && S.sil.dy < -22;
+    var crossed = S.silSide !== undefined && inZone && (ddx > 0) !== S.silSide;
+    var hit = inZone && (!S.silIn || crossed) && p.speed > 200 && S.silCool <= 0;
+    S.silIn = inZone; S.silSide = ddx > 0;
+    if (!hit) return false;
+    S.silCool = 0.14;
+    for (var i = 0; i < 24; i++) fx.spark(fxp.x + ddx * 0.3, fxp.y - 18, dir * (170 + Math.random() * 280), -40 - Math.random() * 170, 0.35 + Math.random() * 0.4);
+    onStrike();
+    return true;
+  }
+
+  // Silex lâché : il retombe au sol, à côté du silex fixe
+  function silexFall(S, dt) {
+    if (S.drag && S.drag.what === 'sil') return;
+    if (S.sil.dy < -19) {
+      S.sil.dy = Math.min(-19, S.sil.dy + dt * 520);
+      if (S.sil.dy === -19 && Math.abs(S.sil.dx - SIL_FIX.dx) < 66) S.sil.dx = SIL_FIX.dx - 70;
+    }
   }
 
   /* =====================================================================
      LEÇON 1 : LE TRIANGLE DU FEU (écran screen-cb1)
+     Étape 1 : classement (js/combustion-ex.js) ; 2 : allumer le bois avec les silex ; 3 : la cloche ;
+     4 : éteindre le feu (brumisateur, cloche, puis les bûches), avec les 3 jauges et le triangle assemblé.
      ===================================================================== */
-  var S1 = null;
-  function sc1() { if (!S1) S1 = Scene('cb1-scene', 'screen-cb1', { tri: true }); return S1; }
-  function triMode(on) { var s = $('screen-cb1'); if (s) s.classList.toggle('cb-trimode', !!on); }
-  var L1 = {
-    start: function () { triMode(false); Tri.quit(); sc1().reset({ fuel: 'bougie', tools: ['match'] }); },
-    candle: function () { sc1().reset({ fuel: 'bougie', tools: ['match'], hint: 'Clique sur « Allumette » pour approcher une allumette de la bougie.' }); },
-    cloche: function () { sc1().reset({ fuel: 'bougie', lit: true, tools: ['cloche', 'match'], hint: 'Pose la cloche en verre sur la bougie allumée, et regarde le dioxygène.' }); },
-    oxy: function () { sc1().reset({ fuel: 'charbon', tools: ['match', 'o2'], hint: 'Allume le charbon de bois, puis ouvre le robinet de dioxygène pur.' }); },
-    state: function () { return sc1().state(); }
-  };
-
-  /* =====================================================================
-     LEÇON 3 : LUTTER CONTRE LE FEU (écran screen-cb3), entraînement et Challenge « Éteindre un feu »
-     ===================================================================== */
-  var S3 = null;
-  function sc3() { if (!S3) S3 = Scene('cb3-scene', 'screen-cb3', { tri: true }); return S3; }
-  var WANT = { eau: 'de chaleur', cover: 'de comburant (l\'air)', remove: 'de combustible' };
-  var WHAT = { eau: 'la chaleur', cover: 'le comburant (l\'air)', remove: 'le combustible' };
-  var SCEN = {
-    bois: { fuel: 'bois', name: 'un feu de bois', wants: ['eau', 'cover', 'remove'] },
-    papier: { fuel: 'papier', name: 'une corbeille de papiers en feu', wants: ['eau', 'cover'] },
-    charbon: { fuel: 'charbon', name: 'un barbecue au charbon de bois', wants: ['eau', 'cover'] },
-    gaz: { fuel: 'gaz', name: 'une fuite de gaz enflammée sur un brûleur', wants: ['cover', 'remove'] },
-    huile: { fuel: 'huile', name: 'un feu de casserole d\'huile', wants: ['cover'] }
-  };
-  var Fight = (function () {
-    var cur = null;
-    function setup(sk, want, mode, h) {
-      var sc = SCEN[sk], S = sc3();
-      cur = { sk: sk, want: want, mode: mode, h: h || {}, ok: false, fails: 0 };
-      S.reset({ fuel: sc.fuel, lit: true, endless: true, tools: ['eau', 'cover', 'remove'],
-        hint: sk === 'huile' ? 'Éteins ce feu <b>sans danger</b>.' : 'Éteins le feu en le privant <b>' + WANT[want] + '</b>.' });
-      S.onOut = function (m) {
-        if (!cur || cur.ok || m === 'o2' || m === 'burnt') return;
-        if (sk === 'huile' ? m === 'cover' : m === want) {
-          cur.ok = true;
-          S.hint((sk === 'huile' ? 'Bravo : le couvercle étouffe le feu, privé de comburant. Il faut aussi couper la plaque.' : 'Bravo : tu as privé le feu ' + WANT[want] + '.'), 'ok');
-          confetti(document.querySelector('#cb3-scene .cb-stage'));
-          if (cur.h.onSolved) cur.h.onSolved();
-          showNext();
-        } else {
-          fail('Le feu s\'est éteint, mais tu l\'as privé ' + WANT[m] + ', pas ' + WANT[want] + '. Il repart : recommence !');
-          setTimeout(function () { if (cur && !cur.ok) S.rekindle(); }, 1500);
-        }
-      };
-      S.onEvent = function (e) {
-        if (!cur || cur.ok) return;
-        if (e === 'flare' || e === 'eau-gaz' || e === 'remove-no') fail(null);
-      };
-      showNext(true);
-      var q = $('cb3-q');
-      if (q) { q.hidden = mode === 'lesson' || mode === 'chal'; q.innerHTML = 'Voici ' + SCEN[sk].name + '. ' + (sk === 'huile' ? 'Éteins-le <b>sans danger</b>.' : 'Éteins-le en le privant <b>' + WANT[want] + '</b>.') + (mode === 'drill' ? ' <small class="rh-score" id="cb3-score"></small>' : ''); }
-      score();
-    }
-    function fail(msg) {
-      cur.fails++;
-      if (msg) sc3().hint(msg, 'bad');
-      if (cur.h.onFail) cur.h.onFail();
-    }
-    var tot = { ok: 0, n: 0 };
-    function score() { var s = $('cb3-score'); if (s) s.textContent = tot.n ? 'Feux éteints du premier coup : ' + tot.ok + ' / ' + tot.n : ''; }
-    function showNext(hide) {
-      var b = $('cb3-next');
-      if (!b) return;
-      if (hide || !cur || cur.mode !== 'drill') { b.hidden = true; return; }
-      tot.n++; if (!cur.fails) tot.ok++;
-      score();
-      b.hidden = false;
-    }
-    function drill() {
-      tot = { ok: 0, n: 0 };
-      next();
-    }
-    function next() {
-      var keys = Object.keys(SCEN), sk = pick(keys), want = pick(SCEN[sk].wants);
-      if (cur && cur.sk === sk && keys.length > 1) sk = pick(keys.filter(function (k) { return k !== cur.sk; }));
-      want = pick(SCEN[sk].wants);
-      setup(sk, want, 'drill');
-    }
-    function ask(h) {
-      var keys = Object.keys(SCEN), sk = pick(keys), want = pick(SCEN[sk].wants);
-      setup(sk, want, 'chal', h);
-      return sk === 'huile' ? 'Voici ' + SCEN[sk].name + ' : éteins-le <b>sans danger</b>.' : 'Voici ' + SCEN[sk].name + ' : éteins-le en le privant <b>' + WANT[want] + '</b>.';
-    }
-    function quit() { cur = null; if (S3) { S3.onOut = null; S3.onEvent = null; } var b = $('cb3-next'); if (b) b.hidden = true; var q = $('cb3-q'); if (q) q.hidden = true; }
-    function lesson(sk, want) { setup(sk, want, 'lesson'); }
-    return { setup: setup, drill: drill, next: next, ask: ask, quit: quit, lesson: lesson, state: function () { return { ok: !!(cur && cur.ok), sk: cur && cur.sk, want: cur && cur.want, fails: cur ? cur.fails : 0 }; } };
-  })();
-  var L3 = {
-    start: function () { Fight.quit(); sc3().reset({ fuel: 'bois', lit: true, endless: true, tools: ['eau', 'cover', 'remove'] }); },
-    fire: function (sk, want) { Fight.lesson(sk, want); },
-    state: function () { var s = sc3().state(); s.ok = Fight.state().ok; s.fails = Fight.state().fails; return s; }
-  };
-
-  /* =====================================================================
-     LEÇON 4 : LA MASSE ET LA COMBUSTION (écran screen-cb4)
-     ===================================================================== */
-  var S4 = null;
-  function sc4() { if (!S4) S4 = Scene('cb4-scene', 'screen-cb4', {}); return S4; }
-  var L4 = {
-    start: function () { sc4().reset({ fuel: 'bougie', scale: true, tools: ['match'] }); },
-    candle: function () { sc4().reset({ fuel: 'bougie', scale: true, tools: ['match'], hint: 'Le temps est accéléré : la bougie fond bien plus vite qu\'en vrai.' }); },
-    iron: function () { sc4().reset({ fuel: 'fer', scale: true, tools: ['match'], hint: 'La paille de fer est faite de fils de fer très fins.' }); },
-    closed: function () { sc4().reset({ fuel: 'fer', scale: true, tools: ['match', 'cloche'], hint: 'Allume la paille de fer, puis pose aussitôt la cloche : elle ferme le récipient, rien ne peut entrer ni sortir.' }); },
-    state: function () { return sc4().state(); }
-  };
-
-  /* =====================================================================
-     PAILLASSE « COMBUSTION » DU LABORATOIRE (écran screen-cblab)
-     ===================================================================== */
-  var SL = null;
-  function scL() { if (!SL) SL = Scene('cbl-scene', 'screen-cblab', { lab: true, tri: true, eq: true }); return SL; }
-  var Lab = {
-    start: function () {
-      scL().reset({ fuel: 'bougie', scale: true, tools: ['match', 'cloche', 'o2', 'eau', 'cover', 'remove'],
-        hint: 'Choisis un combustible, allume-le, puis étouffe-le, éteins-le ou nourris-le de dioxygène. La balance pèse tout ce qui est posé dessus.' });
-    },
-    state: function () { return scL().state(); },
-    act: function (a) { scL().act(a); },
-    reset: function (cfg) { scL().reset(cfg); }
-  };
-
-  /* =====================================================================
-     LE RÉACTEUR : modèles moléculaires et équation de combustion (écran screen-cb2)
-     ===================================================================== */
-  function D(atoms, bonds) { return { a: atoms.map(function (x) { return { e: x[0], x: x[1], y: x[2] }; }), b: bonds }; }
-  // Chaîne carbonée (propane, butane, éthane, éthanol) : les H au-dessus, en dessous et aux bouts
-  function chain(n, oh) {
-    var heavy = [], i, a = [], b = [], len = n + (oh ? 1 : 0);
-    for (i = 0; i < len; i++) { a.push([i < n ? 'C' : 'O', (i - (len - 1) / 2) * 1.05, 0]); if (i) b.push([i - 1, i]); heavy.push(i); }
-    function H(p, dx, dy) { a.push(['H', a[p][1] + dx, a[p][2] + dy]); b.push([p, a.length - 1]); }
-    for (i = 0; i < n; i++) { H(i, 0, -0.85); H(i, 0, 0.85); }
-    H(0, -0.85, 0);
-    if (oh) H(n, 0.8, -0.45); else H(n - 1, 0.85, 0);
-    return D(a, b);
-  }
-  var MDEF = {
-    O2: D([['O', -0.5, 0], ['O', 0.5, 0]], [[0, 1]]),
-    H2: D([['H', -0.36, 0], ['H', 0.36, 0]], [[0, 1]]),
-    H2O: D([['O', 0, -0.22], ['H', -0.74, 0.38], ['H', 0.74, 0.38]], [[0, 1], [0, 2]]),
-    CO2: D([['O', -1, 0], ['C', 0, 0], ['O', 1, 0]], [[0, 1], [1, 2]]),
-    CO: D([['C', -0.5, 0], ['O', 0.5, 0]], [[0, 1]]),
-    C: D([['C', 0, 0]], []),
-    CH4: D([['C', 0, 0], ['H', 0, -0.88], ['H', 0.88, 0], ['H', 0, 0.88], ['H', -0.88, 0]], [[0, 1], [0, 2], [0, 3], [0, 4]]),
-    Mg: D([['Mg', 0, 0]], []),
-    MgO: D([['Mg', -0.55, 0], ['O', 0.55, 0]], [[0, 1]]),
-    Fe: D([['Fe', 0, 0]], []),
-    Fe3O4: D([['Fe', -1.05, 0], ['Fe', 0, 0], ['Fe', 1.05, 0], ['O', -0.52, -0.78], ['O', 0.52, -0.78], ['O', -0.52, 0.78], ['O', 0.52, 0.78]],
-      [[0, 3], [0, 5], [1, 3], [1, 4], [1, 5], [1, 6], [2, 4], [2, 6]]),
-    C2H6: chain(2), C3H8: chain(3), C4H10: chain(4), C2H6O: chain(2, true)
-  };
-  var RAD = { H: 0.27, C: 0.36, O: 0.36, Mg: 0.42, Fe: 0.42 };
-  var COLS = { Fe: '#B07A4E' };
-  function atomCol(e) { if (COLS[e]) return COLS[e]; var u = window.Units && window.Units.getBySymbol(e); return u ? u.color : '#999'; }
-  var NAMES = { CH4: 'méthane', O2: 'dioxygène', CO2: 'dioxyde de carbone', H2O: 'eau', H2: 'dihydrogène', CO: 'monoxyde de carbone', C: 'carbone',
-    Mg: 'magnésium', MgO: 'oxyde de magnésium', Fe: 'fer', Fe3O4: 'oxyde de fer', C3H8: 'propane', C4H10: 'butane', C2H6O: 'éthanol', C2H6: 'éthane' };
-  // Équations de combustion : r et p = [formule, coefficient attendu] ; lvl 1 (niveau 4e), 2 (carburants, niveau 3e)
-  var EQS = [
-    { k: 'ch4', lvl: 1, r: [['CH4', 1], ['O2', 2]], p: [['CO2', 1], ['H2O', 2]], txt: 'La combustion du <b>méthane</b> (le gaz de ville)' },
-    { k: 'h2', lvl: 1, r: [['H2', 2], ['O2', 1]], p: [['H2O', 2]], txt: 'La combustion du <b>dihydrogène</b> : un moteur qui ne rejette que de l\'eau' },
-    { k: 'c', lvl: 1, r: [['C', 1], ['O2', 1]], p: [['CO2', 1]], txt: 'La combustion du <b>carbone</b> (charbon de bois)', lesson: 1 },
-    { k: 'cinc', lvl: 1, r: [['C', 2], ['O2', 1]], p: [['CO', 2]], txt: 'La combustion <b>incomplète</b> du carbone (pas assez de dioxygène) : elle produit du monoxyde de carbone, un gaz toxique' },
-    { k: 'co', lvl: 1, r: [['CO', 2], ['O2', 1]], p: [['CO2', 2]], txt: 'La combustion du <b>monoxyde de carbone</b>' },
-    { k: 'mg', lvl: 1, r: [['Mg', 2], ['O2', 1]], p: [['MgO', 2]], txt: 'La combustion du <b>magnésium</b> : une lumière blanche éblouissante' },
-    { k: 'c3h8', lvl: 2, r: [['C3H8', 1], ['O2', 5]], p: [['CO2', 3], ['H2O', 4]], txt: 'La combustion du <b>propane</b> (bouteille de camping)' },
-    { k: 'eth', lvl: 2, r: [['C2H6O', 1], ['O2', 3]], p: [['CO2', 2], ['H2O', 3]], txt: 'La combustion de l\'<b>éthanol</b> (alcool à brûler)' },
-    { k: 'c2h6', lvl: 2, r: [['C2H6', 2], ['O2', 7]], p: [['CO2', 4], ['H2O', 6]], txt: 'La combustion de l\'<b>éthane</b>' },
-    { k: 'c4h10', lvl: 2, r: [['C4H10', 2], ['O2', 13]], p: [['CO2', 8], ['H2O', 10]], txt: 'La combustion du <b>butane</b> (gaz des briquets)' },
-    { k: 'fe', lvl: 2, r: [['Fe', 3], ['O2', 2]], p: [['Fe3O4', 1]], txt: 'La combustion du <b>fer</b> (paille de fer)' }
-  ];
-  function eqByKey(k) { return EQS.filter(function (e) { return e.k === k; })[0]; }
-  function eqText(e, coefs) {
-    var sp = e.r.concat(e.p), i = 0;
-    function side(list) { return list.map(function (x) { var cf = coefs ? coefs[i++] : x[1]; return (cf > 1 ? cf + ' ' : '') + sub(x[0]); }).join(' + '); }
-    return side(e.r) + ' → ' + side(e.p);
-  }
-
-  var Rx = (function () {
-    var built = false, E = null, coefs = [], phase = 'edit', at = 0, mode = 'lesson', h = {}, flying = null, tot = { ok: 0, n: 0 }, fails = 0;
-    function species() { return E.r.map(function (x, i) { return { f: x[0], c: coefs[i], r: true, i: i }; }).concat(E.p.map(function (x, j) { return { f: x[0], c: coefs[E.r.length + j], r: false, i: E.r.length + j }; })); }
-    function counts() {
-      var L = {}, R = {};
-      species().forEach(function (s) {
-        MDEF[s.f].a.forEach(function (a) { var T = s.r ? L : R; T[a.e] = (T[a.e] || 0) + s.c; });
-      });
-      return { L: L, R: R };
-    }
-    function balanced() { var c = counts(); return Object.keys(c.L).concat(Object.keys(c.R)).every(function (k) { return c.L[k] === c.R[k]; }); }
-    function gcd(a, b) { while (b) { var t2 = a % b; a = b; b = t2; } return a; }
-    function minimal() { return coefs.reduce(gcd, 0) === 1; }
+  var L1 = (function () {
+    var built = false, tv = null, S = null, fx = FX(), t = 0, disc = {}, sorter = null, G = { cx: 280, floor: 356 };
+    var FIRE_Y = -70;                                     // centre du feu (relatif au sol)
+    function msg(h, k) { say($('cb1-msg'), h, k); }
     function build() {
       if (built) return;
       built = true;
-      $('cb2-host').innerHTML =
-        '<p class="rh-hint rh-q" id="rx-q" hidden></p>' +
-        '<div class="mv-stage cb-rx-stage"><canvas class="mv-cv" id="rx-cv"></canvas></div>' +
-        '<div class="rx-eq" id="rx-eq"></div><div class="rx-count" id="rx-count"></div>' +
-        '<p class="ex-feedback" id="rx-msg"></p>' +
-        '<div class="ex-actions"><button type="button" class="btn-primary" id="rx-go">Faire réagir</button>' +
-        '<button type="button" class="btn-primary" id="rx-next" hidden>Équation suivante</button></div>';
-      $('rx-eq').addEventListener('click', function (e) {
-        var b = e.target.closest('[data-d]');
-        if (!b || phase !== 'edit') return;
-        var i = +b.getAttribute('data-i');
-        coefs[i] = clamp(coefs[i] + +b.getAttribute('data-d'), 1, 15);
-        msg('');
-        render();
-      });
-      $('rx-go').addEventListener('click', react);
-      $('rx-next').addEventListener('click', function () { drillNext(); });
-      anim('screen-cb2', frame);
+      tv = TriView($('cb1-tri'));
+      Stage($('cb1-stage'), 'screen-cb1', { frame: frame, down: down, move: move, up: up, hover: hover });
     }
-    function msg(t2, kind) { var m = $('rx-msg'); m.innerHTML = t2 || ''; m.className = 'ex-feedback' + (kind ? ' ' + kind : ''); }
-    function render() {
-      var sp = species(), html = '', cnt = counts();
-      sp.forEach(function (s, n) {
-        if (n === E.r.length) html += '<span class="rx-op rx-op--arrow">→</span>';
-        else if (n) html += '<span class="rx-op">+</span>';
-        var tag = s.r ? (s.f === 'O2' ? '<span class="rx-tag rx-tag--oxy">comburant</span>' : '<span class="rx-tag rx-tag--fuel">combustible</span>') : '<span class="rx-tag">produit</span>';
-        html += '<div class="rx-sp"><div class="rx-step"><button type="button" data-i="' + s.i + '" data-d="-1" aria-label="Diminuer"' + (phase !== 'edit' || s.c <= 1 ? ' disabled' : '') + '>−</button>' +
-          '<span class="rx-coef' + (s.c === 1 ? ' rx-coef--one' : '') + '">' + s.c + '</span>' +
-          '<button type="button" data-i="' + s.i + '" data-d="1" aria-label="Augmenter"' + (phase !== 'edit' || s.c >= 15 ? ' disabled' : '') + '>+</button></div>' +
-          '<div class="rx-f">' + sub(s.f) + '</div><div class="rx-n">' + NAMES[s.f] + '</div>' + tag + '</div>';
-      });
-      $('rx-eq').innerHTML = html;
-      var els = [];
-      sp.forEach(function (s) { MDEF[s.f].a.forEach(function (a) { if (els.indexOf(a.e) < 0) els.push(a.e); }); });
-      $('rx-count').innerHTML = '<span class="rx-count__h">Atomes :</span>' + els.map(function (e) {
-        var l = cnt.L[e] || 0, r = cnt.R[e] || 0;
-        return '<span class="rx-chip ' + (l === r ? 'is-ok' : 'is-bad') + '"><b style="--ac:' + atomCol(e) + '">' + e + '</b> ' + l + ' <i>|</i> ' + r + '</span>';
-      }).join('') + '<span class="rx-count__legend">réactifs | produits</span>';
-      $('rx-go').hidden = phase !== 'edit';
+    function view(v) { $('cb1-host').setAttribute('data-view', v); }
+    function fresh(mode) {
+      S = { mode: mode, logs: [1, 1, 1, 1, 1], lit: false, f: 0, oxy: 1, heat: 1, strikes: 0, emberT: 0, igniteT: -1, sil: { dx: -208, dy: -19 }, silIn: false, silCool: 0,
+        cloche: null, spray: null, drag: null, out: null, relightT: -1, relightWhat: null, used: {}, idle: 0, hinted: false, done4: false, sorted: false, flying: [], asmT: 0, chal: false };
+      fx.clear(); msg('');
     }
-    // Disposition des molécules : une colonne par substance, les molécules en grille ; la même échelle partout
-    function layout(w, h2) {
-      var n = w < 520, sp = species(), pad = 10, zones = [];
-      var R = sp.filter(function (s) { return s.r; }), P = sp.filter(function (s) { return !s.r; });
-      function zone(list, x0, y0, x1, y1) {
-        var cw = (x1 - x0) / list.length;
-        list.forEach(function (s, i) { zones.push({ s: s, x0: x0 + i * cw, x1: x0 + (i + 1) * cw, y0: y0, y1: y1 }); });
-      }
-      var top = 26;
-      if (n) { zone(R, pad, top, w - pad, h2 / 2 - 14); zone(P, pad, h2 / 2 + top - 6, w - pad, h2 - pad); }
-      else { zone(R, pad, top, w / 2 - 26, h2 - pad); zone(P, w / 2 + 26, top, w - pad, h2 - pad); }
-      var best = 99;
-      zones.forEach(function (z) {
-        var d = MDEF[z.s.f], bb = bbox(d), mw = bb.w + 0.55, mh = bb.h + 0.55, c = z.s.c, s = 0;
-        for (var cols = 1; cols <= c; cols++) {
-          var rows = Math.ceil(c / cols), sc = Math.min((z.x1 - z.x0) / (cols * mw), (z.y1 - z.y0) / (rows * mh));
-          if (sc > s) { s = sc; z.cols = cols; }
+    function comb() { return S.logs.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0) / 5; }
+    function rel(p, g) { return { x: p.x - g.cx, y: p.y - g.floor }; }
+    function hitSil(r) { return dist(r.x, r.y, S.sil.dx, S.sil.dy) < 40; }
+    function hitCloche(r, C) { return C.dx !== null && r.x > C.dx - C.w / 2 && r.x < C.dx + C.w / 2 && r.y > C.dy - C.h - 12 && r.y < C.dy; }
+    function hitSpray(r, P) { return P.dx !== null && r.x > P.dx - 34 && r.x < P.dx + 30 && r.y > P.dy - 122 && r.y < P.dy; }
+    function logsFree() { return S.mode === 'fight' && S.used.spray && S.used.cloche && S.lit && S.relightT < 0; }
+    function hover(p, g) {
+      var r = rel(p, g);
+      if (S.mode === 'silex') return hitSil(r);
+      if (S.cloche && !S.cloche.placed && !S.cloche.anim && hitCloche(r, S.cloche)) return true;
+      if (S.spray && !S.spray.anim && hitSpray(r, S.spray)) return true;
+      if (logsFree()) for (var i = 0; i < 5; i++) if (S.logs[i] && dist(r.x, r.y, LOGS[i][0], LOGS[i][1]) < LOG_R + 4) return true;
+      return false;
+    }
+    function down(p, g) {
+      var r = rel(p, g);
+      S.idle = 0;
+      if (S.mode === 'silex' && hitSil(r)) { S.drag = { what: 'sil', ox: r.x - S.sil.dx, oy: r.y - S.sil.dy }; return true; }
+      var C = S.cloche;
+      if (C && !C.placed && !C.anim && hitCloche(r, C)) { S.drag = { what: 'cloche', ox: r.x - C.dx, oy: r.y - C.dy }; return true; }
+      var P = S.spray;
+      if (P && !P.anim && hitSpray(r, P)) { S.drag = { what: 'spray', ox: r.x - P.dx, oy: r.y - P.dy }; return true; }
+      if (logsFree()) {
+        for (var i = 4; i >= 0; i--) {
+          if (S.logs[i] && dist(r.x, r.y, LOGS[i][0], LOGS[i][1]) < LOG_R + 4) {
+            S.logs[i] = 0;
+            S.drag = { what: 'log', i: i, dx: LOGS[i][0], dy: LOGS[i][1], ox: r.x - LOGS[i][0], oy: r.y - LOGS[i][1] };
+            return true;
+          }
         }
-        best = Math.min(best, s);
+      }
+      return false;
+    }
+    function move(p, g) {
+      var d = S.drag, r = rel(p, g);
+      if (!d) return;
+      var lim = g.W / 2 - 20;
+      if (d.what === 'sil') {
+        S.sil.dx = clamp(r.x - d.ox, -lim, lim); S.sil.dy = clamp(r.y - d.oy, -g.floor + 30, -19);
+        silexStrike(S, p, r, fx, g, 1, strike);
+      } else if (d.what === 'cloche') {
+        S.cloche.dx = clamp(r.x - d.ox, -lim, lim); S.cloche.dy = clamp(r.y - d.oy, -g.floor + S.cloche.h + 10, 0);
+      } else if (d.what === 'spray') {
+        S.spray.dx = clamp(r.x - d.ox, -lim, lim); S.spray.dy = clamp(r.y - d.oy, -g.floor + 130, 0);
+      } else if (d.what === 'log') {
+        d.dx = clamp(r.x - d.ox, -lim, lim); d.dy = clamp(r.y - d.oy, -g.floor + 30, -LOG_R);
+      }
+    }
+    function up() {
+      var d = S.drag;
+      S.drag = null;
+      if (!d) return;
+      if (d.what === 'cloche') {
+        var C = S.cloche;
+        if (Math.abs(C.dx) < 105) { C.anim = { k: 'snap', t: 0, fx: C.dx, fy: C.dy }; }
+        else C.anim = { k: 'drop', t: 0, fy: C.dy };
+      } else if (d.what === 'spray') S.spray.anim = { k: 'drop', t: 0, fy: S.spray.dy };
+      else if (d.what === 'log') {
+        if (dist(d.dx, d.dy, 0, -45) > 120) {
+          S.flying.push({ dx: d.dx, dy: d.dy, t: 0, i: d.i });
+          if (comb() <= 0) out('fuel');
+        } else S.logs[d.i] = 1;
+      }
+    }
+    function strike() {
+      S.strikes++;
+      if (S.strikes === 2) for (var i = 0; i < 6; i++) fx.smoke(G.cx - 50, G.floor - 40, { a: 0.18, spread: 20 });
+      if (S.strikes >= 4 && S.igniteT < 0 && !S.lit) S.igniteT = 0.3;
+    }
+    function out(why) {
+      if (!S.lit) return;
+      S.lit = false; S.out = why;
+      if (S.mode === 'cloche' && why === 'oxy') {
+        disc.oxy = 1;
+        msg('Sous la cloche, le dioxygène de l\'air (le <b>comburant</b>) s\'épuise : le feu faiblit, puis s\'éteint.', 'ok');
+      }
+      if (S.mode === 'fight') {
+        if (why === 'heat') { msg('Le brumisateur refroidit le feu : privé de <b>chaleur</b>, il s\'éteint…'); S.relightT = 1.7; S.relightWhat = 'spray'; }
+        else if (why === 'oxy') { msg('Sous la cloche, privé de <b>comburant</b>, le feu s\'éteint…'); S.relightT = 1.7; S.relightWhat = 'cloche'; }
+        else if (why === 'fuel') { S.done4 = true; msg('Plus de <b>combustible</b> : le feu s\'éteint pour de bon !', 'ok'); }
+      }
+    }
+    function relight() {
+      S.relightT = -1;
+      if (S.relightWhat === 'spray') { S.spray.anim = { k: 'leave', t: 0, fx: S.spray.dx, fy: S.spray.dy }; S.used.spray = true; S.heat = 1; }
+      else { S.cloche.anim = { k: 'leave', t: 0, fx: S.cloche.dx, fy: S.cloche.dy }; S.cloche.placed = false; S.cloche.lifting = true; S.used.cloche = true; S.oxy = 1; }
+      S.lit = true; S.f = 0.35; S.out = null; S.idle = 0;
+      for (var i = 0; i < 46; i++) fx.flame(G.cx + (Math.random() - 0.5) * 90, G.floor + FIRE_Y + 20, 1.6, { burst: true, ax: G.cx });
+      if (S.used.spray && S.used.cloche) msg('Le feu est reparti… et il ne te reste plus d\'outil pour l\'éteindre !');
+      else if (S.relightWhat === 'spray') msg('Le feu est reparti ! Le brumisateur est vide : éteins le feu d\'une autre façon.');
+      else msg('Le feu est reparti ! Éteins-le d\'une autre façon.');
+    }
+
+    function frame(c, g, dt) {
+      t += dt; G = g;
+      var X = g.cx, F = g.floor, i;
+      S.silCool -= dt;
+      if (S.mode === 'silex') silexFall(S, dt);
+      // animations des objets (places de départ : la cloche à gauche, le brumisateur à droite)
+      var C = S.cloche, P = S.spray;
+      if (C && C.dx === null) C.dx = -Math.min(200, g.W / 2 - C.w / 2 - 6);
+      if (P && P.dx === null) P.dx = Math.min(205, g.W / 2 - 36);
+      if (C && C.anim) {
+        var A = C.anim; A.t += dt;
+        if (A.k === 'snap') { var k = ease(A.t / 0.3); C.dx = lerp(A.fx, 0, k); C.dy = lerp(A.fy, 0, k); if (A.t >= 0.3) { C.anim = null; C.placed = true; } }
+        else if (A.k === 'drop') { C.dy = lerp(A.fy, 0, ease(A.t / 0.25)); if (A.t >= 0.25) C.anim = null; }
+        else if (A.k === 'leave') { var k2 = ease(A.t / 0.9); C.dy = lerp(A.fy, -g.floor - 60, k2); C.dx = A.fx - k2 * 160; if (A.t >= 0.9) { S.cloche = C = null; } }
+      }
+      if (P && P.anim) {
+        var B = P.anim; B.t += dt;
+        if (B.k === 'drop') { P.dy = lerp(B.fy, 0, ease(B.t / 0.25)); if (B.t >= 0.25) P.anim = null; }
+        else if (B.k === 'leave') { var k3 = ease(B.t / 0.8); P.dx = B.fx + k3 * (g.W / 2 + 120); P.dy = lerp(B.fy, -60, Math.sin(k3 * Math.PI)); if (B.t >= 0.8) { S.spray = P = null; } }
+      }
+      // allumage par les silex
+      if (S.igniteT >= 0) { S.igniteT -= dt; if (S.igniteT < 0) { S.lit = true; S.f = 0.15; S.heat = 1; disc.heat = 1; msg('Les étincelles apportent la <b>chaleur</b> : le bois s\'enflamme !', 'ok'); } }
+      if (S.strikes >= 3 && !S.lit) S.emberT += dt;
+      // le feu
+      var covered = !!(C && C.placed && !C.lifting), cb = comb(), spraying = false;
+      var noz = P ? { x: X + P.dx - 27, y: F + P.dy - 108 } : null;
+      if (noz && !P.anim && S.lit && dist(noz.x, noz.y, X, F + FIRE_Y) < 150) spraying = true;
+      if (S.lit && dt) {
+        if (covered) S.oxy = Math.max(0, S.oxy - dt * (S.mode === 'fight' ? 0.24 : 0.17));
+        if (spraying) S.heat = Math.max(0, S.heat - dt * 0.32);
+        if (cb <= 0) out('fuel');
+        else if (S.oxy <= 0.02) out('oxy');
+        else if (S.heat <= 0.01) out('heat');
+      }
+      if (S.relightT >= 0 && dt) { S.relightT -= dt; if (S.relightT < 0) relight(); }
+      var T = S.lit ? (cb > 0 ? 0.4 + 0.6 * cb : 0) * clamp(S.oxy, 0, 1.6) * clamp(S.heat * 1.3, 0, 1) : 0;
+      S.f += (T - S.f) * Math.min(1, dt * 3);
+      // indice : plus d'outil, 10 s sans rien faire
+      if (S.mode === 'fight' && S.used.spray && S.used.cloche && S.lit && !S.drag && dt) {
+        S.idle += dt;
+        if (S.idle > 10 && !S.hinted) { S.hinted = true; msg('Indice : on peut aussi priver le feu de son <b>combustible</b>.'); }
+      }
+      // dessin
+      room(c, g);
+      if (S.mode === 'silex') drawSilex(c, X + SIL_FIX.dx, F + SIL_FIX.dy, 1.15, 0);
+      var skip = S.drag && S.drag.what === 'log' ? S.drag.i : -1;
+      var fp = drawPile(c, X, F, S.logs, S.lit && S.f > 0.1, t, skip);
+      if (S.emberT > 0 && !S.lit) glow(c, X - 50, F - 40, 26 + 6 * Math.sin(t * 6), 0.55);
+      if (S.emberT > 0 && !S.lit && dt && Math.random() < dt * 5) fx.smoke(X - 50, F - 46, { a: 0.18, spread: 12 });
+      var ceil = covered ? F - C.h + 26 : undefined;
+      if (S.lit && !fp.none) {
+        burn(fx, dt, fp.x, fp.y, fp.w, S.f, { ceil: ceil });
+        glow(c, fp.x, fp.y - 30, 150 * Math.min(S.f, 1.4), 0.3);
+      }
+      if (!S.lit && S.out && dt && Math.random() < dt * 3 && S.out !== 'fuel') fx.smoke(X, F - 60, { a: 0.2, ceil: ceil });
+      if (spraying && dt) for (i = 0; i < 5; i++) fx.mist(noz.x, noz.y, (X - noz.x) * (1.3 + Math.random() * 0.6), (F + FIRE_Y - noz.y) * (1.2 + Math.random() * 0.5) + (Math.random() - 0.5) * 60, '170,210,255', 3);
+      fx.step(dt);
+      fx.drawBack(c);
+      fx.draw(c);
+      if (C) drawCloche(c, X + C.dx, F + C.dy, C.w, C.h, 1);
+      if (P) drawSpray(c, X + P.dx, F + P.dy, 1, -1);
+      if (S.mode === 'silex') drawSilex(c, X + S.sil.dx, F + S.sil.dy, 1, -0.25);
+      S.flying = S.flying.filter(function (L) {
+        L.t += dt;
+        var a = L.t < 1 ? 1 : clamp(1 - (L.t - 1) / 0.5, 0, 1);
+        c.save(); c.globalAlpha = a; logEnd(c, X + L.dx, F + L.dy, LOG_R, 0.15, 0); c.restore();
+        return L.t < 1.5;
       });
-      var S = Math.min(best, 30), mols = [];
-      zones.forEach(function (z) {
-        var d = MDEF[z.s.f], bb = bbox(d), mw = (bb.w + 0.55) * S, mh = (bb.h + 0.55) * S, c = z.s.c, cols = 1, s2 = 0;
-        for (var cc = 1; cc <= c; cc++) { var rows2 = Math.ceil(c / cc), sc2 = Math.min((z.x1 - z.x0) / (cc * mw), (z.y1 - z.y0) / (rows2 * mh)); if (sc2 > s2) { s2 = sc2; cols = cc; } }
-        var rows = Math.ceil(c / cols), gx = (z.x0 + z.x1) / 2 - cols * mw / 2, gy = (z.y0 + z.y1) / 2 - rows * mh / 2;
-        for (var m = 0; m < c; m++) {
-          var cx = gx + (m % cols + 0.5) * mw, cy = gy + (Math.floor(m / cols) + 0.5) * mh, ox = (bb.x0 + bb.x1) / 2, oy = (bb.y0 + bb.y1) / 2;
-          mols.push({ r: z.s.r, f: z.s.f, b: d.b, a: d.a.map(function (a) { return { e: a.e, x: cx + (a.x - ox) * S, y: cy + (a.y - oy) * S }; }) });
-        }
-      });
-      return { S: S, mols: mols, n: n };
+      if (S.drag && S.drag.what === 'log') logEnd(c, X + S.drag.dx, F + S.drag.dy, LOG_R, 0.1, 0.3);
+      if (S.mode === 'fight') {
+        gauges(c, g, { fuel: cb, oxy: S.oxy, heat: S.heat }, t);
+        S.asmT += dt;
+        if (S.asmT < 0.7) tv.set('parts', { fuel: 1, oxy: 1, heat: 1 });
+        else tv.set('live', { fuel: cb > 0, oxy: S.oxy > 0.02, heat: S.heat > 0.01, fire: S.lit });
+      } else tv.set('parts', disc);
     }
-    function bbox(d) {
-      var x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-      d.a.forEach(function (a) { var r = RAD[a.e] || 0.4; x0 = Math.min(x0, a.x - r); x1 = Math.max(x1, a.x + r); y0 = Math.min(y0, a.y - r); y1 = Math.max(y1, a.y + r); });
-      return { x0: x0, x1: x1, y0: y0, y1: y1, w: x1 - x0, h: y1 - y0 };
+
+    // Étapes de la leçon (setup) ; l'étape 1 (classement) utilise Combustion.Sort (js/combustion-ex.js)
+    function step1() {
+      build(); fresh('sort'); disc = {}; view('sort');
+      $('cb1-host').classList.remove('cb-chal');
+      if (!sorter) sorter = window.Combustion.Sort($('cb1-sort'));
+      sorter.deal(window.Combustion.SORT_LESSON(), { onDone: function () { S.sorted = true; disc.fuel = 1; tv.set('parts', disc); } });
+      tv.set('parts', disc);
     }
-    function atom(c, x, y, e, S, alpha) {
-      var r = (RAD[e] || 0.4) * S, col = atomCol(e);
-      c.globalAlpha = alpha;
-      var gr = c.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-      gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.25, col); gr.addColorStop(1, shade(col));
-      c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(40,40,40,.35)'; c.lineWidth = 1; c.stroke();
-      c.globalAlpha = 1;
+    function step2() { build(); fresh('silex'); disc = { fuel: 1 }; view('stage'); }
+    function step3() { build(); fresh('cloche'); disc = { fuel: 1, heat: 1 }; view('stage'); S.lit = true; S.f = 1; S.cloche = { dx: null, dy: 0, w: 164, h: 196, placed: false }; }
+    function step4() {
+      build(); fresh('fight'); disc = { fuel: 1, oxy: 1, heat: 1 }; view('stage');
+      S.lit = true; S.f = 1;
+      S.cloche = { dx: null, dy: 0, w: 164, h: 196, placed: false };
+      S.spray = { dx: null, dy: 0 };
     }
-    function shade(hex) {
-      var n2 = parseInt(hex.slice(1), 16), r = (n2 >> 16) & 255, g = (n2 >> 8) & 255, b = n2 & 255;
-      return 'rgb(' + Math.round(r * 0.6) + ',' + Math.round(g * 0.6) + ',' + Math.round(b * 0.6) + ')';
-    }
-    function bonds(c, m, S, alpha) {
-      if (alpha <= 0) return;
-      c.strokeStyle = 'rgba(110,116,122,' + alpha + ')'; c.lineWidth = Math.max(2, S * 0.16); c.lineCap = 'round';
-      m.b.forEach(function (p) { c.beginPath(); c.moveTo(m.a[p[0]].x, m.a[p[0]].y); c.lineTo(m.a[p[1]].x, m.a[p[1]].y); c.stroke(); });
-    }
-    function frame(dt) {
-      if (!E) return;
-      var Fx = fit($('rx-cv')), c = Fx.c, w = Fx.w, h2 = Fx.h, L = layout(w, h2);
-      var gr = c.createLinearGradient(0, 0, 0, h2);
-      gr.addColorStop(0, '#FFFAF2'); gr.addColorStop(1, '#F6E7D3');
-      c.fillStyle = gr; c.fillRect(0, 0, w, h2);
-      var fs = Math.max(12, Math.round(w / 46));
-      c.font = '800 ' + fs + 'px Nunito, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#8A5A2B';
-      if (L.n) { c.fillText('Réactifs', w / 2, 18); c.fillText('Produits', w / 2, h2 / 2 + 12); c.fillText('↓', w - 18, h2 / 2 + 4); }
-      else {
-        c.fillText('Réactifs (état initial)', w / 4, 18); c.fillText('Produits (état final)', w * 0.75, 18);
-        c.fillStyle = '#C8661B'; c.font = '900 ' + Math.round(fs * 2) + 'px Nunito, sans-serif'; c.fillText('→', w / 2, h2 / 2 + fs * 0.6);
-      }
-      var R = L.mols.filter(function (m) { return m.r; }), P = L.mols.filter(function (m) { return !m.r; });
-      if (phase === 'anim' && flying) {
-        at += dt;
-        var k = clamp(at / 1.9, 0, 1), e = ease(clamp((k - 0.12) / 0.76, 0, 1));
-        R.forEach(function (m) { bonds(c, m, L.S, clamp(1 - k * 5, 0, 1)); });
-        P.forEach(function (m) { bonds(c, m, L.S, clamp((k - 0.85) / 0.15, 0, 1)); });
-        flying.forEach(function (p) {
-          var x = lerp(p.a.x, p.b.x, e), y = lerp(p.a.y, p.b.y, e) - Math.sin(e * Math.PI) * 26 * (L.n ? 0.6 : 1) * (0.6 + p.j);
-          atom(c, x, y, p.e, L.S, 1);
-        });
-        if (k >= 1) { phase = 'done'; flying = null; done(); }
-        return;
-      }
-      if (phase === 'done') { P.forEach(function (m) { bonds(c, m, L.S, 1); m.a.forEach(function (a) { atom(c, a.x, a.y, a.e, L.S, 1); }); }); return; }
-      R.forEach(function (m) { bonds(c, m, L.S, 1); m.a.forEach(function (a) { atom(c, a.x, a.y, a.e, L.S, 1); }); });
-      P.forEach(function (m) { bonds(c, m, L.S, 0.25); m.a.forEach(function (a) { atom(c, a.x, a.y, a.e, L.S, 0.28); }); });
-    }
-    function react() {
-      if (phase !== 'edit') return;
-      if (!balanced()) {
-        var cnt = counts(), miss = [];
-        Object.keys(cnt.L).forEach(function (e) {
-          var l = cnt.L[e] || 0, r = cnt.R[e] || 0;
-          if (l < r) miss.push('il manque ' + (r - l) + ' atome' + (r - l > 1 ? 's' : '') + ' ' + (e === 'O' || e === 'H' ? (e === 'O' ? 'd\'oxygène' : 'd\'hydrogène') : 'de ' + nameOf(e)) + ' dans les réactifs');
-          if (l > r) miss.push('il manque ' + (l - r) + ' atome' + (l - r > 1 ? 's' : '') + ' ' + (e === 'O' || e === 'H' ? (e === 'O' ? 'd\'oxygène' : 'd\'hydrogène') : 'de ' + nameOf(e)) + ' dans les produits');
-        });
-        msg('Impossible : ' + miss.join(', ') + '. Les atomes doivent être les mêmes des deux côtés.', 'error');
-        shake($('rx-count')); fails++;
-        if (h.onFail) h.onFail();
-        return;
-      }
-      if (!minimal()) { msg('Les atomes sont bien équilibrés, mais utilise les plus petits coefficients possibles.', 'error'); fails++; if (h.onFail) h.onFail(); return; }
-      var Fx = $('rx-cv').getBoundingClientRect(), L = layout(Math.round(Fx.width), Math.round(Fx.height));
-      var ra = [], pa = [];
-      L.mols.forEach(function (m) { m.a.forEach(function (a) { (m.r ? ra : pa).push({ e: a.e, x: a.x, y: a.y }); }); });
-      var byE = {};
-      pa.forEach(function (a) { (byE[a.e] = byE[a.e] || []).push(a); });
-      Object.keys(byE).forEach(function (e) { byE[e].sort(function (p, q) { return p.x - q.x || p.y - q.y; }); });
-      var rs = ra.slice().sort(function (p, q) { return p.x - q.x || p.y - q.y; }), used = {};
-      flying = rs.map(function (a, i) { used[a.e] = (used[a.e] || 0); return { e: a.e, a: a, b: byE[a.e][used[a.e]++], j: hash(i) }; });
-      phase = 'anim'; at = 0;
-      msg('');
-      render();
-    }
-    function nameOf(e) { var u = window.Units && window.Units.getBySymbol(e); return u ? u.name.toLowerCase() : e; }
-    function done() {
-      render();
-      msg(mode === 'lesson' ? 'Les atomes des réactifs se sont <b>réarrangés</b> : on retrouve exactement les mêmes atomes dans les produits.' : 'Bravo, l\'équation est équilibrée !', 'success');
-      confetti($('rx-msg'));
-      if (mode === 'drill') { tot.n++; if (!fails) tot.ok++; $('rx-next').hidden = false; score(); }
-      if (h.onSolved) h.onSolved();
-    }
-    function score() { var s = $('rx-score'); if (s) s.textContent = tot.n ? 'Équilibrées du premier coup : ' + tot.ok + ' / ' + tot.n : ''; }
-    function load(e, m, hooks) {
-      build();
-      E = e; mode = m; h = hooks || {}; fails = 0;
-      coefs = e.r.concat(e.p).map(function () { return 1; });
-      phase = 'edit'; flying = null;
-      msg('');
-      $('rx-next').hidden = true;
-      var q = $('rx-q');
-      q.hidden = m === 'chal';
-      q.innerHTML = e.txt + '. Règle les coefficients pour équilibrer l\'équation, puis fais réagir.' + (m === 'drill' ? ' <small class="rh-score" id="rx-score"></small>' : '');
-      score();
-      render();
-    }
-    function drillNext() {
-      var pool = EQS.filter(function (x) { return !x.lesson && (!E || x.k !== E.k); });
-      load(pick(pool), 'drill');
+    // Challenge : classer quelques objets (h = { onSolved, onFail })
+    function sortChallenge(h) {
+      build(); fresh('sort'); view('sort');
+      $('cb1-host').classList.add('cb-chal');
+      if (!sorter) sorter = window.Combustion.Sort($('cb1-sort'));
+      sorter.deal(window.Combustion.SORT_CHAL(), { onDone: h.onSolved, onBad: h.onFail });
     }
     return {
-      lesson: function (k) { load(eqByKey(k), 'lesson'); },
-      drill: function () { tot = { ok: 0, n: 0 }; E = null; drillNext(); },
-      ask: function (lvl, hooks) {
-        var e = pick(EQS.filter(function (x) { return x.lvl === lvl && !x.lesson; }));
-        load(e, 'chal', hooks);
-        return e.txt;
-      },
-      quit: function () { h = {}; },
-      state: function () { return { key: E && E.k, coefs: coefs.slice(), balanced: E ? balanced() : false, reacted: phase === 'done', phase: phase }; },
-      set: function (arr) { if (phase === 'edit') { coefs = arr.slice(); render(); } },
-      react: react
+      start: function () { build(); fresh('sort'); disc = {}; view('sort'); $('cb1-host').classList.remove('cb-chal'); tv.set('parts', disc); },
+      step1: step1, step2: step2, step3: step3, step4: step4, sortChallenge: sortChallenge,
+      quit: function () { if (built) $('cb1-host').classList.remove('cb-chal'); if (sorter) sorter.quit(); },
+      state: function () { if (!S) return {}; return { mode: S.mode, sorted: S.sorted, lit: S.lit, f: S.f, out: S.out, done4: S.done4, strikes: S.strikes, oxy: S.oxy, heat: S.heat, comb: comb(), used: S.used }; },
+      _S: function () { return S; }
     };
   })();
-  var L2 = {
-    start: function () { Rx.lesson('ch4'); },
-    eq: function (k) { Rx.lesson(k); },
-    state: function () { return Rx.state(); }
-  };
 
   /* =====================================================================
-     LE TRIANGLE D'UNE SITUATION : combustible, comburant, source de chaleur (écran screen-cb1)
+     LEÇON « LA CONSERVATION DE LA MASSE » : la scène (écran screen-cb3)
+     Une balance ; une boîte d'allumettes et une allumette à glisser sur le frottoir, puis sur la mèche ou la paille
+     de fer ; une grande cloche, suspendue au-dessus, à descendre sur la balance ; des jauges en grammes (étape 5).
      ===================================================================== */
-  var SITU = [
-    { t: 'Un <b>barbecue</b> : on allume le charbon de bois avec une allumette, à l\'air libre.', fuel: 'le charbon de bois', oxy: 'le dioxygène de l\'air', heat: 'la flamme de l\'allumette', x: 'la grille du barbecue' },
-    { t: 'Une <b>gazinière</b> : le gaz de ville sort du brûleur et l\'allumeur fait une étincelle.', fuel: 'le gaz de ville (méthane)', oxy: 'le dioxygène de l\'air', heat: 'l\'étincelle de l\'allumeur', x: 'la casserole' },
-    { t: 'Une <b>bougie d\'anniversaire</b> qu\'on allume avec un briquet.', fuel: 'la cire de la bougie', oxy: 'le dioxygène de l\'air', heat: 'la flamme du briquet', x: 'le gâteau' },
-    { t: 'Un <b>moteur de voiture</b> : l\'essence brûle avec l\'air aspiré, grâce à l\'étincelle de la bougie d\'allumage.', fuel: 'l\'essence', oxy: 'le dioxygène de l\'air aspiré', heat: 'l\'étincelle de la bougie d\'allumage', x: 'le dioxyde de carbone' },
-    { t: 'Le moteur d\'une <b>fusée</b> : du dihydrogène et du dioxygène liquide, enflammés par une étincelle.', fuel: 'le dihydrogène', oxy: 'le dioxygène liquide', heat: 'l\'étincelle', x: 'l\'eau' },
-    { t: 'Un <b>feu de forêt</b> : la foudre tombe sur des arbres secs.', fuel: 'les arbres secs', oxy: 'le dioxygène de l\'air', heat: 'la foudre', x: 'la pluie' },
-    { t: 'De la <b>paille de fer</b> qui brûle dans l\'air quand on la touche avec les bornes d\'une pile.', fuel: 'la paille de fer', oxy: 'le dioxygène de l\'air', heat: 'la pile qui chauffe les fils de fer', x: 'l\'eau' },
-    { t: 'Un morceau de <b>charbon</b> chauffé au bec à gaz, puis plongé dans un flacon de dioxygène pur : il brille encore plus fort.', fuel: 'le charbon (carbone)', oxy: 'le dioxygène pur', heat: 'le bec à gaz qui l\'a chauffé', x: 'le flacon' },
-    { t: 'Une <b>allumette</b> qu\'on frotte sur le grattoir de sa boîte.', fuel: 'le bois de l\'allumette', oxy: 'le dioxygène de l\'air', heat: 'le frottement sur le grattoir', x: 'la boîte d\'allumettes' },
-    { t: 'Un <b>feu de cheminée</b> qu\'on démarre avec du papier enflammé.', fuel: 'les bûches de bois', oxy: 'le dioxygène de l\'air', heat: 'le papier enflammé', x: 'la fumée' }
-  ];
-  var ROLES = [['fuel', 'Combustible'], ['oxy', 'Comburant'], ['heat', 'Source de chaleur']];
-  var Tri = (function () {
-    var cur = null, mode = 'drill', h = {}, tot = { ok: 0, n: 0 }, last = -1;
-    function load(m, hooks) {
-      mode = m; h = hooks || {};
-      triMode(true);
-      var i; do { i = rnd(SITU.length); } while (i === last && SITU.length > 1);
-      last = i;
-      var s = SITU[i], items = shuffle([s.fuel, s.oxy, s.heat, s.x]);
-      cur = { s: s, items: items, sel: {}, done: false, fails: 0 };
-      var box = $('cb1-tri');
-      box.innerHTML = '<p class="rh-hint rh-q cb-triq__q">' + s.t + (mode === 'drill' ? ' <small class="rh-score" id="cbt-score"></small>' : '') + '</p>' +
-        '<div class="cb-triq__tri">' + triSVG({ fuel: 1, oxy: 1, heat: 1, fire: 1 }) + '</div>' +
-        '<div class="cb-triq__rows">' + ROLES.map(function (r) {
-          return '<div class="cb-triq__row" data-role="' + r[0] + '"><span class="cb-triq__lab cb-triq__lab--' + r[0] + '">' + r[1] + '</span><div class="cb-chips">' +
-            items.map(function (it, j) { return '<button type="button" class="cb-chip" data-j="' + j + '">' + it + '</button>'; }).join('') + '</div></div>';
-        }).join('') + '</div><p class="ex-feedback" id="cbt-msg"></p>' +
-        '<div class="ex-actions"><button type="button" class="btn-primary" id="cbt-ok" disabled>Valider</button>' +
-        '<button type="button" class="btn-primary" id="cbt-next" hidden>Situation suivante</button></div>';
-      score();
+  var MS = (function () {
+    var built = false, S = null, fx = FX(), t = 0;
+    var CANDLE_HOLD = 40, DISH = 50, FE = 21, GAIN = 8, O2_IN = 16;   // 21 g de fer + 8 g de dioxygène → 29 g d'oxyde de fer
+    function msg(h, k) { say($('cb3-msg'), h, k); }
+    function build() {
+      if (built) return;
+      built = true;
+      Stage($('cb3-scene'), 'screen-cb3', { frame: frame, down: down, move: move, up: up, hover: hover });
     }
-    function score() { var s = $('cbt-score'); if (s) s.textContent = tot.n ? 'Réussies du premier coup : ' + tot.ok + ' / ' + tot.n : ''; }
-    function click(e) {
-      if (!cur || cur.done) return;
-      var b = e.target.closest('.cb-chip');
-      if (b) {
-        var row = b.closest('[data-role]'), role = row.getAttribute('data-role');
-        cur.sel[role] = +b.getAttribute('data-j');
-        row.querySelectorAll('.cb-chip').forEach(function (x) { x.classList.toggle('on', x === b); x.classList.remove('is-bad', 'is-ok'); });
-        $('cbt-ok').disabled = ROLES.some(function (r) { return cur.sel[r[0]] === undefined; });
-        $('cbt-msg').textContent = '';
-        return;
+    function fresh(obj, o) {
+      o = o || {};
+      S = { obj: obj, wax: 60, p: 0, lit: false, f: 0, match: { free: false, x: 0, y: 0, lit: false, life: 0, fade: 0 }, drag: null, cloche: o.cloche ? { y: null, placed: false } : null,
+        closed: false, mClose: 0, closedT: 0, msg: null, m0: 0, gaugesT: o.gauges ? 0 : -1, done5: false, strikeIn: false };
+      if (o.gauges) { S.lit = true; S.f = 1; S.closed = true; S.cloche = { y: null, placed: true }; }
+      S.m0 = mass();
+      fx.clear(); msg('');
+    }
+    function mass() {
+      if (S.closed && S.gaugesT < 0) return S.mClose;
+      if (S.obj === 'candle') return CANDLE_HOLD + S.wax;
+      return S.gaugesT >= 0 ? DISH + FE : DISH + FE + GAIN * S.p;
+    }
+    // cloche : bas de la cloche à restY quand elle est suspendue, au sol quand elle est posée
+    function lay(g) {
+      var sx = g.cx;
+      return { sx: sx, box: Math.max(52, sx - 205), plate: g.floor - 46 - 13, cw: 248, ch: 262, restY: Math.min(150, g.floor - 190) };
+    }
+    function hitC(p, g, L) { var C = S.cloche; return C && C.y !== null && Math.abs(p.x - L.sx) < L.cw / 2 && p.y < C.y && p.y > C.y - L.ch; }
+    function matchHead(g, L) {
+      var M = S.match;
+      if (M.free) return { x: M.x, y: M.y };
+      return { x: L.box - 30, y: g.floor - 54 };
+    }
+    function hover(p, g) {
+      var L = lay(g), h = matchHead(g, L);
+      if (!S.match.fade && S.gaugesT < 0 && dist(p.x, p.y, h.x + M_DX * 0.5, h.y + M_DY * 0.5) < 40) return true;
+      return !!(S.cloche && !S.cloche.placed && hitC(p, g, L));
+    }
+    function down(p, g) {
+      var L = lay(g), h = matchHead(g, L);
+      if (S.gaugesT >= 0) return false;
+      if (!S.match.fade && dist(p.x, p.y, h.x + M_DX * 0.5, h.y + M_DY * 0.5) < 40) {
+        S.match.free = true; S.match.x = h.x; S.match.y = h.y;
+        S.drag = { what: 'match', ox: p.x - h.x, oy: p.y - h.y };
+        return true;
       }
-      if (e.target.id === 'cbt-ok') check();
-      if (e.target.id === 'cbt-next') load('drill');
+      var C = S.cloche;
+      if (C && !C.placed && !C.anim && hitC(p, g, L)) {
+        if (!S.lit) { msg('Allume d\'abord la paille de fer.', 'bad'); return false; }
+        S.drag = { what: 'cloche', oy: p.y - C.y };
+        return true;
+      }
+      return false;
     }
-    function check() {
-      var all = true;
-      ROLES.forEach(function (r) {
-        var row = document.querySelector('#cb1-tri [data-role="' + r[0] + '"]'), j = cur.sel[r[0]], ok = cur.items[j] === cur.s[r[0]];
-        var b = row.querySelector('[data-j="' + j + '"]');
-        b.classList.toggle('is-ok', ok); b.classList.toggle('is-bad', !ok);
-        if (!ok) all = false;
-      });
-      var m = $('cbt-msg');
-      if (all) {
-        cur.done = true;
-        m.innerHTML = 'Bravo, le triangle du feu est complet !'; m.className = 'ex-feedback success';
-        confetti($('cbt-ok'));
-        $('cbt-ok').hidden = true;
-        if (mode === 'drill') { tot.n++; if (!cur.fails) tot.ok++; score(); $('cbt-next').hidden = false; }
-        if (h.onSolved) h.onSolved();
+    function move(p, g) {
+      var d = S.drag, L = lay(g);
+      if (!d) return;
+      if (d.what === 'match') {
+        var M = S.match;
+        M.x = clamp(p.x - d.ox, 8, g.W - 70); M.y = clamp(p.y - d.oy, 20, g.floor - 24);
+        // frotter la tête sur la boîte
+        var inBox = M.x > L.box - 46 && M.x < L.box + 46 && M.y > g.floor - 40 && M.y < g.floor + 2;
+        if (inBox && !S.strikeIn && p.speed > 110 && !M.lit) {
+          M.lit = true; M.life = 0;
+          for (var i = 0; i < 12; i++) fx.spark(M.x, M.y, (Math.random() - 0.3) * 160, -60 - Math.random() * 120, 0.3);
+        }
+        S.strikeIn = inBox;
+        tryLight(g, L);
+      } else if (d.what === 'cloche') S.cloche.y = clamp(p.y - d.oy, L.restY, g.floor);
+    }
+    function up(p, g) {
+      var d = S.drag, L = lay(g);
+      S.drag = null;
+      if (!d || d.what !== 'cloche') return;
+      var C = S.cloche;
+      C.anim = { t: 0, fy: C.y, ty: C.y > g.floor - 90 ? g.floor : L.restY };
+    }
+    function tryLight(g, L) {
+      var M = S.match;
+      if (!M.lit || S.lit || M.life > 9.6) return;
+      if (S.obj === 'candle') {
+        var top = L.plate - 13 - 24 - 116 * clamp(S.wax / 60, 0, 1) - 11;
+        if (dist(M.x, M.y, L.sx + 1, top) < 28) ignite();
       } else {
-        cur.fails++;
-        m.innerHTML = 'Les réponses en rouge ne sont pas justes. Rappel : le <b>combustible</b> brûle, le <b>comburant</b> lui permet de brûler (souvent le dioxygène), la <b>source de chaleur</b> démarre la combustion.';
-        m.className = 'ex-feedback error';
-        if (h.onFail) h.onFail();
+        var cy = L.plate - 18 - 22;
+        if (Math.abs(M.x - L.sx) < 82 && Math.abs(M.y - cy) < 44) ignite();
       }
     }
-    document.addEventListener('DOMContentLoaded', function () {
-      var b = $('cb1-tri'); if (b) b.addEventListener('click', click);
-      var n = $('cb3-next'); if (n) n.addEventListener('click', function () { Fight.next(); });
-    });
+    function ignite() {
+      S.lit = true; S.f = 0.3;
+      if (S.obj === 'iron') for (var i = 0; i < 30; i++) fx.spark(S.match.x, S.match.y, (Math.random() - 0.5) * 300, -80 - Math.random() * 160, 0.4);
+    }
+
+    function frame(c, g, dt) {
+      t += dt;
+      var L = lay(g), X = L.sx, F = g.floor, M = S.match, i;
+      // allumette
+      if (M.lit && dt) {
+        M.life += dt;
+        if (M.life > 10 && !M.fade) M.fade = 0.001;
+      }
+      if (M.fade && dt) { M.fade += dt; if (M.fade > 0.6) { S.match = { free: false, x: 0, y: 0, lit: false, life: 0, fade: 0 }; if (S.drag && S.drag.what === 'match') S.drag = null; } }
+      // cloche
+      var C = S.cloche;
+      if (C && C.y === null) C.y = C.placed ? F : L.restY;
+      if (C && C.anim) {
+        var A = C.anim; A.t += dt;
+        C.y = lerp(A.fy, A.ty, ease(A.t / 0.3));
+        if (A.t >= 0.3) {
+          C.anim = null;
+          if (A.ty === F) { C.placed = true; S.closed = true; S.mClose = DISH + FE + GAIN * S.p; S.closedT = 0; }
+        }
+      }
+      // combustion
+      if (S.lit && dt) {
+        if (S.obj === 'candle') { S.wax = Math.max(14, S.wax - dt * 1.15); }
+        else if (S.gaugesT >= 0) { S.gaugesT = Math.min(1, S.gaugesT + dt / 11); S.p = S.gaugesT; }
+        else S.p = Math.min(1, S.p + dt * 0.03);
+      }
+      S.f += ((S.lit ? 1 : 0) - S.f) * Math.min(1, dt * 3);
+      var m = mass(), dm = m - S.m0;
+      if (S.obj === 'candle' && S.lit && dm < -4 && !S.msg) { S.msg = 'candle'; msg('La bougie devient de plus en plus petite : c\'est normal que sa masse diminue !', 'ok'); }
+      if (S.obj === 'iron' && !S.cloche && dm > 2 && !S.msg) { S.msg = 'iron'; msg('La paille de fer brûle… mais cette fois, la masse <b>augmente</b> ! C\'est bizarre…', 'ok'); }
+      if (S.cloche && S.closed && S.gaugesT < 0 && dt) {
+        S.closedT += dt;
+        if (S.closedT > 6 && !S.msg) { S.msg = 'obs'; msg('Avec la cloche, la masse affichée ne change plus, alors que la paille de fer brûle toujours.', 'ok'); }
+      }
+      if (S.gaugesT >= 1 && !S.done5) {
+        S.done5 = true;
+        msg('Quand on enferme la réaction, les réactifs se transforment en produits, mais ne disparaissent pas : on a exactement la même masse avant et après la combustion.', 'ok');
+      }
+      // dessin
+      room(c, g);
+      var plate = drawScale(c, X, F, m), fp;
+      if (S.obj === 'candle') {
+        fp = drawCandle(c, X, plate, S.wax);
+        if (S.f > 0.05) candleFlame(c, fp.x, fp.y, Math.max(0.2, S.f) * 1.2, t);
+      } else {
+        var wl = drawWool(c, X, plate, S.p, S.lit && S.p < 1, t, 180);
+        if (S.lit && S.p < 1 && dt) {
+          var ns = 60 * dt + Math.random();
+          for (i = 0; i < Math.floor(ns); i++) fx.spark(wl.x + (Math.random() - 0.5) * 18, wl.y + 8, (Math.random() - 0.5) * 170, -70 - Math.random() * 150, 0.3 + Math.random() * 0.35);
+          glow(c, wl.x, wl.y + 6, 60, 0.35);
+          if (Math.random() < dt * 8) fx.flame(wl.x, wl.y + 6, 0.5, { size: 0.6 });
+        }
+      }
+      if (S.gaugesT < 0) drawBox(c, L.box, F);
+      fx.step(dt);
+      fx.drawBack(c);
+      fx.draw(c);
+      if (C) {
+        if (!C.placed) { c.strokeStyle = '#7E8B96'; c.lineWidth = 2; c.beginPath(); c.moveTo(L.sx, 0); c.lineTo(L.sx, C.y - L.ch - 10); c.stroke(); }
+        drawCloche(c, L.sx, C.y, L.cw, L.ch, 1);
+      }
+      if (S.gaugesT < 0) {
+        var h = matchHead(g, L);
+        drawMatch(c, h.x, h.y, M.lit, M.lit ? clamp((10 - M.life) / 1.5, 0, 1) : 0, M.fade ? clamp(1 - M.fade / 0.6, 0, 1) : 1, t);
+      }
+      if (S.gaugesT >= 0) massGauges(c, g, L);
+    }
+    // Jauges horizontales en grammes, même échelle : Fe et O₂ à gauche, Fe₃O₄ à droite (rayures en hélice, aux couleurs
+    // des deux réactifs, en proportion des masses qui ont réagi : 21 g de fer pour 8 g de dioxygène)
+    var FE_COL = '#7D8A96', O_COL = '#E0554F';
+    function massGauges(c, g, L) {
+      var p = S.gaugesT, vals = { fe: FE * (1 - p), o2: O2_IN - GAIN * p, pr: (FE + GAIN) * p }, MAX = FE + GAIN;
+      var lx0 = 14, lw = Math.min(170, X0() - 30), rx0 = L.sx + L.cw / 2 + 16, rw = Math.min(180, g.W - rx0 - 14);
+      function X0() { return L.sx - L.cw / 2; }
+      function bar(x, y, w, val, col, name, stripes) {
+        txt(c, name, x, y - 16, 15, '#2E3A46', 'left', 900);
+        txt(c, Math.round(val) + ' g', x + w, y - 16, 14, '#2E3A46', 'right', 900);
+        c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, x, y, w, 24, 12); c.fill(); c.strokeStyle = '#B9A893'; c.lineWidth = 1.5; c.stroke();
+        var fw = w * val / MAX;
+        if (fw < 1) return;
+        c.save(); rr(c, x + 2, y + 2, fw - 4 > 0 ? fw - 4 : 0.1, 20, 10); c.clip();
+        if (!stripes) { c.fillStyle = col; c.fillRect(x, y, w, 24); }
+        else {
+          var P = 18, a = P * FE / MAX, off = (t * 14) % P;
+          c.fillStyle = O_COL; c.fillRect(x, y, w, 24);
+          c.fillStyle = FE_COL;
+          for (var s = x - 40 - off; s < x + w + 40; s += P) { c.beginPath(); c.moveTo(s, y + 24); c.lineTo(s + a, y + 24); c.lineTo(s + a + 24, y); c.lineTo(s + 24, y); c.closePath(); c.fill(); }
+        }
+        var sh = c.createLinearGradient(0, y, 0, y + 24);
+        sh.addColorStop(0, 'rgba(255,255,255,.45)'); sh.addColorStop(0.45, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.18)');
+        c.fillStyle = sh; c.fillRect(x, y, w, 24);
+        c.restore();
+      }
+      if (lw >= 120) {
+        var top = g.floor - 230;
+        bar(lx0, top, lw, vals.fe, FE_COL, 'Fe');
+        bar(lx0, top + 72, lw, vals.o2, O_COL, 'O₂');
+        bar(rx0, top + 36, rw, vals.pr, null, 'Fe₃O₄', true);
+      } else {                                        // écran étroit : les jauges au-dessus de la cloche
+        var bw = Math.min(300, g.W - 28), bx = (g.W - bw) / 2, y0 = 34, gap = Math.max(46, Math.min(56, (g.floor - L.ch - 30 - y0) / 3));
+        bar(bx, y0, bw, vals.fe, FE_COL, 'Fe');
+        bar(bx, y0 + gap, bw, vals.o2, O_COL, 'O₂');
+        bar(bx, y0 + 2 * gap, bw, vals.pr, null, 'Fe₃O₄', true);
+      }
+    }
     return {
-      drill: function () { tot = { ok: 0, n: 0 }; load('drill'); },
-      ask: function (hooks) { load('chal', hooks); },
-      quit: function () { h = {}; cur = null; triMode(false); },
-      state: function () { return { done: !!(cur && cur.done) }; }
+      candle: function () { build(); fresh('candle'); },
+      iron: function () { build(); fresh('iron'); },
+      closed: function () { build(); fresh('iron', { cloche: true }); },
+      gauges: function () { build(); fresh('iron', { gauges: true, center: true }); },
+      state: function () { if (!S) return {}; return { obj: S.obj, lit: S.lit, mass: mass(), dm: mass() - S.m0, msg: S.msg, closed: S.closed, done5: S.done5, p: S.p }; },
+      _S: function () { return S; }
     };
   })();
 
   /* =====================================================================
-     Images des fiches « À retenir »
+     LE LABO : paillasse « Combustion » (écran screen-cblab)
+     Menu à 2 onglets : un combustible, ou des objets (posés sur l'étagère, à glisser vers le feu).
+     On allume toujours avec les silex. Jauges du triangle en haut à droite, triangle adaptatif sous la scène.
      ===================================================================== */
-  var memo = {
-    tri: function () { return '<div class="cb-memo-tri">' + triSVG({ fuel: 1, oxy: 1, heat: 1, fire: 1 }, true) + '</div>'; },
-    eq: function () {
-      return '<p class="lesson-eq">CH₄ + 2 O₂ → CO₂ + 2 H₂O</p><p class="cb-memo-tags"><span class="rx-tag rx-tag--fuel">combustible</span> <span class="rx-tag rx-tag--oxy">comburant</span> → <span class="rx-tag">produits</span></p>';
-    },
-    fight: function () {
-      return '<table class="cb-memo-table"><thead><tr><th>Technique</th><th>Élément supprimé</th></tr></thead><tbody>' +
-        '<tr><td>Arroser avec de l\'eau</td><td style="color:' + TRI_COL.heat + '">la chaleur (l\'eau refroidit)</td></tr>' +
-        '<tr><td>Couverture anti-feu, couvercle</td><td style="color:' + TRI_COL.oxy + '">le comburant (on étouffe le feu)</td></tr>' +
-        '<tr><td>Fermer le gaz, pare-feu</td><td style="color:' + TRI_COL.fuel + '">le combustible (on retire ce qui peut brûler)</td></tr></tbody></table>';
+  var LAB_FUELS = [
+    { k: 'bois', nom: 'Bois', d: 'Des bûches', rate: 0.012 },
+    { k: 'papier', nom: 'Papier', d: 'Du papier froissé', rate: 0.07 },
+    { k: 'carton', nom: 'Carton', d: 'Des morceaux de carton', rate: 0.035 },
+    { k: 'charbon', nom: 'Charbon de bois', d: 'Il rougeoie', rate: 0.01 },
+    { k: 'fer', nom: 'Paille de fer', d: 'Des fils de fer très fins', rate: 0.03 },
+    { k: 'alcool', nom: 'Alcool à brûler', d: 'Dans une lampe', rate: 0.012 }
+  ];
+  var LAB_OBJS = [
+    { k: 'cloche', nom: 'Cloche en verre', d: 'Enferme le feu', w: 164, h: 196 },
+    { k: 'couverture', nom: 'Couverture anti-feu', d: 'Étouffe le feu', w: 130, h: 36 },
+    { k: 'ventilo', nom: 'Ventilateur', d: 'Souffle de l\'air', w: 84, h: 122 },
+    { k: 'exteau', nom: 'Extincteur à eau', d: 'Rouge', w: 50, h: 124 },
+    { k: 'extco2', nom: 'Extincteur à CO₂', d: 'Blanc', w: 50, h: 124 }
+  ];
+  function objDef(k) { return LAB_OBJS.filter(function (o) { return o.k === k; })[0]; }
+  function fuelDef(k) { return LAB_FUELS.filter(function (o) { return o.k === k; })[0]; }
+  var Lab = (function () {
+    var built = false, S = null, fx = FX(), t = 0, tv = null, tab = 'fuel', icons = {};
+    var SHELF_Y = 118, PARK_S = 0.5;
+    function msg(h, k) { say($('cbl-msg'), h, k); }
+    function build() {
+      if (built) return;
+      built = true;
+      $('cbl-host').innerHTML =
+        '<div class="rl-top cb-top"><button type="button" class="st-btn rl-choose cb-choose" id="cbl-add">Ajouter</button>' +
+          '<button type="button" class="st-btn rl-reset" id="cbl-reset">Réinitialiser</button></div>' +
+        '<div id="cbl-stage"></div><p class="mv-msg cb-msg" id="cbl-msg" aria-live="polite"></p><div id="cbl-tri"></div>' +
+        '<div class="eq-catalog-overlay" id="cbl-pick"><div class="eq-catalog-panel rl-panel cb-pick">' +
+          '<h2 class="eq-catalog-title">Ajouter sur la paillasse</h2>' +
+          '<div class="rl-tabs"><button type="button" class="rl-tab" data-tab="fuel">Combustibles</button><button type="button" class="rl-tab" data-tab="obj">Objets</button></div>' +
+          '<p class="rl-note" id="cbl-note"></p><div class="rl-cards" id="cbl-cards"></div>' +
+          '<button type="button" class="btn-primary rl-close" id="cbl-close">Fermer</button></div></div>';
+      tv = TriView($('cbl-tri'));
+      Stage($('cbl-stage'), 'screen-cblab', { frame: frame, down: down, move: move, up: up, hover: hover });
+      $('cbl-add').addEventListener('click', openPick);
+      $('cbl-reset').addEventListener('click', function () { fresh(); });
+      var pk = $('cbl-pick');
+      pk.addEventListener('click', function (e) { if (e.target === pk) closePick(); });
+      $('cbl-close').addEventListener('click', closePick);
+      pk.querySelector('.rl-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) { tab = b.getAttribute('data-tab'); cards(); } });
+      $('cbl-cards').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-k]');
+        if (!b || b.disabled) return;
+        var k = b.getAttribute('data-k');
+        if (tab === 'fuel') { setFuel(k); closePick(); }
+        else { S.objs.push({ k: k, parked: true, x: 0, y: 0, over: false }); b.disabled = true; b.classList.add('is-here', 'rl-added'); b.querySelector('small').textContent = 'Sur l\'étagère ✓'; }
+      });
     }
-  };
+    function openPick() { cards(); $('cbl-pick').style.display = 'flex'; }
+    function closePick() { $('cbl-pick').style.display = 'none'; }
+    function icon(k) {
+      if (icons[k]) return icons[k];
+      var cv = document.createElement('canvas'), s = 2; cv.width = cv.height = 48 * s;
+      var c = cv.getContext('2d'); c.scale(s, s);
+      c.save(); c.translate(24, 44);
+      var z = 0.3;
+      c.scale(z, z);
+      if (k === 'bois') drawPile(c, 0, 0, [1, 1, 1, 1, 1], false, 0);
+      else if (k === 'papier') drawPaper(c, 0, 0, 0);
+      else if (k === 'carton') drawCarton(c, 0, 0, 0);
+      else if (k === 'charbon') drawCharcoal(c, 0, 0, 0, 0, 0);
+      else if (k === 'fer') drawWool(c, 0, 0, 0, false, 0, 150);
+      else if (k === 'alcool') { c.scale(1.3, 1.3); drawLamp(c, 0, 0, 0); }
+      else if (k === 'cloche') { c.scale(0.65, 0.65); drawCloche(c, 0, 0, 164, 196); }
+      else if (k === 'couverture') { c.scale(1.1, 1.1); drawBlanket(c, 0, -20, false); }
+      else if (k === 'ventilo') { c.scale(1.05, 1.05); drawFan(c, -6, 0, 1, 0, 1, false); }
+      else { c.scale(1.05, 1.05); drawExt(c, -8, 0, k, 1); }
+      c.restore();
+      return (icons[k] = cv.toDataURL('image/png'));
+    }
+    function cards() {
+      document.querySelectorAll('#cbl-pick .rl-tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+      if (tab === 'fuel') {
+        $('cbl-note').textContent = 'Touche un combustible pour le poser au centre de la paillasse.';
+        $('cbl-cards').innerHTML = LAB_FUELS.map(function (f) {
+          var here = S.fuel === f.k;
+          return '<button type="button" class="rl-card' + (here ? ' on' : '') + '" data-k="' + f.k + '"><img class="rl-ico" src="' + icon(f.k) + '" alt=""><span><b>' + f.nom + '</b><small>' + f.d + '</small></span></button>';
+        }).join('');
+      } else {
+        $('cbl-note').textContent = 'Touche un objet pour le poser sur l\'étagère, puis glisse-le vers le feu.';
+        $('cbl-cards').innerHTML = LAB_OBJS.map(function (o) {
+          var here = S.objs.some(function (b) { return b.k === o.k; });
+          return '<button type="button" class="rl-card' + (here ? ' is-here' : '') + '" data-k="' + o.k + '"' + (here ? ' disabled' : '') + '><img class="rl-ico" src="' + icon(o.k) + '" alt="">' +
+            '<span><b>' + o.nom + '</b><small>' + (here ? 'Sur l\'étagère ✓' : o.d) + '</small></span></button>';
+        }).join('');
+      }
+    }
+    function fresh() {
+      S = { fuel: null, logs: [0, 0, 0, 0, 0], b: 0, lit: false, f: 0, oxy: 1, heat: 0, strikes: 0, sil: { dx: -208, dy: -19 }, silIn: false, silCool: 0,
+        objs: [], drag: null, flying: [], removeT: -1, fanSaid: false, why: null };
+      fx.clear();
+      msg('Choisis un combustible avec le bouton « Ajouter ».');
+    }
+    function setFuel(k) {
+      S.fuel = k; S.logs = k === 'bois' ? [1, 1, 1, 1, 1] : [0, 0, 0, 0, 0]; S.b = 0; S.lit = false; S.f = 0; S.strikes = 0; S.removeT = -1; S.why = null;
+      fx.clear();
+      msg('Frotte le silex sur l\'autre silex pour faire jaillir des étincelles sur le combustible.');
+    }
+    function comb() {
+      if (!S.fuel || S.removeT >= 0) return 0;
+      if (S.fuel === 'bois') return S.logs.reduce(function (a, b) { return a + b; }, 0) / 5;
+      return Math.max(0, 1 - S.b);
+    }
+    function rel(p, g) { return { x: p.x - g.cx, y: p.y - g.floor }; }
+    function parkPos(o, g) {
+      var x = 16, list = S.objs.filter(function (b) { return b.parked; });
+      for (var i = 0; i < list.length; i++) { var d = objDef(list[i].k), w = d.w * PARK_S; if (list[i] === o) return { x: x + w / 2, y: SHELF_Y }; x += w + 12; }
+      return { x: x, y: SHELF_Y };
+    }
+    function objBox(o, g) {
+      var d = objDef(o.k), s = o.parked ? PARK_S : 1, P = o.parked ? parkPos(o, g) : { x: o.x, y: o.y };
+      var w = d.w * s, h = (o.k === 'couverture' && o.over ? 120 : d.h) * s;
+      if (o.k === 'ventilo' || /^ext/.test(o.k)) w += 20 * s;
+      return { x0: P.x - w / 2, x1: P.x + w / 2, y0: P.y - h - 8, y1: P.y + 2, x: P.x, y: P.y };
+    }
+    function fuelHit(r) { return S.fuel && S.fuel !== 'bois' && S.removeT < 0 && Math.abs(r.x) < 80 && r.y > -90 && r.y < 2; }
+    function hover(p, g) {
+      var r = rel(p, g);
+      if (S.fuel && dist(r.x, r.y, S.sil.dx, S.sil.dy) < 40) return true;
+      for (var i = S.objs.length - 1; i >= 0; i--) { var B = objBox(S.objs[i], g); if (p.x > B.x0 && p.x < B.x1 && p.y > B.y0 && p.y < B.y1) return true; }
+      if (S.fuel === 'bois') for (var j = 0; j < 5; j++) if (S.logs[j] && dist(r.x, r.y, LOGS[j][0], LOGS[j][1]) < LOG_R + 4) return true;
+      return fuelHit(r);
+    }
+    function down(p, g) {
+      var r = rel(p, g), i;
+      if (S.fuel && dist(r.x, r.y, S.sil.dx, S.sil.dy) < 40) { S.drag = { what: 'sil', ox: r.x - S.sil.dx, oy: r.y - S.sil.dy }; return true; }
+      for (i = S.objs.length - 1; i >= 0; i--) {
+        var o = S.objs[i], B = objBox(o, g);
+        if (p.x > B.x0 && p.x < B.x1 && p.y > B.y0 && p.y < B.y1) {
+          var d = objDef(o.k);
+          if (o.parked) { o.parked = false; o.x = p.x; o.y = p.y + d.h / 2; }
+          o.over = false;
+          S.objs.splice(i, 1); S.objs.push(o);          // au premier plan
+          S.drag = { what: 'obj', o: o, ox: p.x - o.x, oy: p.y - o.y };
+          return true;
+        }
+      }
+      if (S.fuel === 'bois') {
+        for (i = 4; i >= 0; i--) {
+          if (S.logs[i] && dist(r.x, r.y, LOGS[i][0], LOGS[i][1]) < LOG_R + 4) {
+            var life = S.logs[i]; S.logs[i] = 0;
+            S.drag = { what: 'log', i: i, life: life, dx: LOGS[i][0], dy: LOGS[i][1], ox: r.x - LOGS[i][0], oy: r.y - LOGS[i][1] };
+            return true;
+          }
+        }
+      }
+      if (fuelHit(r)) { S.drag = { what: 'fuel', dx: 0, dy: 0, ox: r.x, oy: r.y }; return true; }
+      return false;
+    }
+    function move(p, g) {
+      var d = S.drag, r = rel(p, g), lim = g.W / 2 - 16;
+      if (!d) return;
+      if (d.what === 'sil') {
+        S.sil.dx = clamp(r.x - d.ox, -lim, lim); S.sil.dy = clamp(r.y - d.oy, -g.floor + 30, -19);
+        silexStrike(S, p, r, fx, g, 1, strike);
+      } else if (d.what === 'obj') {
+        var def = objDef(d.o.k);
+        d.o.x = clamp(p.x - d.ox, def.w / 2 - 10, g.W - def.w / 2 + 10); d.o.y = clamp(p.y - d.oy, def.h * 0.6, g.floor);
+      } else { d.dx = clamp(r.x - d.ox, -lim, lim); d.dy = clamp(r.y - d.oy, -g.floor + 40, d.what === 'log' ? -LOG_R : 0); }
+    }
+    function up(p, g) {
+      var d = S.drag;
+      S.drag = null;
+      if (!d) return;
+      if (d.what === 'obj') {
+        var o = d.o, def = objDef(o.k);
+        if (p.y < SHELF_Y + 40) { o.parked = true; return; }
+        o.y = g.floor;
+        if ((o.k === 'cloche' && Math.abs(o.x - g.cx) < 105) || (o.k === 'couverture' && Math.abs(o.x - g.cx) < 115)) { o.x = g.cx; o.over = true; return; }
+        if (o.k !== 'cloche' && o.k !== 'couverture' && Math.abs(o.x - g.cx) < 80) o.x = g.cx + (o.x < g.cx ? -1 : 1) * 92;   // ni dans le feu, ni sur le combustible
+        o.x = clamp(o.x, def.w / 2, g.W - def.w / 2);
+      } else if (d.what === 'log') {
+        if (dist(d.dx, d.dy, 0, -45) > 120) { S.flying.push({ dx: d.dx, dy: d.dy, t: 0, life: d.life }); }
+        else S.logs[d.i] = d.life;
+      } else if (d.what === 'fuel') {
+        if (dist(d.dx, d.dy, 0, 0) > 130) { S.removeT = 0; S.remDx = d.dx; S.remDy = d.dy; }
+      }
+    }
+    function covered() { return S.objs.some(function (o) { return o.over && !o.parked && (o.k === 'cloche' || o.k === 'couverture'); }); }
+    function strike() {
+      S.strikes++;
+      if (S.strikes >= 4) {
+        S.strikes = 0;
+        if (S.lit) return;
+        if (!S.fuel || comb() <= 0) { msg('Il n\'y a rien à faire brûler : il manque le <b>combustible</b> !', 'bad'); return; }
+        if (covered()) { msg('Les étincelles n\'atteignent pas le combustible : il est recouvert !', 'bad'); return; }
+        if (S.oxy < 0.3) { msg('Il n\'y a pas assez de <b>dioxygène</b> autour du combustible : attends que l\'air revienne.', 'bad'); return; }
+        S.igniteT = 0.3;
+      }
+    }
+    function out(why) {
+      if (!S.lit) return;
+      S.lit = false; S.why = why;
+      for (var i = 0; i < 20; i++) fx.smoke(fuelPt.x, fuelPt.y - 20, { a: 0.24 });
+      if (why === 'fuel') msg(comb() <= 0 && S.fuel && S.removeT < 0 ? 'Tout le combustible a brûlé : le feu s\'éteint.' : 'Plus de <b>combustible</b> : le feu s\'éteint.', 'ok');
+      else if (why === 'oxy') msg('Privé de <b>comburant</b> (le dioxygène de l\'air), le feu s\'éteint.', 'ok');
+      else msg('Refroidi, le feu est privé de <b>chaleur</b> : il s\'éteint.', 'ok');
+    }
+    var fuelPt = { x: 0, y: 0 };
+    function frame(c, g, dt) {
+      t += dt;
+      var X = g.cx, F = g.floor, i, cb = comb(), cov = covered();
+      S.silCool -= dt;
+      silexFall(S, dt);
+      if (S.igniteT >= 0) {
+        S.igniteT -= dt;
+        if (S.igniteT < 0) { S.igniteT = -1; if (comb() > 0 && !covered()) { S.lit = true; S.f = 0.2; S.heat = 1; S.why = null; msg('Ça brûle : combustible, comburant et chaleur sont réunis.', 'ok'); } }
+      }
+      // objets actifs
+      var fan = null, water = null, co2 = null;
+      S.objs.forEach(function (o) {
+        if (o.parked || (S.drag && S.drag.o === o && o.y < F - 4 && o.k !== 'ventilo' && !/^ext/.test(o.k))) return;
+        var dx = X - o.x;
+        if (o.k === 'ventilo' && Math.abs(dx) > 50 && Math.abs(dx) < 270 && o.y > F - 30) fan = o;
+        if (/^ext/.test(o.k)) {
+          var dir = dx >= 0 ? 1 : -1, s = o.parked ? PARK_S : 1;
+          var tip = { x: o.x + (o.k === 'extco2' ? 52 : 36) * dir * s, y: o.y - (o.k === 'extco2' ? 102 : 96) * s };
+          if (Math.abs(X - tip.x) < 190 && Math.abs(tip.y - (F - 50)) < 170) { if (o.k === 'exteau') water = tip; else co2 = tip; }
+        }
+      });
+      // comburant, chaleur, combustible
+      var blanket = S.objs.some(function (o) { return o.over && o.k === 'couverture'; }), cloche = S.objs.some(function (o) { return o.over && o.k === 'cloche'; });
+      if (dt) {
+        if (blanket) S.oxy = Math.max(0, S.oxy - dt * 1.0);
+        else if (cloche) S.oxy = Math.max(0, S.oxy - dt * (S.lit ? 0.18 : 0));
+        else if (co2) S.oxy = Math.max(0, S.oxy - dt * 0.6);
+        else { var tg = fan && S.fuel ? 1.5 : 1; S.oxy += (tg - S.oxy) * Math.min(1, dt * 1.1); }
+        if (water) S.heat = Math.max(0, S.heat - dt * 0.5);
+        else if (S.lit) S.heat += (1 - S.heat) * Math.min(1, dt * 2);
+        else S.heat = Math.max(0, S.heat - dt * 0.45);
+        if (S.lit) {
+          var fd = fuelDef(S.fuel);
+          if (S.fuel === 'bois') { for (i = 0; i < 5; i++) if (S.logs[i]) S.logs[i] = Math.max(0, S.logs[i] - dt * fd.rate * S.f); }
+          else S.b = Math.min(1, S.b + dt * fd.rate * S.f);
+          cb = comb();
+          if (cb <= 0.001) out('fuel');
+          else if (S.oxy < 0.05) out('oxy');
+          else if (S.heat < 0.03) out('heat');
+        }
+      }
+      if (S.lit && fan && S.oxy > 1.2 && !S.fanSaid) { S.fanSaid = true; msg('Le ventilateur apporte plus d\'air, donc plus de <b>comburant</b> : le feu est plus vif !', 'ok'); }
+      if (S.removeT >= 0 && dt) { S.removeT += dt; if (S.removeT > 1.5) { S.fuel = null; S.removeT = -1; S.b = 0; msg('Le combustible a été retiré. Choisis-en un autre avec le bouton « Ajouter ».'); } }
+      var T = S.lit ? (cb > 0 ? 0.45 + 0.55 * Math.min(1, cb * 1.5) : 0) * clamp(S.oxy, 0, 1.6) * clamp(S.heat * 1.3, 0, 1) : 0;
+      S.f += (T - S.f) * Math.min(1, dt * 3);
+      // dessin
+      room(c, g);
+      c.fillStyle = '#B98552'; c.fillRect(8, SHELF_Y, g.W - 140, 7); c.fillStyle = '#8A5E33'; c.fillRect(8, SHELF_Y + 7, g.W - 140, 3);
+      drawSilex(c, X + SIL_FIX.dx, F + SIL_FIX.dy, 1.15, 0);
+      var fp = { x: X, y: F - 40, w: 60, none: !S.fuel }, k = S.f;
+      if (S.fuel) {
+        c.save();
+        if (S.removeT >= 0) { c.translate(S.remDx, S.remDy); c.globalAlpha = S.removeT < 1 ? 1 : clamp(1 - (S.removeT - 1) / 0.5, 0, 1); }
+        else if (S.drag && S.drag.what === 'fuel') c.translate(S.drag.dx, S.drag.dy);
+        if (S.fuel === 'bois') fp = drawPile(c, X, F, S.logs, S.lit && k > 0.1, t, -1);
+        else if (S.fuel === 'papier') fp = drawPaper(c, X, F, S.b);
+        else if (S.fuel === 'carton') fp = drawCarton(c, X, F, S.b);
+        else if (S.fuel === 'charbon') fp = drawCharcoal(c, X, F, S.b, S.lit ? k * 1.1 : 0, t);
+        else if (S.fuel === 'fer') { var wl = drawWool(c, X, F, S.b, S.lit, t, 150); fp = { x: wl.x, y: wl.y + 6, w: 20 }; }
+        else if (S.fuel === 'alcool') fp = drawLamp(c, X, F, S.b);
+        c.restore();
+      }
+      fuelPt = fp;
+      var ceil = cloche ? F - 196 + 26 : undefined;
+      if (S.lit && S.fuel) {
+        var kind = S.fuel;
+        if (kind === 'alcool') { burn(fx, dt, fp.x, fp.y, 10, k, { blue: true, rate: 70, ceil: ceil }); glow(c, fp.x, fp.y - 20, 70 * k, 0.22, true); }
+        else if (kind === 'charbon') { burn(fx, dt, fp.x, fp.y, fp.w, k * 0.5, { rate: 40, ceil: ceil }); glow(c, fp.x, fp.y, 110 * k, 0.3); }
+        else if (kind === 'fer') {
+          var ns = 70 * k * dt + Math.random();
+          for (i = 0; i < Math.floor(ns); i++) fx.spark(fp.x + (Math.random() - 0.5) * 16, fp.y, (Math.random() - 0.5) * 180, -70 - Math.random() * 150, 0.3 + Math.random() * 0.35);
+          glow(c, fp.x, fp.y, 70 * k, 0.35);
+          if (S.b >= 1) S.b = 1;
+        } else { burn(fx, dt, fp.x, fp.y, fp.w, k, { ceil: ceil }); glow(c, fp.x, fp.y - 30, 150 * Math.min(k, 1.6), 0.3); }
+      }
+      if (!S.lit && S.why && dt && Math.random() < dt * 2 && S.heat > 0.05) fx.smoke(fp.x, fp.y - 20, { a: 0.2, ceil: ceil });
+      if (water && dt) for (i = 0; i < 6; i++) fx.mist(water.x, water.y, (X - water.x) * (1.4 + Math.random() * 0.5), (F - 55 - water.y) * 1.3 + (Math.random() - 0.5) * 70, '90,160,235', 3.2);
+      if (co2 && dt) for (i = 0; i < 6; i++) fx.mist(co2.x, co2.y, (X - co2.x) * (1.4 + Math.random() * 0.5), (F - 55 - co2.y) * 1.3 + (Math.random() - 0.5) * 80, '245,248,250', 6, 0.9);
+      if (fan && dt && Math.random() < dt * 14) { var dir = X > fan.x ? 1 : -1; fx.mist(fan.x + dir * 40, F - 82 + (Math.random() - 0.5) * 50, dir * 260, 0, '200,220,235', 1.6, 0.6); }
+      fx.step(dt);
+      fx.drawBack(c);
+      fx.draw(c);
+      // objets
+      S.objs.forEach(function (o) {
+        var s = o.parked ? PARK_S : 1, P = o.parked ? parkPos(o, g) : { x: o.x, y: o.y }, dir = X >= P.x ? 1 : -1;
+        if (o.k === 'cloche') drawCloche(c, P.x, P.y, 164 * s, 196 * s);
+        else if (o.k === 'couverture') drawBlanket(c, P.x, P.y, o.over, s);
+        else if (o.k === 'ventilo') drawFan(c, P.x, P.y, dir, t, s, !o.parked);
+        else drawExt(c, P.x, P.y, o.k, dir, s);
+      });
+      drawSilex(c, X + S.sil.dx, F + S.sil.dy, 1, -0.25);
+      S.flying = S.flying.filter(function (L) {
+        L.t += dt;
+        c.save(); c.globalAlpha = L.t < 1 ? 1 : clamp(1 - (L.t - 1) / 0.5, 0, 1); logEnd(c, X + L.dx, F + L.dy, LOG_R * (0.75 + 0.25 * L.life), (1 - L.life) * 1.1, 0); c.restore();
+        return L.t < 1.5;
+      });
+      if (S.drag && S.drag.what === 'log') logEnd(c, X + S.drag.dx, F + S.drag.dy, LOG_R * (0.75 + 0.25 * S.drag.life), (1 - S.drag.life) * 1.1, 0.3);
+      gauges(c, g, { fuel: cb, oxy: S.oxy, heat: S.heat }, t);
+      tv.set('live', { fuel: cb > 0, oxy: S.oxy > 0.05, heat: S.heat > 0.03, fire: S.lit });
+    }
+    return {
+      start: function () { build(); fresh(); closePick(); },
+      state: function () { if (!S) return {}; return { fuel: S.fuel, lit: S.lit, f: S.f, oxy: S.oxy, heat: S.heat, comb: comb(), objs: S.objs.map(function (o) { return o.k + (o.parked ? ':p' : o.over ? ':o' : ':f'); }) }; },
+      _S: function () { return S; }, setFuel: function (k) { setFuel(k); }
+    };
+  })();
 
   return {
-    FUELS: FUELS, EQS: EQS, eqText: eqText, triSVG: triSVG, memo: memo,
-    L1: L1, L2: L2, L3: L3, L4: L4, Lab: Lab, Rx: Rx, Tri: Tri, Fight: Fight
+    // outils partagés avec js/combustion-ex.js
+    kit: { $: $, clamp: clamp, lerp: lerp, ease: ease, hash: hash, rnd: rnd, pick: pick, shuffle: shuffle, sub: sub, g1: g1, confetti: confetti, shake: shake, say: say, rr: rr, txt: txt,
+      logEnd: logEnd, drawCandle: drawCandle, drawPaper: drawPaper, drawCarton: drawCarton, drawCharcoal: drawCharcoal, drawLamp: drawLamp, drawWool: drawWool, drawSilex: drawSilex, dish: dish },
+    TRI_COL: TRI_COL, triSVG: triSVG, TriView: TriView,
+    L1: L1, MS: MS, Lab: Lab
   };
 })();

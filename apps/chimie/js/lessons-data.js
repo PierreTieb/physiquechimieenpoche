@@ -513,135 +513,86 @@ window.LessonsData = (function () {
       train: { label: 'Équilibrer des équations', screen: 'screen-balance-exercice', start: function () { window.BalanceExercise.start(); } }
     },
 
-    // ================= La combustion (js/combustion.js) : « braise », du jaune pâle (f1) au rouge braise (f4) =================
+    // ================= La combustion (js/combustion.js, js/combustion-ex.js) : « braise », du jaune pâle (f1) au rouge braise (f4) =================
     {
-      id: 'cb-triangle', group: 3, color: 'f1', title: 'Le triangle du feu', sub: 'Combustible, comburant et source de chaleur',
+      id: 'cb-triangle', group: 3, color: 'f1', title: 'Le triangle du feu', sub: 'Combustible, comburant et chaleur',
       host: 'screen-cb1', start: function () { CB().L1.start(); }, state: function () { return CB().L1.state(); }, endLabel: 'À retenir',
       steps: [
-        { title: 'La combustion', text: 'Une <b class="cb-t">combustion</b> est une <b>transformation chimique</b> qui libère beaucoup de <b>chaleur</b> (et souvent de la lumière : une flamme).<br><br>' +
-            'Voici une bougie posée sur la paillasse. Sous la scène, le <b>triangle du feu</b> montre ce qui est réuni.',
-          task: 'Allume la bougie avec une allumette.', setup: function () { CB().L1.candle(); },
+        { title: 'Le combustible', text: 'Un <b class="cb-t">combustible</b> est une matière capable de <b>brûler</b>.<br><br>Range chaque objet dans la bonne colonne.',
+          task: 'Classe les objets : combustible ou non combustible ?', setup: function () { CB().L1.step1(); },
+          check: function (s) { return s.sorted; }, hold: 1200 },
+        { title: 'La chaleur', text: 'Le bois est un combustible… mais il ne brûle pas tout seul : il faut une <b>source de chaleur</b> pour démarrer la combustion.<br><br>' +
+            'Autrefois, on frottait deux <b>silex</b> l\'un contre l\'autre : ils font jaillir des étincelles.',
+          task: 'Frotte le silex contre l\'autre silex, posé par terre, jusqu\'à allumer le feu.', setup: function () { CB().L1.step2(); },
           check: function (s) { return s.lit && s.f > 0.6; }, hold: 1200 },
-        { title: 'Le triangle du feu', text: 'Pour qu\'une combustion se produise, il faut <b>trois éléments</b> : c\'est le <b class="cb-t">triangle du feu</b>.<br>' +
-            '• le <b style="color:#A9500F">combustible</b> : la matière qui brûle (ici, la cire de la bougie) ;<br>' +
-            '• le <b style="color:#1F6FB2">comburant</b> : la matière qui permet au combustible de brûler (ici, le <b>dioxygène</b> de l\'air) ;<br>' +
-            '• la <b style="color:#C0321F">source de chaleur</b> : le point chaud qui démarre la réaction (ici, l\'allumette). Ensuite, la combustion s\'entretient toute seule avec sa propre chaleur.',
-          quiz: { q: 'Dans cette expérience, le comburant est :', choices: ['le dioxygène de l\'air', 'la cire de la bougie', 'l\'allumette'], answer: 0,
-            explain: 'La cire brûle : c\'est le combustible. L\'allumette apporte la chaleur. Le comburant, c\'est le dioxygène de l\'air.' } },
-        { title: 'Sous la cloche', text: 'Le combustible et le comburant sont tous les deux des <b>réactifs</b> : ils sont consommés pendant la combustion.<br><br>' +
-            'Que se passe-t-il si on enferme la bougie allumée sous une cloche en verre, avec seulement l\'air qu\'elle contient ?',
-          task: 'Pose la cloche sur la bougie allumée, et observe la quantité de dioxygène.', setup: function () { CB().L1.cloche(); },
-          check: function (s) { return s.events.indexOf('out:o2') >= 0; }, hold: 800 },
-        { title: 'Pourquoi ?', text: 'La bougie s\'est éteinte alors qu\'il restait de la cire.',
-          quiz: { q: 'Pourquoi la bougie s\'est-elle éteinte ?', choices: ['il n\'y avait plus assez de dioxygène sous la cloche', 'la cloche a refroidi la flamme', 'toute la cire avait brûlé'], answer: 0,
-            explain: 'La combustion consomme le dioxygène : sans assez de comburant, elle s\'arrête. Le triangle du feu n\'est plus complet.' } },
-        { title: 'Le dioxygène pur', text: 'L\'air ne contient qu\'environ <b>20 % de dioxygène</b>. Que se passe-t-il avec du <b>dioxygène pur</b> ?<br><br>' +
-            'Le <b>charbon de bois</b> est presque du carbone pur. Allumé, il rougeoie sans grande flamme.',
-          task: 'Allume le charbon de bois, puis ouvre le robinet de dioxygène pur.', setup: function () { CB().L1.oxy(); },
-          check: function (s) { return s.lit && s.o2flow && s.f > 1.5; }, hold: 1500 },
-        { title: 'Vrai ou faux ?', text: 'Avec plus de comburant, la combustion est <b>plus intense</b> : le charbon brille beaucoup plus fort.<br><br>Mais sans combustible ou sans comburant, rien ne brûle.',
-          quiz: { q: 'Un récipient rempli à 100 % de méthane (un combustible) prendrait facilement feu si on approchait une allumette.', choices: ['Vrai', 'Faux'], answer: 1,
-            explain: 'Il n\'y a pas de comburant (pas de dioxygène) dans le récipient : pas de combustion possible.' } }
+        { title: 'Le comburant', text: 'Le feu brûle bien. Mais le bois et la chaleur suffisent-ils ?<br><br>Une cloche en verre est posée à côté du feu.',
+          task: 'Pose la cloche sur le feu et observe.', setup: function () { CB().L1.step3(); },
+          check: function (s) { return s.out === 'oxy'; }, hold: 1500 },
+        { title: 'Éteindre le feu', text: 'Les trois côtés réunis forment le <b class="cb-t">triangle du feu</b> : le <b style="color:#C8661B">combustible</b>, le <b style="color:#2F86D0">comburant</b> et la <b style="color:#E0412C">chaleur</b>.<br><br>' +
+            'En haut à droite, trois jauges montrent ce qu\'il reste de chacun. Quand une jauge est vide, son côté du triangle se casse.',
+          task: 'Éteins le feu. Il est têtu : il faudra trouver plusieurs méthodes !', setup: function () { CB().L1.step4(); },
+          check: function (s) { return s.done4; }, hold: 1800 }
       ],
       memo: function () {
-        return memo('La combustion', '<p>Une <b>combustion</b> est une transformation chimique qui libère beaucoup de <b>chaleur</b>. Pour qu\'elle se produise, il faut les trois éléments du <b>triangle du feu</b> :</p>' + CB().memo.tri()) +
-          memo('Les trois éléments', '<p><b style="color:#A9500F">Combustible</b> : matière capable de brûler, souvent dite « inflammable ». C\'est un réactif de la combustion.</p>' +
-            '<p><b style="color:#1F6FB2">Comburant</b> : matière ininflammable qui permet au combustible de brûler, c\'est aussi un réactif. Le plus courant : le <b>dioxygène</b> de l\'air.</p>' +
-            '<p><b style="color:#C0321F">Source de chaleur</b> : point chaud qui permet à la réaction de démarrer ; ensuite elle s\'entretient par sa propre chaleur.</p>' +
-            '<p class="st-memo__note">Plus il y a de comburant, plus la combustion est intense. S\'il manque un des trois éléments, la combustion s\'arrête.</p>');
-      },
-      train: { label: 'Retrouve le combustible, le comburant et la source de chaleur de situations de la vie courante', screen: 'screen-cb1', start: function () { CB().Tri.drill(); } }
+        return memo('Le triangle du feu', '<p>Pour qu\'une combustion se produise, il faut réunir <b>en même temps</b> les trois côtés du triangle du feu :</p>' + CB().memo.tri()) +
+          memo('Éteindre un feu', '<p>S\'il manque un seul côté du triangle, le feu s\'éteint :</p>' + CB().memo.fight());
+      }
     },
     {
-      id: 'cb-equation', group: 3, color: 'f2', title: 'L\'équation d\'une combustion', sub: 'Réactifs, produits et conservation des atomes',
+      id: 'cb-equation', group: 3, color: 'f2', title: 'L\'équation d\'une combustion', sub: 'Combustible, comburant et équation équilibrée',
       host: 'screen-cb2', start: function () { CB().L2.start(); }, state: function () { return CB().L2.state(); }, endLabel: 'À retenir',
       steps: [
-        { title: 'La combustion du méthane', text: 'Le <b>méthane</b> (CH₄) est le gaz de ville des cuisinières. Il brûle dans le dioxygène de l\'air et produit du <b>dioxyde de carbone</b> et de l\'<b>eau</b>.<br><br>' +
-            'Au-dessus de l\'équation, les modèles moléculaires : les atomes de carbone en noir, d\'hydrogène en blanc, d\'oxygène en rouge.',
-          setup: function () { CB().L2.eq('ch4'); },
-          quiz: { q: 'Dans la combustion du méthane, le combustible est :', choices: ['le méthane', 'le dioxygène', 'le dioxyde de carbone'], answer: 0,
-            explain: 'Le méthane brûle : c\'est le combustible. Le dioxygène est le comburant. Le dioxyde de carbone et l\'eau sont les produits.' } },
-        { title: 'Équilibrer', text: 'Le combustible et le comburant sont les <b>réactifs</b> ; le dioxyde de carbone et l\'eau sont les <b>produits</b>.<br><br>' +
-            'Pendant la combustion, les atomes sont <b>conservés</b> : il faut les mêmes atomes des deux côtés. Les pastilles sous l\'équation les comptent.',
-          task: 'Règle les coefficients avec + et − pour équilibrer l\'équation, puis clique sur « Faire réagir ».', setup: function () { CB().L2.eq('ch4'); },
-          check: function (s) { return s.key === 'ch4' && s.reacted; }, hold: 1200 },
-        { title: 'Vrai ou faux ?', text: 'L\'équation équilibrée s\'écrit : <span class="lesson-eq">CH₄ + 2 O₂ → CO₂ + 2 H₂O</span>Les atomes se sont <b>réarrangés</b> : aucun n\'a disparu, aucun n\'est apparu.',
-          quiz: { q: 'Cette combustion produit 2 fois plus d\'eau que de dioxyde de carbone.', choices: ['Vrai', 'Faux'], answer: 0,
-            explain: 'Il y a un coefficient 2 devant H₂O et 1 (qu\'on n\'écrit pas) devant CO₂ : 2 molécules d\'eau pour 1 molécule de dioxyde de carbone.' } },
-        { title: 'Le moteur à dihydrogène', text: 'Le <b>dihydrogène</b> (H₂) mélangé au dioxygène est un mélange explosif. Il est au cœur de prototypes de moteurs qui ne rejettent pas de dioxyde de carbone, seulement de l\'<b>eau</b>.',
-          task: 'Équilibre l\'équation de la combustion du dihydrogène, puis fais réagir.', setup: function () { CB().L2.eq('h2'); },
-          check: function (s) { return s.key === 'h2' && s.reacted; }, hold: 1200 },
-        { title: 'Le butane', text: 'Le <b>butane</b> (C₄H₁₀) est le gaz des briquets. Il contient du carbone et de l\'hydrogène, comme le méthane : il produit lui aussi du dioxyde de carbone et de l\'eau.<br><br>' +
-            'Méthode : équilibre d\'abord les atomes de <b>carbone</b>, puis d\'<b>hydrogène</b>, et termine par l\'<b>oxygène</b>. Si le nombre d\'oxygène ne tombe pas juste, double tous les coefficients et recommence !',
-          task: 'Équilibre l\'équation de la combustion du butane, puis fais réagir.', setup: function () { CB().L2.eq('c4h10'); },
-          check: function (s) { return s.key === 'c4h10' && s.reacted; }, hold: 1200 }
+        { title: 'Combustible et comburant', text: 'Une combustion est une <b>transformation chimique</b> : le <b>combustible</b> et le <b>comburant</b> sont les <b>réactifs</b>, ils se transforment en <b>produits</b>.<br><br>' +
+            'Le <b>carbone</b> est le combustible ; le <b>dioxygène</b> est le comburant.',
+          task: 'Place les étiquettes « combustible » et « comburant » sous les bons réactifs, puis allume le feu !', setup: function () { CB().L2.step1(); },
+          check: function (s) { return s.k === 'c' && s.reacted; }, hold: 1500 },
+        { title: 'Le méthane', text: 'Le <b>méthane</b> (le gaz naturel) est le combustible ; le <b>dioxygène</b> est le comburant. Leur combustion produit du dioxyde de carbone et de l\'eau.',
+          task: 'Place les étiquettes, puis essaie d\'allumer le feu.', setup: function () { CB().L2.step2(); },
+          check: function (s) { return s.k === 'ch4' && s.fizzled; }, hold: 2500 },
+        { title: 'Équilibrer', text: 'Tu as déjà appris à <b>équilibrer</b> une équation : les atomes ne disparaissent pas et n\'apparaissent pas, il en faut <b>autant de chaque sorte</b> avant et après la flèche.<br><br>' +
+            'On écrit des <b>coefficients</b> devant les formules, sans jamais changer les formules, et on utilise les plus petits coefficients possibles.',
+          task: 'Équilibre l\'équation, puis allume le feu !', setup: function () { CB().L2.step3(); },
+          check: function (s) { return s.k === 'ch4' && s.reacted; }, hold: 1500 }
       ],
       memo: function () {
-        return memo('L\'équation d\'une combustion', '<p>Le combustible et le comburant sont les <b>réactifs</b> ; ils forment les <b>produits</b>.</p>' + CB().memo.eq() +
-            '<p>Un combustible qui contient du carbone et de l\'hydrogène (méthane, butane, bois, bougie…) produit du <b>dioxyde de carbone</b> et de l\'<b>eau</b>.</p>') +
-          memo('La conservation des atomes', '<p>Les atomes des réactifs se <b>réarrangent</b> pour former les produits, mais ils sont <b>conservés</b> : on équilibre l\'équation avec des coefficients.</p>' +
-            '<p class="lesson-eq">2 H₂ + O₂ → 2 H₂O</p><p class="lesson-eq">2 C₄H₁₀ + 13 O₂ → 8 CO₂ + 10 H₂O</p>');
+        return memo('L\'équation d\'une combustion', '<p>Une combustion est une <b>transformation chimique</b> : le combustible et le comburant sont les <b>réactifs</b>, ils se transforment en <b>produits</b>.</p>' + CB().memo.eq()) +
+          memo('Équilibrer', '<p>Une combustion respecte les règles des équations chimiques : les atomes sont conservés, son équation doit être <b>équilibrée</b>.</p>' +
+            '<p class="st-memo__note">On écrit des coefficients devant les formules (les plus petits possibles), sans changer les formules.</p>');
       },
-      train: { label: 'Équilibre l\'équation de combustions tirées au hasard', screen: 'screen-cb2', start: function () { CB().Rx.drill(); } }
+      train: { label: 'Place les étiquettes, équilibre l\'équation et allume le feu', screen: 'screen-cb2', start: function () { CB().L2.drill(); } }
     },
     {
-      id: 'cb-feu', group: 3, color: 'f3', title: 'Lutter contre le feu', sub: 'Supprimer un élément du triangle du feu',
+      id: 'cb-masse', group: 3, color: 'f3', title: 'La conservation de la masse', sub: 'Pendant une combustion, rien ne disparaît',
       host: 'screen-cb3', start: function () { CB().L3.start(); }, state: function () { return CB().L3.state(); }, endLabel: 'À retenir',
       steps: [
-        { title: 'Éteindre un feu', text: 'Pour arrêter une combustion, il suffit de supprimer <b>un</b> des trois éléments du triangle du feu : le combustible, le comburant ou la chaleur.<br><br>' +
-            'Voici un feu de bois. L\'<b>eau</b> absorbe la chaleur du feu et le refroidit.',
-          task: 'Éteins le feu de bois en le privant de chaleur.', setup: function () { CB().L3.fire('bois', 'eau'); },
-          check: function (s) { return s.ok; }, hold: 800 },
-        { title: 'Étouffer le feu', text: 'Une <b>couverture anti-feu</b> (ou un torchon) posée sur le feu l\'empêche de recevoir l\'air : on dit qu\'on l\'<b>étouffe</b>.',
-          task: 'Éteins cette corbeille de papiers en la privant de comburant.', setup: function () { CB().L3.fire('papier', 'cover'); },
-          check: function (s) { return s.ok; }, hold: 800 },
-        { title: 'Plus de combustible', text: 'Pour un feu de gaz, on ferme le <b>robinet</b>. Pour un feu de forêt, les pompiers coupent les arbres devant le feu : c\'est un <b>pare-feu</b>. Dans les deux cas, on retire ce qui pourrait brûler.',
-          task: 'Éteins le feu du brûleur à gaz en le privant de combustible.', setup: function () { CB().L3.fire('gaz', 'remove'); },
-          check: function (s) { return s.ok; }, hold: 800 },
-        { title: 'Le feu de casserole', text: 'Attention, un piège ! De l\'huile a pris feu dans une casserole.',
-          task: 'Éteins ce feu de casserole sans danger.', setup: function () { CB().L3.fire('huile', 'cover'); },
-          check: function (s) { return s.ok; }, hold: 800 },
-        { title: 'Jamais d\'eau sur l\'huile', text: 'L\'eau tombe au fond de l\'huile brûlante, se vaporise d\'un coup et projette l\'huile enflammée tout autour : c\'est très dangereux !',
-          quiz: { q: 'Pour éteindre un feu d\'huile dans une casserole, il faut :', choices: ['poser un couvercle (ou un linge humide) et couper la plaque', 'jeter un verre d\'eau dessus', 'souffler dessus'], answer: 0,
-            explain: 'L\'eau projette l\'huile enflammée ; souffler apporte de l\'air (du comburant). Le couvercle prive le feu de comburant.' } }
+        { title: 'La bougie', text: 'Que devient la <b>masse</b> pendant une combustion ? Une bougie est posée sur une balance.<br><br>' +
+            'Pour allumer une allumette, frotte sa tête sur le côté brun de la boîte, puis approche la flamme de la mèche.',
+          task: 'Allume la bougie avec une allumette et observe la masse.', setup: function () { CB().L3.step1(); },
+          check: function (s) { return s.view === 'scene' && s.ms.msg === 'candle'; }, hold: 2000 },
+        { title: 'La paille de fer', text: 'Recommençons avec de la <b>paille de fer</b> : des fils de fer très fins, qui brûlent dans le dioxygène de l\'air.',
+          task: 'Allume la paille de fer avec une allumette et observe la masse.', setup: function () { CB().L3.step2(); },
+          check: function (s) { return s.view === 'scene' && s.ms.msg === 'iron'; }, hold: 2000 },
+        { title: 'Sous la cloche', text: 'Pour éviter que de la matière s\'échappe ou soit ajoutée, on enferme le feu sous une grande cloche qui recouvre aussi la balance (la masse de la cloche n\'est pas comptée).',
+          task: 'Allume la paille de fer, pose la cloche sur la balance, puis observe la masse.', setup: function () { CB().L3.step3(); },
+          check: function (s) { return s.view === 'scene' && s.ms.msg === 'obs'; }, hold: 2000 },
+        { title: 'L\'équation', text: 'Le <b>fer</b> brûle dans le <b>dioxygène</b> : il se forme de l\'<b>oxyde de fer</b>, de formule Fe₃O₄.<br><br>Les atomes de fer sont dessinés en gris.',
+          task: 'Place les étiquettes, équilibre l\'équation, puis allume le feu !', setup: function () { CB().L3.step4(); },
+          check: function (s) { return s.view === 'eq' && s.eq.reacted; }, hold: 2000 },
+        { title: 'Les masses', text: 'Retour sous la cloche. Les jauges montrent la masse de chaque substance, en grammes et à la même échelle.<br><br>' +
+            'Il y a plus de dioxygène que nécessaire : il en restera à la fin.',
+          task: 'Observe les masses jusqu\'à la fin de la combustion.', setup: function () { CB().L3.step5(); },
+          check: function (s) { return s.view === 'scene' && s.ms.done5; }, hold: 3000 },
+        { title: 'Calculer une masse', text: 'La masse se conserve : la <b>masse des réactifs</b> consommés est égale à la <b>masse des produits</b> formés.',
+          task: 'Calcule la masse du produit formé, écris-la dans sa case, puis vérifie.', setup: function () { CB().L3.step6(); },
+          check: function (s) { return s.view === 'mass' && s.mass.solved; }, hold: 1200 }
       ],
       memo: function () {
-        return memo('Lutter contre le feu', '<p>Pour arrêter une combustion, on supprime <b>un des trois éléments</b> du triangle du feu :</p>' + CB().memo.fight()) +
-          memo('Attention', '<p><b>Jamais d\'eau sur un feu d\'huile</b> ou sur un appareil électrique : on étouffe le feu (couvercle, couverture anti-feu).</p>' +
-            '<p>En cas d\'incendie : on sort, on ferme la porte derrière soi et on appelle les pompiers (<b>18</b> ou <b>112</b>).</p>');
+        return memo('La conservation de la masse', '<p>Pendant une combustion, les réactifs se transforment en produits, mais ne disparaissent pas : les atomes sont conservés.</p>' +
+            '<p class="lesson-eq">masse des réactifs = masse des produits</p><p class="st-memo__note">Quand on enferme la réaction, la masse est exactement la même avant et après la combustion.</p>') +
+          memo('À l\'air libre', '<p><b>La bougie</b> : sa masse <b>diminue</b>, car ses produits sont des gaz qui partent dans l\'air.</p>' +
+            '<p><b>La paille de fer</b> : sa masse <b>augmente</b>, car le fer se combine au dioxygène de l\'air pour former de l\'oxyde de fer, un solide.</p>');
       },
-      train: { label: 'Éteins des feux tirés au hasard avec la bonne méthode', screen: 'screen-cb3', start: function () { CB().Fight.drill(); } }
-    },
-    {
-      id: 'cb-masse', group: 3, color: 'f4', title: 'La masse et la combustion', sub: 'La matière ne disparaît pas : elle se transforme',
-      host: 'screen-cb4', start: function () { CB().L4.start(); }, state: function () { return CB().L4.state(); }, endLabel: 'À retenir',
-      steps: [
-        { title: 'Une bougie sur la balance', text: 'Pendant une combustion, les atomes sont conservés. Mais la <b>masse</b>, elle, change-t-elle ?<br><br>Une bougie est posée sur une balance.',
-          task: 'Allume la bougie, puis observe la masse affichée par la balance.', setup: function () { CB().L4.candle(); },
-          check: function (s) { return s.lit && s.dm < -3; }, hold: 600 },
-        { title: 'Où est passée la matière ?', text: 'La masse de la bougie <b>diminue</b> pendant qu\'elle brûle.',
-          quiz: { q: 'La masse de la bougie diminue car :', choices: ['les produits de la combustion (dioxyde de carbone et eau) sont des gaz qui partent dans l\'air', 'la matière de la bougie disparaît', 'la flamme est plus légère que l\'air'], answer: 0,
-            explain: 'Rien ne disparaît : la cire se transforme en dioxyde de carbone et en vapeur d\'eau, des gaz qui s\'échappent de la balance.' } },
-        { title: 'La paille de fer', text: 'La <b>paille de fer</b> brûle aussi : le fer réagit avec le dioxygène de l\'air.<br><span class="lesson-eq">3 Fe + 2 O₂ → Fe₃O₄</span>',
-          task: 'Allume la paille de fer, puis observe la masse affichée par la balance.', setup: function () { CB().L4.iron(); },
-          check: function (s) { return s.dm > 2.5; }, hold: 600 },
-        { title: 'Plus lourde ?', text: 'Cette fois, la masse <b>augmente</b> !',
-          quiz: { q: 'La masse de la paille de fer augmente car :', choices: ['le fer se combine au dioxygène de l\'air pour former de l\'oxyde de fer, un solide', 'la flamme ajoute de la matière', 'la paille de fer absorbe l\'humidité'], answer: 0,
-            explain: 'Le produit, l\'oxyde de fer Fe₃O₄, est un solide qui reste sur la balance : il contient les atomes de fer ET les atomes d\'oxygène venus de l\'air.' } },
-        { title: 'Dans un récipient fermé', text: 'Et si rien ne pouvait entrer ni sortir ? On allume la paille de fer, puis on la couvre d\'une cloche posée sur la balance : le récipient est fermé.',
-          task: 'Allume la paille de fer, pose la cloche, puis observe la masse jusqu\'à la fin de la combustion.', setup: function () { CB().L4.closed(); },
-          check: function (s) { return s.closed && (s.outClosed || s.litClosedT > 4); }, hold: 1500 },
-        { title: 'La conservation de la masse', text: 'Dans le récipient fermé, la masse <b>ne change pas</b> : le dioxygène consommé était déjà dans la cloche, et l\'oxyde de fer formé y reste.',
-          quiz: { q: 'Lors d\'une combustion dans un récipient fermé, la masse totale :', choices: ['ne change pas', 'augmente', 'diminue'], answer: 0,
-            explain: 'Les atomes sont conservés : la masse des réactifs consommés est égale à la masse des produits formés. Rien ne se perd, rien ne se crée, tout se transforme !' } }
-      ],
-      memo: function () {
-        return memo('La conservation de la masse', '<p>Pendant une combustion, les atomes sont conservés : la <b>masse des réactifs consommés</b> est égale à la <b>masse des produits formés</b>. Dans un récipient fermé, la masse ne change pas.</p>' +
-            '<p class="st-memo__note">« Rien ne se perd, rien ne se crée, tout se transforme » (Lavoisier).</p>') +
-          memo('À l\'air libre', '<p><b>Bougie, bois, alcool</b> : la masse <b>diminue</b>, car les produits (dioxyde de carbone, eau) sont des gaz qui s\'échappent.</p>' +
-            '<p><b>Paille de fer</b> : la masse <b>augmente</b>, car le fer se combine au dioxygène de l\'air pour former de l\'oxyde de fer, un solide qui reste sur la balance.</p>');
-      },
-      train: qcm('la combustion', ['feu', 'combu', 'cbmasse'])
+      train: { label: 'Calcule la masse d\'un réactif ou d\'un produit', screen: 'screen-cb3', start: function () { CB().L3.drill(); } }
     },
 
     // ================= 7. L'atome =================

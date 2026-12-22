@@ -697,30 +697,30 @@
   <section id="screen-cb1" class="screen screen--sandbox screen--f1">
     <button type="button" class="btn-back" id="btn-back-cb1">← Retour</button>
     <h1 class="app-title app-title--small">Le triangle du feu</h1>
-    <div id="cb1-scene" class="cb-scene"></div>
-    <div id="cb1-tri" class="cb-triq"></div>
+    <div id="cb1-host" class="cb-host" data-view="sort">
+      <div class="cb-view" data-v="sort" id="cb1-sort"></div>
+      <div class="cb-view" data-v="stage"><div id="cb1-stage"></div><p id="cb1-msg" class="mv-msg cb-msg" aria-live="polite"></p></div>
+      <div id="cb1-tri"></div>
+    </div>
   </section>
   <section id="screen-cb2" class="screen screen--sandbox screen--f2">
     <button type="button" class="btn-back" id="btn-back-cb2">← Retour</button>
     <h1 class="app-title app-title--small">L'équation d'une combustion</h1>
-    <div id="cb2-host"></div>
+    <div id="cb2-eq" class="cb-eqhost"></div>
   </section>
   <section id="screen-cb3" class="screen screen--sandbox screen--f3">
     <button type="button" class="btn-back" id="btn-back-cb3">← Retour</button>
-    <h1 class="app-title app-title--small">Lutter contre le feu</h1>
-    <p class="rh-hint rh-q" id="cb3-q" hidden></p>
-    <div id="cb3-scene" class="cb-scene"></div>
-    <div class="ex-actions"><button type="button" class="btn-primary" id="cb3-next" hidden>Feu suivant</button></div>
+    <h1 class="app-title app-title--small">La conservation de la masse</h1>
+    <div id="cb3-host" class="cb-host" data-view="scene">
+      <div class="cb-view" data-v="scene"><div id="cb3-scene"></div><p id="cb3-msg" class="mv-msg cb-msg" aria-live="polite"></p></div>
+      <div class="cb-view cb-eqhost" data-v="eq" id="cb3-eq"></div>
+      <div class="cb-view" data-v="mass" id="cb3-mass"></div>
+    </div>
   </section>
-  <section id="screen-cb4" class="screen screen--sandbox screen--f4">
-    <button type="button" class="btn-back" id="btn-back-cb4">← Retour</button>
-    <h1 class="app-title app-title--small">La masse et la combustion</h1>
-    <div id="cb4-scene" class="cb-scene"></div>
-  </section>
-  <section id="screen-cblab" class="screen screen--sandbox screen--f3">
+  <section id="screen-cblab" class="screen screen--sandbox screen--f4">
     <button type="button" class="btn-back" id="btn-back-cblab">← Retour</button>
     <h1 class="app-title app-title--small">Combustion</h1>
-    <div id="cbl-scene" class="cb-scene"></div>
+    <div id="cbl-host"></div>
   </section>
   <section id="screen-rho3" class="screen screen--sandbox screen--t3">
     <button type="button" class="btn-back" id="btn-back-rho3">← Retour</button>
@@ -814,6 +814,7 @@
   <script src="js/mouvement.js"></script>
   <script src="js/masse.js"></script>
   <script src="js/combustion.js"></script>
+  <script src="js/combustion-ex.js"></script>
   <script src="js/pop.js"></script>
   <script src="js/qcm.js"></script>
   <script src="js/lessons-data.js"></script>
