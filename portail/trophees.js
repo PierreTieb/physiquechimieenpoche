@@ -130,12 +130,13 @@ window.Trophees = (function () {
 
   /* ---------- Trophées tirés de ce qui est déjà enregistré ---------- */
   var RANG = { bronze: 1, argent: 2, or: 3, platine: 4 };
-  // Meilleure médaille de chaque challenge (Chimie et Physique : 4e, 3e, La totale ; Conversions : 4e, 3e ; Électricité ; Énergie).
+  // Meilleure médaille de chaque challenge (Chimie et Physique : 4e, 3e ; Conversions : 4e, 3e ; Électricité ; Énergie).
+  // Chimie et Physique n'ont plus de « totale » depuis le 2026-12-22 (le niveau 3e contient toutes les questions) :
+  // l'ancien record 'all' ne compte plus (les trophées déjà obtenus restent acquis).
   // Une médaille compte aussi pour les métaux inférieurs ; les duels n'enregistrent pas de record.
   function medailles() {
     var rangs = [], ch = lire('chimie-challenge-best'), ph = lire('physique-challenge-best'), cv = lire('conv-challenge-best'), el = lire('elec-challenge-best');
-    Object.keys(ch).forEach(function (k) { rangs.push(RANG[ch[k] && ch[k].medal] || 0); });
-    Object.keys(ph).forEach(function (k) { rangs.push(RANG[ph[k] && ph[k].medal] || 0); });
+    ['4e', '3e'].forEach(function (k) { rangs.push(RANG[ch[k] && ch[k].medal] || 0); rangs.push(RANG[ph[k] && ph[k].medal] || 0); });
     Object.keys(cv).forEach(function (k) { rangs.push(RANG[cv[k] && cv[k].medal] || 0); });
     rangs.push(RANG[el.medal] || 0);
     rangs.push(RANG[(lire(KEY_SUIVI).medailles || {}).energie] || 0);

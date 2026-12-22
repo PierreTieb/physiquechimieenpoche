@@ -185,6 +185,7 @@ window.Mouvement = (function () {
         '<div class="vt-lab" id="vt-lab">' +
           '<div class="vt-road"><canvas class="mv-cv" id="vt-cv"></canvas></div>' +
           '<div class="vt-panel">' +
+            '<p class="vt-ask" id="vt-ask" hidden></p>' +
             KEYS.map(function (k) {
               return '<div class="vt-field" id="vt-f-' + k + '"><p class="vt-name">' + NAMES[k] + '</p>' +
                 '<div class="vt-in"><input type="text" id="vt-' + k + '" inputmode="decimal" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="' + NAMES[k] + ' en ' + UNITS[k] + '">' +
@@ -196,6 +197,7 @@ window.Mouvement = (function () {
               '<button type="button" class="btn-primary vt-train" id="vt-train">S\'entraîner</button>' +
               '<button type="button" class="vt-help" id="vt-help" aria-label="Rappel des formules">?</button>' +
               '<button type="button" class="vt-clear" id="vt-clear">Tout effacer</button>' +
+              '<button type="button" class="btn-primary vt-next" id="vt-next" hidden>Question suivante</button>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -208,6 +210,7 @@ window.Mouvement = (function () {
       $('vt-train').addEventListener('click', function () { if (train) cancelTrain(); else startTrain(); });
       $('vt-help').addEventListener('click', help);
       $('vt-clear').addEventListener('click', function () { clearAll(); });
+      $('vt-next').addEventListener('click', nextDrill);
       for (var i = 0; i < 14; i++) trees.push({ side: i % 2, x: hash(i) , y: hash(i + 40), s: 0.6 + hash(i + 90) * 0.6 });
       anim('screen-vitesse', draw);
     }
@@ -412,12 +415,32 @@ window.Mouvement = (function () {
       build();
       lesson = false; hooks = null;
       $('vt-lab').classList.remove('vt-lab--lesson');
+      endDrill();
       clearAll();
     }
+    // Entraînement de la leçon « Calculer une vitesse » : deux valeurs données, la troisième à calculer, question après question
+    var drillScore = { ok: 0, n: 0 }, firstTry = true;
+    function endDrill() { $('vt-ask').hidden = true; $('vt-next').hidden = true; $('vt-lab').classList.remove('vt-lab--drill'); }
+    function nextDrill() {
+      var p = problem(), k = pick(KEYS), who = p.who.charAt(0).toLowerCase() + p.who.slice(1);
+      firstTry = true;
+      ask(p, k, {
+        onSolved: function () { drillScore.n++; if (firstTry) drillScore.ok++; $('vt-next').hidden = false; score(); },
+        onFail: function () { firstTry = false; }
+      });
+      $('vt-lab').classList.add('vt-lab--drill');
+      $('vt-ask').innerHTML = { v: 'Calcule la <b>vitesse</b> d\'' + who + '.', d: 'Calcule la <b>distance</b> parcourue par ' + who + '.', t: 'Calcule le <b>temps de parcours</b> d\'' + who + '.' }[k] +
+        '<small id="vt-score"></small>';
+      $('vt-ask').hidden = false; $('vt-next').hidden = true;
+      score();
+    }
+    function score() { var e = $('vt-score'); if (e) e.textContent = drillScore.n ? 'Réussies du premier coup : ' + drillScore.ok + ' / ' + drillScore.n : ''; }
+    function drill() { build(); drillScore = { ok: 0, n: 0 }; nextDrill(); }
     // Leçon 4 : deux valeurs données (non modifiables), la troisième à calculer, sans bouton Calculer
     // Challenge : h = { onSolved, onFail } (une réponse juste, une réponse fausse)
     function ask(p, k, h) {
       build();
+      endDrill();
       clearAll();
       lesson = true; hooks = h || null;
       $('vt-lab').classList.add('vt-lab--lesson');
@@ -430,7 +453,7 @@ window.Mouvement = (function () {
 
     function quit() { hooks = null; }
 
-    return { start: start, ask: ask, state: state, problem: problem, help: help, quit: quit };
+    return { start: start, ask: ask, drill: drill, state: state, problem: problem, help: help, quit: quit };
   })();
 
   /* =====================================================================
@@ -496,6 +519,7 @@ window.Mouvement = (function () {
       drawCards(now);
     }
     function demoFrame(dt) {
+      if (window.Pop && window.Pop.isOpen()) dt = 0;      // la voiture attend « C'est parti » (fenêtre de consigne fermée)
       var f = fit($('tj-cv')), c = f.c, w = f.w, h = f.h, dur = mode === 'circ' ? 5 : 4.2;
       if (pause > 0) { pause -= dt; if (pause <= 0) s = 0; }
       else {
@@ -818,8 +842,8 @@ window.Mouvement = (function () {
       $('rf-msg').textContent = ''; $('rf-msg').className = 'mv-msg'; $('rf-msg').style.color = '';
       $('rf-replay').hidden = true;
       if (sc === 'velo') {
-        $('rf-q').textContent = 'Le cycliste est-il en mouvement ?';
-        $('rf-choices').innerHTML = '<button type="button" class="mv-choice" data-a="oui">Oui, il bouge</button><button type="button" class="mv-choice" data-a="non">Non, il ne bouge pas</button>';
+        $('rf-q').textContent = 'Le cycliste se déplace-t-il ?';
+        $('rf-choices').innerHTML = '<button type="button" class="mv-choice" data-a="oui">Oui, il se déplace</button><button type="button" class="mv-choice" data-a="non">Non, il ne se déplace pas</button>';
       } else {
         $('rf-q').textContent = 'Quelle est la trajectoire de la voiture ?';
         $('rf-choices').innerHTML = '<button type="button" class="mv-choice" data-a="rect">Rectiligne</button><button type="button" class="mv-choice" data-a="circ">Circulaire</button>';
@@ -833,7 +857,7 @@ window.Mouvement = (function () {
         b.classList.add('mv-choice--bad'); shake(b);
         $('rf-choices').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
         m.className = 'mv-msg mv-msg--bad';
-        m.innerHTML = a === 'oui' ? 'Raté ! Il pédale sur un vélo d\'appartement : <b>par rapport au salon</b>, il ne bouge pas.'
+        m.innerHTML = a === 'oui' ? 'Raté ! Il pédale sur un vélo d\'appartement : <b>par rapport au salon</b>, il ne se déplace pas.'
           : 'Raté ! Il roule sur une route : <b>par rapport à la route</b>, il avance.';
         setTimeout(function () {
           veloDone = true;
@@ -1131,6 +1155,7 @@ window.Mouvement = (function () {
     }
 
     function frame(dt) {
+      if (mode === 'ex' && window.Pop && window.Pop.isOpen()) dt = 0;   // l'exemple attend « C'est parti »
       time += dt;
       var f = fit($('va-cv')), c = f.c, w = f.w, h = f.h;
       if (mode === 'ex') {

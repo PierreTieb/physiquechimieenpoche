@@ -15,14 +15,13 @@
 window.LessonsData = (function () {
   'use strict';
 
-  // module : Les Bases de la Physique ou Les Bases de la Chimie (voir js/app.js) ; chaque module numérote ses leçons à partir de 1
+  // module : Les Bases de la Physique ou Les Bases de la Chimie (voir js/app.js) ; chaque groupe (chapitre) numérote ses leçons à partir de 1
   var GROUPS = [
-    { name: 'Les transformations physiques', level: '4e', module: 'physique' },
-    // soon : boutons « Bientôt » (inutilisables) pour voir le dégradé complet des couleurs du groupe
-    { name: 'La masse volumique', level: '4e', module: 'physique', soon: ['t4', 't5'] },
-    { name: 'Molécules et transformations', level: '4e', module: 'chimie' },
-    { name: 'Atomes et ions', level: '3e', module: 'chimie' },
-    // Groupe sur deux niveaux : chaque leçon porte son niveau (sous-titres « Niveau 5e », « Niveau 3e », comme l'Énergie)
+    { name: 'Les transformations physiques', module: 'physique' },
+    // soon : boutons « Bientôt » (inutilisables), par ex. soon: ['t5'], pour voir le dégradé complet des couleurs du groupe
+    { name: 'La masse volumique', module: 'physique' },
+    { name: 'Molécules et transformations', module: 'chimie' },
+    { name: 'Atomes et ions', module: 'chimie' },
     { name: 'Les mouvements', module: 'physique' }
   ];
 
@@ -241,11 +240,64 @@ window.LessonsData = (function () {
       },
       train: { label: 'Calcule la masse volumique d\'une matière tirée au hasard', screen: 'screen-rho3', start: function () { MS().L3.train(); } }
     },
+    {
+      id: 'rho-formules', group: 1, color: 't4', title: 'Les formules de la masse volumique', sub: 'ρ, m et V : calculer ce qui manque',
+      host: 'screen-rho4', start: function () { MS().L4.start(); }, state: function () { return MS().L4.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'Les notations', text: 'En physique, on écrit les grandeurs avec des lettres :<br>' +
+            '• <b>ρ</b> (la lettre grecque « rhô ») : la masse volumique, en <b>kg/L</b> ;<br>• <b>m</b> : la masse, en <b>kg</b> ;<br>• <b>V</b> : le volume, en <b>L</b>.<br><br>' +
+            'La formule de la leçon précédente s\'écrit alors : <span class="rh-rule">ρ = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">m</span><span class="rh-frac__d">V</span></span></span><br>Dans l\'éprouvette, il y a 0,7L d\'<b>eau salée</b>, posée sur la balance.',
+          task: 'Calcule la masse volumique de l\'eau salée : remplis les trois cases sous l\'animation.', setup: function () { MS().L4.rho(); },
+          check: function (s) { return s.mode === 'rho' && s.done; }, hold: 1500 },
+        { title: 'Calculer une masse', text: 'Souvent, la masse volumique d\'une matière est déjà connue : on la trouve dans des tables. Ce qui manque, c\'est la <b>masse</b> ou le <b>volume</b>.<br><br>' +
+            'L\'<b>éthanol</b> a une masse volumique de <b>0,8 kg/L</b>, et on a besoin de <b>1,2L</b> d\'éthanol. Mais la carafe n\'est pas graduée : on va se servir de la balance !<br>' +
+            'Pour calculer la masse : <span class="rh-rule">m = ρ × V</span>',
+          task: 'L\'éthanol a une masse volumique de 0,8 kg/L : calcule la masse d\'1,2L d\'éthanol, puis verse-le jusqu\'à ce que la balance indique cette masse.', setup: function () { MS().L4.mass(); },
+          check: function (s) { return s.mode === 'mass' && s.done; }, hold: 1500 },
+        { title: 'Calculer un volume', text: 'Pour un gâteau, il faut <b>0,4 kg de sucre</b>. Mais pas de balance : juste un <b>verre doseur</b> gradué !<br><br>' +
+            'Le sucre a une masse volumique de <b>1,6 kg/L</b>. Pour calculer le volume : <span class="rh-rule">V = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">m</span><span class="rh-frac__d">ρ</span></span></span>',
+          task: 'Le sucre a une masse volumique de 1,6 kg/L : calcule le volume de 0,4 kg de sucre, puis verse-le jusqu\'au bon trait du verre doseur.', setup: function () { MS().L4.volume(); },
+          check: function (s) { return s.mode === 'vol' && s.done; }, hold: 1500 }
+      ],
+      memo: function () {
+        return memo('Les notations', '<p><b>ρ</b> (rhô) : la masse volumique, en <b>kg/L</b><br><b>m</b> : la masse, en <b>kg</b><br><b>V</b> : le volume, en <b>L</b></p>') +
+          memo('Les trois formules', '<p class="rh-rule">ρ = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">m</span><span class="rh-frac__d">V</span></span></p><p class="rh-cap">pour calculer une masse volumique</p>' +
+            '<p class="rh-rule">m = ρ × V</p><p class="rh-cap">pour calculer une masse</p>' +
+            '<p class="rh-rule">V = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">m</span><span class="rh-frac__d">ρ</span></span></p><p class="rh-cap">pour calculer un volume</p>');
+      },
+      train: { label: 'Verse la bonne masse ou le bon volume d\'une matière tirée au hasard', screen: 'screen-rho4', start: function () { MS().L4.drill(); } }
+    },
+
+    {
+      id: 'rho-flotte', group: 1, color: 't5', title: 'Flotter ou couler ?', sub: 'Prévoir ce qui va en haut et ce qui va en bas',
+      host: 'screen-rho5', start: function () { MS().L5.start(); }, state: function () { return MS().L5.state(); }, endLabel: 'À retenir',
+      steps: [
+        { title: 'En haut ou en bas ?', text: 'Rappel : dans un <b>mélange homogène</b>, on ne voit qu\'une seule substance. Dans un <b>mélange hétérogène</b>, on distingue plusieurs substances : l\'une se retrouve <b>en haut</b>, l\'autre <b>en bas</b>.<br><br>' +
+            'Mais comment savoir laquelle ira en bas ? Commençons par peser un <b>caillou</b> et un <b>bécher d\'eau</b>.',
+          task: 'Glisse le caillou et le bécher d\'eau sur la balance, puis réponds sous l\'animation.', setup: function () { MS().L5.poids(); },
+          check: function (s) { return s.mode === 'poids' && s.done; }, hold: 1500 },
+        { title: 'La sciure et la glycérine', text: 'Le caillou est plus léger que l\'eau du bécher… et pourtant, il coule ! Connaître les <b>masses</b> ne suffit pas pour prévoir ce qui sera en haut et ce qui sera en bas : il faut comparer les <b class="rh-t">masses volumiques</b>.<br><br>' +
+            'Voici de la <b>sciure de bois</b> et de la <b>glycérine</b> (un liquide épais et transparent), chacune dans une éprouvette posée sur une balance. Pour calculer leur masse volumique : <span class="rh-rule">ρ = <span class="rh-frac rh-frac--txt"><span class="rh-frac__n">m</span><span class="rh-frac__d">V</span></span></span>',
+          task: 'Calcule les deux masses volumiques sous l\'animation, puis réponds : la sciure va-t-elle flotter ou couler sur la glycérine ?', setup: function () { MS().L5.sciure(); },
+          check: function (s) { return s.mode === 'sciure' && s.quizOk; }, hold: 1500 },
+        { title: 'Le cocktail', text: 'Une matière <b>flotte</b> sur une autre si sa masse volumique est <b>plus petite</b> ; elle <b>coule</b> si sa masse volumique est <b>plus grande</b>. C\'est vrai pour les liquides comme pour les solides !<br><br>' +
+            'Prépare un cocktail à plusieurs étages : choisis dans quel ordre verser le <b>miel</b>, l\'<b>eau</b> et l\'<b>huile</b>, <b>en commençant par celui du bas</b>. Ensuite, prévois où vont s\'arrêter trois objets.',
+          task: 'Verse les trois liquides en commençant par celui du bas, puis place les trois objets là où ils vont s\'arrêter.', setup: function () { MS().L5.cocktail(); },
+          check: function (s) { return s.mode === 'cocktail' && s.solidsOk; }, hold: 1500 }
+      ],
+      memo: function () {
+        return memo('Flotter ou couler', '<p>Une matière <b>flotte</b> sur une autre si sa masse volumique est <b>plus petite</b>. Elle <b>coule</b> si sa masse volumique est <b>plus grande</b>.</p>' +
+            '<p>La masse ne suffit pas pour prévoir : un caillou de 0,3 kg coule dans 1 kg d\'eau.</p>') +
+          memo('Un mélange hétérogène', '<p>Dans un mélange hétérogène, les substances se rangent de la plus dense, <b>en bas</b>, à la moins dense, <b>en haut</b>.</p>' + MS().memo.cocktail() +
+            '<p class="rh-cap">Chaque objet s\'arrête sur le premier liquide plus dense que lui.</p>');
+      },
+      train: { label: 'Prévois où va s\'arrêter un objet dans un cocktail de liquides', screen: 'screen-rho5', start: function () { MS().L5.drill(); } }
+    },
 
     // ================= Les mouvements (js/mouvement.js) =================
-    // Pas d'entraînement pour l'instant (questions du Challenge à venir) ; le dernier bouton devient « À retenir ».
+    // Seule « Calculer une vitesse » a un entraînement ; le dernier bouton devient « À retenir ».
     {
-      id: 'trajectoires', group: 4, level: '4e', color: 'o1', title: 'Les trajectoires', sub: 'Rectiligne, circulaire ou curviligne : classer les mouvements',
+      id: 'trajectoires', group: 4, color: 'o1', title: 'Les trajectoires', sub: 'Rectiligne, circulaire ou curviligne : classer les mouvements',
       host: 'screen-mv-traj', start: function () { MV().Traj.start(); }, state: function () { return MV().Traj.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'La trajectoire', text: 'Quand un objet se déplace, il occupe une suite de positions. La ligne qui relie toutes ces positions s\'appelle la <b>trajectoire</b>.<br><br>Ici, la voiture est vue de dessus : les points orange marquent ses positions successives. Quand la trajectoire est une <b>ligne droite</b>, elle est <b class="mv-o">rectiligne</b>.',
@@ -278,13 +330,13 @@ window.LessonsData = (function () {
       }
     },
     {
-      id: 'referentiels', group: 4, level: '4e', color: 'o2', title: 'Les référentiels', sub: 'Un mouvement dépend de ce que l\'on prend comme référence',
+      id: 'referentiels', group: 4, color: 'o2', title: 'Les référentiels', sub: 'Un mouvement dépend de ce que l\'on prend comme référence',
       host: 'screen-mv-ref', start: function () { MV().Ref.start(); }, state: function () { return MV().Ref.state(); }, endLabel: 'À retenir',
       steps: [
-        { title: 'Il bouge ou pas ?', text: 'Voici un cycliste qui pédale. Regarde-le bien avant de répondre.',
-          task: 'Le cycliste est-il en mouvement ? Réponds sous l\'animation.', setup: function () { MV().Ref.scene('velo'); },
+        { title: 'Il se déplace ou pas ?', text: 'Voici un cycliste qui pédale. Regarde-le bien avant de répondre.',
+          task: 'Le cycliste se déplace-t-il ? Réponds sous l\'animation.', setup: function () { MV().Ref.scene('velo'); },
           check: function (s) { return s.veloDone; } },
-        { title: 'Le référentiel', text: 'Pour dire si un objet bouge, il faut préciser <b>par rapport à quoi</b>.<br><br>Un mouvement ne s\'observe qu\'en prenant l\'environnement comme référence : on l\'appelle le <b class="mv-o">référentiel</b>.' },
+        { title: 'Le référentiel', text: 'Pour dire si un objet se déplace, il faut préciser <b>par rapport à quoi</b>.<br><br>Un mouvement ne s\'observe qu\'en prenant l\'environnement comme référence : on l\'appelle le <b class="mv-o">référentiel</b>.' },
         { title: 'Dans le train', text: 'Un passager est assis dans un train qui roule.',
           quiz: { q: 'Par rapport au wagon, le passager est :', choices: ['immobile', 'en mouvement'], answer: 0,
             explain: 'Il reste toujours à la même place dans le wagon.' } },
@@ -318,7 +370,7 @@ window.LessonsData = (function () {
       }
     },
     {
-      id: 'variation', group: 4, level: '4e', color: 'o3', title: 'La variation de vitesse', sub: 'Accéléré, uniforme ou ralenti : le compteur et le graphique',
+      id: 'variation', group: 4, color: 'o3', title: 'La variation de vitesse', sub: 'Accéléré, uniforme ou ralenti : le compteur et le graphique',
       host: 'screen-mv-var', start: function () { MV().Var.start(); }, state: function () { return MV().Var.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'Décrire un mouvement', text: 'Pour décrire un mouvement, on utilise deux mots : un pour la <b>trajectoire</b> (rectiligne, circulaire ou curviligne), un pour la <b>variation de la vitesse</b> :' +
@@ -351,7 +403,7 @@ window.LessonsData = (function () {
       }
     },
     {
-      id: 'vitesse', group: 4, level: '3e', color: 'o4', title: 'Calculer une vitesse', sub: 'Vitesse, distance et temps de parcours',
+      id: 'vitesse', group: 4, color: 'o4', title: 'Calculer une vitesse', sub: 'Vitesse, distance et temps de parcours',
       host: 'screen-vitesse', start: function () { MV().Vitesse.start(); }, state: function () { return MV().Vitesse.state(); }, endLabel: 'À retenir',
       steps: [
         { title: 'La vitesse', text: 'La <b>vitesse</b> est la distance parcourue par unité de temps. Son symbole est <b>v</b>.<br>Son unité officielle est le <b>mètre par seconde (m/s)</b> ; le km/h est aussi utilisé.<br><br>On la calcule en divisant la distance <b>d</b> (en m) par le temps de parcours <b>t</b> (en s) :' +
@@ -375,7 +427,7 @@ window.LessonsData = (function () {
         return memo('La vitesse', '<p>La <b>vitesse</b> est la distance parcourue par unité de temps. Son unité officielle est le <b>m/s</b> (le km/h est aussi utilisé).</p>') +
           memo('Les trois formules', MV().FORMULAS);
       },
-      train: { button: 'Aller au labo', label: 'Calcule librement dans le labo Vitesse', screen: 'screen-vitesse', start: function () { MV().Vitesse.start(); } }
+      train: { label: 'Calcule une vitesse, une distance ou un temps de parcours', screen: 'screen-vitesse', start: function () { MV().Vitesse.drill(); } }
     },
 
     // ================= 4. Atomes et molécules =================

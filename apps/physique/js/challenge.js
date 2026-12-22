@@ -1,10 +1,10 @@
 // challenge.js
 // Mode Challenge : 2 minutes pour marquer un maximum de points.
-// Avant de commencer, on choisit ses questions : de 4e, de 3e ou « La totale ! ». Chaque module a les siennes :
-// - Chimie : 4e (molécules, transformations, équations), 3e (atomes, ions, pH) ; 3 points pour construire ou identifier
-//   un atome, un ion ou une molécule ;
-// - Physique : 4e (la matière, trajectoires, référentiels, variation de vitesse), 3e (décrire un mouvement, vitesse) ;
-//   3 points pour une manipulation (classer des trajectoires, levier de vitesse, eau, piston).
+// Avant de commencer, on choisit son niveau : « 4e » (sans les questions de 3e) ou « 3e » (toutes les questions).
+// Chaque question est rangée au niveau où la notion arrive (lvl) ; le tri fin des niveaux viendra avec les prochaines notions.
+// - Chimie : molécules, transformations, équations (4e) ; atomes, ions, tests, pH (3e) ;
+// - Physique : la matière, la masse volumique, trajectoires, référentiels, variation de vitesse (4e) ;
+//   décrire un mouvement, calculer une vitesse (3e).
 // Barème : 1 point par question à choix, 3 points pour une manipulation, 5 points pour une question de labo.
 // Chaque validation fausse retire 1 point à la question en cours ; passer une question coûte 5 secondes.
 // Les questions s'affichent sur les écrans des modules existants, sous un bandeau fixe (chrono, score).
@@ -26,15 +26,15 @@ window.Challenge = (function () {
     { min: 17, id: 'argent', name: 'd\'argent' },
     { min: 10, id: 'bronze', name: 'de bronze' }
   ];
+  // « La totale » a disparu le 2026-12-22 : le niveau 3e contient toutes les questions
   var LEVELS = PHYSIQUE ? [
-    { id: '4e', name: 'Questions de 4e', desc: 'États et propriétés de la matière, trajectoires, référentiels et variation de vitesse' },
-    { id: '3e', name: 'Questions de 3e', desc: 'Décrire un mouvement et calculer une vitesse, une distance ou un temps' },
-    { id: 'all', name: 'La totale !', desc: 'Toutes les questions mélangées' }
+    { id: '4e', name: 'Niveau 4e', desc: 'La matière, la masse volumique, trajectoires, référentiels et variation de vitesse' },
+    { id: '3e', name: 'Niveau 3e', desc: 'Toutes les questions, avec en plus : décrire un mouvement et calculer une vitesse' }
   ] : [
-    { id: '4e', name: 'Questions de 4e', desc: 'Molécules, transformations et équations chimiques' },
-    { id: '3e', name: 'Questions de 3e', desc: 'Atomes, ions, tests d\'identification et pH' },
-    { id: 'all', name: 'La totale !', desc: 'Toutes les questions mélangées' }
+    { id: '4e', name: 'Niveau 4e', desc: 'Molécules, transformations et équations chimiques' },
+    { id: '3e', name: 'Niveau 3e', desc: 'Toutes les questions, avec en plus : atomes, ions, tests d\'identification et pH' }
   ];
+  function levelOf(id) { return LEVELS.filter(function (l) { return l.id === id; })[0] || LEVELS[1]; }
   // Part des questions à 1, 3 et 5 points dans le tirage
   var TIER_WEIGHT = { 1: .5, 3: .3, 5: .2 };
 
@@ -88,6 +88,20 @@ window.Challenge = (function () {
     task('screen-piston', p.t);
     poll(function () { if (!done && p.ok(window.PistonLab.state())) { done = true; h.onSolved(); } });
   }
+  // La masse volumique (écrans des leçons 3, 4 et 5 du chapitre)
+  function MS() { return window.Masse; }
+  function rhoCalc(h) {
+    task('screen-rho3', 'Mesure la masse et le volume d\'un liquide, calcule sa masse volumique, puis valide.');
+    MS().L3.chal(h);
+  }
+  function rhoDose(h) {
+    task('screen-rho4', 'Calcule, puis verse exactement ce qui est demandé avant de valider (calculatrice autorisée).');
+    MS().L4.ask(h);
+  }
+  function rhoFlotte(h) {
+    task('screen-rho5', 'Place l\'objet là où il va s\'arrêter, puis valide.');
+    MS().L5.ask(h);
+  }
   // Labo Vitesse : deux valeurs données, la troisième à calculer et à écrire
   function vitesse(h) {
     var V = MV().Vitesse, p = V.problem(), k = ['v', 'd', 't'][Math.floor(Math.random() * 3)];
@@ -98,19 +112,20 @@ window.Challenge = (function () {
   }
 
   var KINDS = PHYSIQUE ? [
-    { id: 'qcm4', lvl: '4e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '4e' },
-    { id: 'qcm3', lvl: '3e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '3e' },
-    { id: 'trajSort', lvl: ['4e', '3e'], pts: 3, label: 'Classer des trajectoires', screen: 'screen-mv-traj', run: function (h) {
+    { id: 'qcm', lvl: '4e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: true },
+    { id: 'trajSort', lvl: '4e', pts: 3, label: 'Classer des trajectoires', screen: 'screen-mv-traj', run: function (h) {
       task('screen-mv-traj', 'Classe ces 3 objets selon leur trajectoire.'); MV().Traj.challenge(h); } },
-    { id: 'varGraph', lvl: ['4e', '3e'], pts: 3, label: 'Reproduire un graphique de vitesse', screen: 'screen-mv-var', run: function (h) {
+    { id: 'varGraph', lvl: '4e', pts: 3, label: 'Reproduire un graphique de vitesse', screen: 'screen-mv-var', run: function (h) {
       task('screen-mv-var', 'Avec le levier, fais varier la vitesse de la voiture pour obtenir ce graphique.'); MV().Var.challenge(h); } },
     { id: 'states', lvl: '4e', pts: 3, label: 'Changer l\'état de l\'eau', screen: 'screen-states', run: states },
     { id: 'piston', lvl: '4e', pts: 3, label: 'Propriétés de la matière', screen: 'screen-piston', run: piston },
+    { id: 'rhoCalc', lvl: '4e', pts: 3, label: 'Calculer une masse volumique', screen: 'screen-rho3', run: rhoCalc },
+    { id: 'rhoFlotte', lvl: '4e', pts: 3, label: 'Flotter ou couler', screen: 'screen-rho5', run: rhoFlotte },
+    { id: 'rhoDose', lvl: '4e', pts: 5, label: 'Verser une masse ou un volume', screen: 'screen-rho4', run: rhoDose },
     { id: 'substance', lvl: '4e', pts: 5, label: 'Identifier une substance', screen: 'screen-temp', run: function (h) { window.TempLab.start('exp', h); } },
-    { id: 'vitesse', lvl: '3e', pts: 5, label: 'Calculer au labo Vitesse', screen: 'screen-vitesse', run: vitesse }
+    { id: 'vitesse', lvl: '3e', pts: 5, label: 'Calculer une vitesse', screen: 'screen-vitesse', run: vitesse }
   ] : [
-    { id: 'qcm4', lvl: '4e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '4e' },
-    { id: 'qcm3', lvl: '3e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: '3e' },
+    { id: 'qcm', lvl: '4e', pts: 1, label: 'Question à choix', screen: 'screen-ch-qcm', qcm: true },
     { id: 'molId', lvl: '4e', pts: 3, label: 'Identifier une molécule', screen: 'screen-exercise1-2', run: function (h) { window.Exercise.startChallenge('identify', h); } },
     { id: 'molBuild', lvl: '4e', pts: 3, label: 'Construire une molécule', screen: 'screen-exercise1-2', run: function (h) { window.Exercise.startChallenge('build', h); } },
     { id: 'atomBuild', lvl: '3e', pts: 3, label: 'Construire un atome', screen: 'screen-atom-expert-q', run: function (h) { quiz({ type: 'construct', ions: false }, h); } },
@@ -129,8 +144,8 @@ window.Challenge = (function () {
 
   /* ---------- Duel : code et tirage au sort commun ---------- */
   // 32 caractères faciles à lire et à taper (ni O/0, ni I/1) ; 4 caractères = un peu plus d'un million de codes.
-  // Le nombre n que représente le code donne le tirage ; n % 3 donne les questions (rang dans LEVELS)
-  // et (n ÷ 3) % 2 le module : 0 pour la Chimie, 1 pour la Physique (n % 6 = module × 3 + questions).
+  // Le nombre n que représente le code donne le tirage ; n % 3 donne le niveau (0 : 4e, 1 : 3e ; 2, l'ancienne « totale »,
+  // vaut désormais 3e) et (n ÷ 3) % 2 le module : 0 pour la Chimie, 1 pour la Physique (n % 6 = module × 3 + niveau).
   var ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', NCODES = 32 * 32 * 32 * 32, KEY_DUEL = MOD + '-duel-launch';
   var MOD_N = PHYSIQUE ? 1 : 0;
   function codeModule(code) { return Math.floor(codeToNum(code) / 3) % 2; }
@@ -143,10 +158,10 @@ window.Challenge = (function () {
     return n;
   }
   function numToCode(n) { var s = ''; for (var i = 0; i < 4; i++) { s = ABC[n % 32] + s; n = Math.floor(n / 32); } return s; }
-  function duelLevel(code) { return LEVELS[codeToNum(code) % 3].id; }
-  // Code au hasard dont le reste par 6 désigne le module et les questions choisies
+  function duelLevel(code) { return codeToNum(code) % 3 === 0 ? '4e' : '3e'; }
+  // Code au hasard dont le reste par 6 désigne le module et le niveau
   function newCode(lvl) {
-    var r = MOD_N * 3 + LEVELS.map(function (l) { return l.id; }).indexOf(lvl), n = Math.floor(nativeRandom() * NCODES);
+    var r = MOD_N * 3 + (lvl === '4e' ? 0 : 1), n = Math.floor(nativeRandom() * NCODES);
     n = n - n % 6 + r;
     return numToCode(n >= NCODES ? n - 6 : n);
   }
@@ -173,8 +188,6 @@ window.Challenge = (function () {
   function writeBest(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
   function medal(score) { for (var i = 0; i < MEDALS.length; i++) if (score >= MEDALS[i].min) return MEDALS[i]; return null; }
   function pts(n) { return n + ' point' + (Math.abs(n) > 1 ? 's' : ''); }
-  function levelOf(id) { return LEVELS.filter(function (l) { return l.id === id; })[0]; }
-
   function medalHtml(md, cls) {
     if (!md) return '<div class="ch-nomedal' + (cls === 'medal--mini' ? ' medal--mini' : '') + '" aria-hidden="true">🎗️</div>';
     return '<div class="medal medal--' + md.id + (cls ? ' ' + cls : '') + '" role="img" aria-label="Médaille ' + md.name + '">' +
@@ -200,11 +213,12 @@ window.Challenge = (function () {
     window.App.showScreen('screen-challenge');
   }
 
-  /* ---------- Choix des questions (duel : avant de créer le code) ---------- */
-  function openLevels(duel) {
+  /* ---------- Choix du niveau (duel : avant de créer le code) ---------- */
+  function begin(duel) {
     try { lastLevel = localStorage.getItem(KEY_LVL) || lastLevel; } catch (e) { /* stockage indisponible */ }
-    var html = '<h2 class="eq-catalog-title">Quelles questions ?</h2><p class="pop-text">' +
-      (duel ? 'Coche les questions du duel : ton adversaire aura exactement les mêmes.' : 'Coche les questions de ta partie de 2 minutes.') + '</p>' +
+    if (lastLevel && !LEVELS.some(function (l) { return l.id === lastLevel; })) lastLevel = null;   // ancienne « totale »
+    var html = '<h2 class="eq-catalog-title">Quel niveau ?</h2><p class="pop-text">' +
+      (duel ? 'Choisis le niveau du duel : ton adversaire aura exactement les mêmes questions.' : 'Choisis le niveau de ta partie de 2 minutes.') + '</p>' +
       '<div class="ch-levels" role="radiogroup">' + LEVELS.map(function (l) {
         return '<button type="button" class="ch-level' + (l.id === lastLevel ? ' on' : '') + '" role="radio" aria-checked="' + (l.id === lastLevel) + '" data-pop="lvl" data-lvl="' + l.id + '">' +
           '<span class="ch-level__box" aria-hidden="true"></span><span><b>' + l.name + '</b><small>' + l.desc + '</small></span></button>';
@@ -221,8 +235,8 @@ window.Challenge = (function () {
       } else if (a === 'go' && lastLevel) {
         try { localStorage.setItem(KEY_LVL, lastLevel); } catch (e) { /* stockage indisponible */ }
         if (duel) { showCode(newCode(lastLevel), 'create'); return; }
-        window.Pop.close();
-        startGame(lastLevel);
+        var lv = lastLevel;
+        calcReady(levelOf(lv).name, function () { startGame(lv); });
       }
     });
   }
@@ -235,10 +249,10 @@ window.Challenge = (function () {
     window.Pop.open('<h2 class="eq-catalog-title">Mode Duel</h2>' + DUO_SVG +
       '<p class="pop-text">Un joueur crée le duel et donne le code à l\'autre : vous aurez exactement les mêmes questions. À la fin, comparez vos scores !</p>' +
       '<div class="pop-choices">' +
-      '<button type="button" class="mode-btn mode-btn--yellow" data-pop="create"><span class="mode-btn__title">Créer un duel</span><span class="mode-btn__subtitle">Choisis les questions et obtiens un code</span></button>' +
+      '<button type="button" class="mode-btn mode-btn--yellow" data-pop="create"><span class="mode-btn__title">Créer un duel</span><span class="mode-btn__subtitle">Choisis le niveau et obtiens un code</span></button>' +
       '<button type="button" class="mode-btn mode-btn--orange" data-pop="join"><span class="mode-btn__title">Rejoindre un duel</span><span class="mode-btn__subtitle">Tape le code de ton adversaire</span></button>' +
       '</div><button type="button" class="btn-secondary" data-pop="close">Annuler</button>', function (a) {
-      if (a === 'create') openLevels(true);
+      if (a === 'create') begin(true);
       else if (a === 'join') openJoin();
     });
   }
@@ -274,7 +288,7 @@ window.Challenge = (function () {
   // La page est rechargée avant un duel : les modules repartent de zéro (ils évitent de reposer leurs derniers tirages),
   // et les deux joueurs ont alors les mêmes questions, quoi qu'ils aient fait avant.
   function launchDuel(code) {
-    try { sessionStorage.setItem(KEY_DUEL, code); } catch (e) { window.Pop.close(); return startGame(duelLevel(code), code); }
+    try { sessionStorage.setItem(KEY_DUEL, code); } catch (e) { return calcReady('Duel ' + code, function () { startGame(duelLevel(code), code); }); }
     location.reload();
   }
   function resumeDuel() {
@@ -283,11 +297,27 @@ window.Challenge = (function () {
     if (codeToNum(code) < 0) return;
     window.App.showScreen('screen-challenge');
     var n = 3;
-    (function count() {
+    calcReady('Duel ' + code + ' · ' + levelOf(duelLevel(code)).name, function count() {
       window.Pop.open('<p class="pop-kicker">Duel ' + code + ' · ' + levelOf(duelLevel(code)).name + '</p><p class="ch-count">' + (n || 'Partez !') + '</p>', null, { lock: true });
       if (n-- > 0) setTimeout(count, 800);
       else setTimeout(function () { window.Pop.close(); startGame(duelLevel(code), code); }, 600);
-    })();
+    });
+  }
+  // Avant chaque partie (solo ou duel, tous niveaux pour l'instant) : prévenir que la calculatrice peut servir.
+  // Le chrono ne part qu'au clic sur « Prêt » (comme le mode difficile de Conversion training).
+  var CALC_SVG = '<svg class="ch-calc" viewBox="0 0 64 80" aria-hidden="true"><rect x="4" y="4" width="56" height="72" rx="9" fill="#3E4C5A"/>' +
+    '<rect x="11" y="11" width="42" height="17" rx="3" fill="#CFE8D2"/><text x="49" y="24.5" text-anchor="end" font-family="Nunito, sans-serif" font-weight="800" font-size="11" fill="#2E3A46">0,92</text>' +
+    [0, 1, 2, 3].map(function (c) { return [0, 1, 2].map(function (r) {
+      return '<rect x="' + (11 + c * 11) + '" y="' + (35 + r * 13) + '" width="9" height="10" rx="2.5" fill="' + (c === 3 ? '#F4A940' : '#E8EEF3') + '"/>'; }).join(''); }).join('') + '</svg>';
+  function calcReady(kicker, go) {
+    window.Pop.open('<p class="pop-kicker">' + kicker + '</p><h2 class="eq-catalog-title">Prends ta calculatrice</h2>' + CALC_SVG +
+      '<p class="pop-text">La calculatrice peut être nécessaire dans ce challenge. Le chrono démarre quand tu cliques sur « Prêt ».</p>' +
+      '<div class="ex-actions"><button type="button" class="btn-secondary" data-pop="close">Annuler</button>' +
+      '<button type="button" class="btn-primary" data-pop="ready">Prêt</button></div>', function (a) {
+      if (a !== 'ready') return;
+      window.Pop.close();
+      go();
+    }, { lock: true });
   }
 
   /* ---------- Partie ---------- */
@@ -311,7 +341,7 @@ window.Challenge = (function () {
   }
 
   function pickKind() {
-    var pool = KINDS.filter(function (k) { return game.lvl === 'all' || [].concat(k.lvl).indexOf(game.lvl) >= 0; });
+    var pool = KINDS.filter(function (k) { return game.lvl === '3e' || k.lvl === '4e'; });
     var r = Math.random(), tier = r < TIER_WEIGHT[1] ? 1 : (r < TIER_WEIGHT[1] + TIER_WEIGHT[3] ? 3 : 5);
     var list = pool.filter(function (k) { return k.pts === tier && k.id !== game.last; });
     if (!list.length) list = pool.filter(function (k) { return k.id !== game.last; });
@@ -329,7 +359,7 @@ window.Challenge = (function () {
     window.Pop.close();
     window.App.showScreen(k.screen);
     if (k.qcm) {
-      var C = window.Qcm.CATS, cats = game.lvl === 'all' ? C['4e'].concat(C['3e'].filter(function (c) { return C['4e'].indexOf(c) < 0; })) : C[k.qcm];
+      var cats = window.Qcm.CATS[game.lvl === '4e' ? '4e' : '3e'];
       var host = $('ch-qcm-host');
       host.innerHTML = '';
       var head = document.createElement('p');
@@ -409,6 +439,9 @@ window.Challenge = (function () {
     if (id === 'vitesse') MV().Vitesse.quit();
     if (id === 'states') window.States.stop();
     if (id === 'piston') window.PistonLab.stop();
+    if (id === 'rhoCalc') MS().L3.quit();
+    if (id === 'rhoDose') MS().L4.quit();
+    if (id === 'rhoFlotte') MS().L5.quit();
   }
 
   function stopGame() {
@@ -489,11 +522,11 @@ window.Challenge = (function () {
   function init() {
     if (PHYSIQUE) {
       var r = document.querySelectorAll('#screen-challenge .ch-rule span');
-      r[1].textContent = 'Manipuler : trajectoires, levier de vitesse, eau, piston';
-      r[2].textContent = 'Expérience : substance à identifier ou vitesse à calculer';
+      r[1].textContent = 'Manipuler : trajectoires, vitesse, eau, piston, masse volumique, flotter ou couler';
+      r[2].textContent = 'Calculer : une vitesse, une masse ou un volume ; identifier une substance';
     }
     renderBests();
-    $('btn-ch-solo').addEventListener('click', function () { openLevels(false); });
+    $('btn-ch-solo').addEventListener('click', function () { begin(false); });
     $('btn-ch-duel').addEventListener('click', openDuel);
     $('btn-back-challenge').addEventListener('click', function () { window.App.showScreen('screen-home'); });
     $('ch-quit').addEventListener('click', askQuit);
@@ -502,7 +535,7 @@ window.Challenge = (function () {
       var b = e.target.closest('[data-do]');
       if (!b) return;
       var d = b.getAttribute('data-do');
-      if (d === 'again') { openPage(); openLevels(false); }
+      if (d === 'again') { openPage(); begin(false); }
       else if (d === 'rematch') { var c = rematchCode(game.duel); openPage(); showCode(c, 'rematch'); }
       else window.App.showScreen('screen-home');
     });

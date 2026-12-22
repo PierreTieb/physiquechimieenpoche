@@ -24,22 +24,19 @@ window.Lessons = (function () {
     try { localStorage.setItem(KEY_STEPS, JSON.stringify(m)); } catch (e) { /* stockage indisponible */ }
   }
   function byId(id) { return D.filter(function (l) { return l.id === id; })[0]; }
-  // Module affiché (data-module de <html>, voir js/app.js) ; les leçons sont numérotées dans leur module
+  // Module affiché (data-module de <html>, voir js/app.js) ; les leçons sont numérotées dans leur chapitre (groupe), à partir de 1
   function mod() { return document.documentElement.getAttribute('data-module') === 'physique' ? 'physique' : 'chimie'; }
-  function num(l) { return D.ofModule(D.GROUPS[l.group].module).indexOf(l) + 1; }
+  function num(l) { return D.filter(function (x) { return x.group === l.group; }).indexOf(l) + 1; }
 
   /* ---------- Menu ---------- */
   function buildMenu() {
     var done = readDone();
     $('lessons-list').innerHTML = D.GROUPS.map(function (g, gi) {
       if (g.module !== mod()) return '';
-      // Groupe sur plusieurs niveaux (rangé comme les leçons de l'Énergie) : un sous-titre « Niveau … » à chaque changement
-      var lv = null;
-      return '<p class="mode-caption">' + g.name + (g.level ? ' <span class="lesson-level">' + g.level + '</span>' : '') + '</p><div class="mode-list">' +
+      // Un chapitre par groupe : son nom, mis en évidence, sépare les groupes (pas de niveau de classe affiché)
+      return '<p class="mode-caption lessons-chapter">' + g.name + '</p><div class="mode-list">' +
         D.filter(function (l) { return l.group === gi; }).map(function (l) {
-          var head = '';
-          if (l.level && l.level !== lv) { lv = l.level; head = '<p class="lesson-sublevel">Niveau ' + lv + '</p>'; }
-          return head + '<button type="button" class="mode-btn mode-btn--' + l.color + ' mode-btn--lesson" data-id="' + l.id + '">' +
+          return '<button type="button" class="mode-btn mode-btn--' + l.color + ' mode-btn--lesson" data-id="' + l.id + '">' +
             '<span class="mode-btn__kicker">Leçon ' + num(l) + '</span>' +
             '<span class="mode-btn__title">' + l.title + '</span><span class="mode-btn__subtitle">' + l.sub + '</span>' +
             (done[l.id] ? '<span class="lesson-done" aria-label="Leçon terminée">✓</span>' : '') + '</button>';
@@ -293,6 +290,15 @@ window.Lessons = (function () {
     else { msg.textContent = 'Les cases en rouge ne sont pas justes (attention aux majuscules et minuscules du symbole).'; msg.className = 'ex-feedback error'; }
   }
 
+  // Terminer la consigne en cours depuis le labo (ex. « À retenir » après un essai raté à la dernière consigne)
+  function skip() {
+    if (!cur || phase !== 'doing') return;
+    clearInterval(timer);
+    phase = 'done';
+    markStep();
+    next();
+  }
+
   /* ---------- Fin de leçon ---------- */
   function finish() {
     var l = cur;
@@ -358,5 +364,5 @@ window.Lessons = (function () {
     });
   });
 
-  return { openMenu: openMenu, setPh: setPh };
+  return { openMenu: openMenu, setPh: setPh, skip: skip };
 })();

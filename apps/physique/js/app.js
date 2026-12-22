@@ -34,6 +34,9 @@ window.App = (function () {
     'screen-rho1': 't1',
     'screen-rho2': 't2',
     'screen-rho3': 't3',
+    'screen-rho4': 't4',
+    'screen-rho5': 't5',
+    'screen-rholab': 't3',
     'screen-mv-traj': 'o1',
     'screen-mv-ref': 'o2',
     'screen-mv-var': 'o3',
@@ -93,14 +96,13 @@ window.App = (function () {
     'btn-back-to-mode1', 'btn-back-to-mode1-ex', 'btn-back-to-mode1-eqc', 'btn-back-to-mode1-eqx', 'btn-back-to-mode1-bal',
     'btn-back-to-practice-bx', 'btn-back-to-mode2', 'btn-back-to-mode2-ion', 'btn-back-to-mode3', 'btn-back-to-mode3-tp',
     'btn-back-to-mode3-pi', 'btn-back-ph', 'btn-back-qcm',
-    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse', 'btn-back-rho1', 'btn-back-rho2', 'btn-back-rho3'
+    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse', 'btn-back-rho1', 'btn-back-rho2', 'btn-back-rho3', 'btn-back-rho4', 'btn-back-rho5', 'btn-back-rholab'
   ];
 
   // Paillasses du laboratoire : [titre, sous-titre, couleur, écran, démarrage, module]
   var BENCHES = [
-    ['Changements d\'état', 'Chauffe et refroidis l\'eau, observe-la au microscope', 'r1', 'screen-states', function () { window.States.start(); }, 'physique'],
-    ['Températures', 'Suis la température de différentes substances qui changent d\'état', 'r2', 'screen-temp', function () { window.TempLab.start('free'); }, 'physique'],
-    ['Piston', 'Comprime, étire, chauffe et refroidis solides, liquides et gaz', 'r3', 'screen-piston', function () { window.PistonLab.start(); }, 'physique'],
+    ['Températures', 'Chauffe et refroidis des substances, ou ferme le bécher avec un piston', 'r2', 'screen-temp', function () { window.TempLab.start('free', null, { labo: true }); }, 'physique'],
+    ['Masse volumique', 'Verse et pèse des substances, prépare un cocktail et fais-y tomber des objets', 't3', 'screen-rholab', function () { window.Masse.Lab.start(); }, 'physique'],
     ['Vitesse', 'Calcule une vitesse, une distance ou un temps de parcours', 'o3', 'screen-vitesse', function () { window.Mouvement.Vitesse.start(); }, 'physique'],
     ['Molécules', 'Assemble des atomes et découvre la formule de tes molécules', 'b2', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }, 'chimie'],
     ['Atomes', 'Ajoute protons, neutrons et électrons pour construire un atome', 'k1', 'screen-atom-cours', function () { window.AtomCours.reset(); }, 'chimie'],

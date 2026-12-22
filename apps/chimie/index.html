@@ -572,7 +572,12 @@
     <p class="app-subtitle" id="tp-sub">Étudie les changements d'états de différentes substances en manipulant la température.</p>
     <div class="tp-exp-only tp-tablewrap" id="tp-table"></div>
     <div class="tp-toprow">
-      <button type="button" class="st-btn tp-choose tp-free-only" id="btn-tp-choose">Choisir une substance</button>
+      <button type="button" class="st-btn tp-choose tp-free-only tp-nopis" id="btn-tp-choose">Choisir une substance</button>
+      <div class="tp-states tp-pis-only">
+        <button type="button" class="st-btn pi-btn st-pick--solid" data-tpsub="solid">Solide</button>
+        <button type="button" class="st-btn pi-btn st-pick--liquid" data-tpsub="liquid">Liquide</button>
+        <button type="button" class="st-btn pi-btn st-pick--gas" data-tpsub="gas">Gaz</button>
+      </div>
       <button type="button" class="st-btn tp-reset" id="btn-tp-reset">Réinitialiser</button>
     </div>
     <p class="tp-read" id="tp-read"></p>
@@ -585,11 +590,13 @@
         </div>
         <button type="button" class="st-micro-btn" id="btn-tp-micro">Mode Microscopique</button>
         <p class="st-legend" id="tp-legend" style="display:none"><svg viewBox="0 0 24 22" aria-hidden="true"><polygon points="12,2 2,19 22,19" class="st-tri"/></svg><span id="tp-legend-txt"></span></p>
+        <button type="button" class="st-micro-btn tp-pis-btn tp-labo-only" id="btn-tp-piston">Piston</button>
       </div>
     </div>
     <div class="tp-slider" id="tp-slider" aria-label="Curseur froid / chaud"><div class="tp-thumb" id="tp-thumb"></div></div>
     <p class="tp-hint">Glisse le curseur : côté bleu, on refroidit ; côté rouge, on chauffe ; au centre, on arrête.</p>
-    <canvas id="tp-graph" class="tp-graph"></canvas>
+    <canvas id="tp-graph" class="tp-graph tp-nopis"></canvas>
+    <p class="ex-feedback tp-pis-only" id="tp-pmsg"></p>
     <p class="ex-feedback tp-exp-only" id="tp-msg"></p>
     <div class="st-retenir-wrap tp-exp-only">
       <button type="button" class="mode-btn mode-btn--r st-retenir" id="btn-tp-ident"><span class="mode-btn__title">Identifier la substance</span></button>
@@ -627,6 +634,13 @@
           <p class="st-memo__note">Le palier permet donc de reconnaître un corps pur.</p>
         </div>
         <button type="button" class="mode-btn mode-btn--r st-retenir" id="btn-tp-memo-close"><span class="mode-btn__title">Fermer</span></button>
+      </div>
+    </div>
+    <div class="eq-catalog-overlay" id="tp-pmemo">
+      <div class="eq-catalog-panel">
+        <h2 class="eq-catalog-title">À retenir</h2>
+        <div id="tp-pmemo-body"></div>
+        <button type="button" class="mode-btn mode-btn--r st-retenir" id="btn-tp-pmemo-close"><span class="mode-btn__title">Fermer</span></button>
       </div>
     </div>
   </section>
@@ -683,6 +697,21 @@
     <button type="button" class="btn-back" id="btn-back-rho3">← Retour</button>
     <h1 class="app-title app-title--small">Calculer une masse volumique</h1>
     <div id="rh3-host"></div>
+  </section>
+  <section id="screen-rho4" class="screen screen--sandbox screen--t4">
+    <button type="button" class="btn-back" id="btn-back-rho4">← Retour</button>
+    <h1 class="app-title app-title--small">Les formules de la masse volumique</h1>
+    <div id="rh4-host"></div>
+  </section>
+  <section id="screen-rholab" class="screen screen--sandbox screen--t3">
+    <button type="button" class="btn-back" id="btn-back-rholab">← Retour</button>
+    <h1 class="app-title app-title--small">Masse volumique</h1>
+    <div id="rl-host"></div>
+  </section>
+  <section id="screen-rho5" class="screen screen--sandbox screen--t5">
+    <button type="button" class="btn-back" id="btn-back-rho5">← Retour</button>
+    <h1 class="app-title app-title--small">Flotter ou couler ?</h1>
+    <div id="rh5-host"></div>
   </section>
 
   <!-- ===== LES MOUVEMENTS (contenu généré par js/mouvement.js ; orange, du plus pâle au plus soutenu) ===== -->

@@ -1,5 +1,8 @@
 // temp-app.js — Module 3, mode "Température de changement d'état" (labo expérimental).
 // Valeurs réelles (pression normale). Corps pur : palier. Mélange : la température dérive pendant le changement d'état.
+// Au laboratoire (start('free', null, { labo: true })), le bouton « Piston » remplace le thermomètre par un piston qui
+// ferme le bécher : on choisit seulement l'état (solide, liquide ou gaz), sans substance ni graphique. Même physique
+// simplifiée que le labo à piston (js/piston-app.js) : seul le gaz se comprime, s'étend, se dilate et se liquéfie.
 window.TempLab = (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -52,7 +55,7 @@ window.TempLab = (function () {
       tk += '<path d="M4 ' + y + 'h' + (big ? 6 : 3.5) + '" stroke="#5B6B79" stroke-width=".8"/>' + (big ? '<text x="11" y="' + (y + 2) + '" font-size="6" fill="#3B4652">' + T + '</text>' : '');
     }
     return '<svg viewBox="0 0 300 300" class="st-svg" id="tp-svg" role="img" aria-label="Bécher sur une plaque chauffante et refroidissante">' +
-      '<defs><clipPath id="tp-clip"><rect x="92" y="38" width="116" height="146"/></clipPath>' +
+      '<defs><clipPath id="tp-clip"><rect id="tp-cliprect" x="92" y="38" width="116" height="146"/></clipPath>' +
       '<radialGradient id="tp-gg"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="tp-fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF9F1C"/><stop offset="1" stop-color="#FFE066"/></linearGradient>' +
       '<filter id="tp-blur"><feGaussianBlur stdDeviation="2.5"/></filter></defs>' +
@@ -65,10 +68,18 @@ window.TempLab = (function () {
       '<path class="st-f f3" d="M168 240c-8-8-7-18 0-30 7 12 8 22 0 30z" fill="url(#tp-fg)"/><path class="st-f f4" d="M141 240c-4-5-3-10 0-17 3 7 4 12 0 17z" fill="#FFF3B0"/><path class="st-f f5" d="M159 240c-4-5-3-10 0-17 3 7 4 12 0 17z" fill="#FFF3B0"/></g></g>' +
       '<rect x="92" y="38" width="116" height="146" fill="rgba(215,235,247,.35)"/>' +
       '<g clip-path="url(#tp-clip)"><g id="tp-water" class="tp-macro"><path d="M92 139q14-8 29 0t29 0 29 0 29 0V184H92z" id="tp-wp" opacity=".9"/><path d="M92 139q14-8 29 0t29 0 29 0 29 0" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/></g>' +
+      '<rect id="tp-pliq" class="tp-macro" x="92" y="139" width="116" height="45" fill="#6FC0EC" opacity=".9" style="display:none"/>' +
+      '<rect id="tp-pfog" class="tp-macro" x="92" y="38" width="116" height="146" fill="#9FB4C4" opacity=".2" style="display:none"/>' +
       '<g id="tp-gas" class="tp-macro" filter="url(#tp-blur)">' + [[125,150,22,1],[170,130,26,2],[140,95,22,3],[180,168,18,4],[115,68,16,5],[165,70,20,6]].map(function (c) { return '<circle class="st-g g' + c[3] + '" cx="' + c[0] + '" cy="' + c[1] + '" r="' + c[2] + '" fill="url(#tp-gg)"/>'; }).join('') + '</g></g>' +
       '<g id="tp-ice" class="tp-macro"><rect id="tp-icer" x="121" y="122" width="58" height="62" rx="9" stroke="#8CC7E6" stroke-width="2.5"/><path d="M130 133h14M130 133v16" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/></g>' +
       '<g id="tp-micro"></g>' +
-      '<g transform="translate(140 182) rotate(-15)"><rect x="-4" y="-158" width="8" height="152" rx="4" fill="rgba(255,255,255,.88)" stroke="#7F9DB3" stroke-width="1.2"/><circle cy="-3" r="7" fill="#E0463B" stroke="#7F9DB3" stroke-width="1.2"/>' +
+      '<g id="tp-pis" style="display:none"><rect x="94" y="-6" width="112" height="6" rx="2" fill="#6B7886" stroke="#4A5663" stroke-width="1.2"/>' +
+      '<rect x="147" y="-36" width="6" height="30" fill="#8996A3"/>' +
+      '<g id="tp-phandle"><rect x="128" y="-45" width="44" height="10" rx="5" fill="#E0463B" stroke="#8A2A20" stroke-width="1.5"/></g>' +
+      '<rect id="tp-phit" x="112" y="-58" width="76" height="62" fill="transparent"/></g>' +
+      '<g id="tp-pref" style="display:none"><path d="M94 0H206" stroke="#E0463B" stroke-width="1.4" stroke-dasharray="5 4" opacity=".85"/>' +
+      '<polygon points="74,-5 88,0 74,5" fill="#E0463B"/><polygon points="226,-5 212,0 226,5" fill="#E0463B"/></g>' +
+      '<g id="tp-thermo" transform="translate(140 182) rotate(-15)"><rect x="-4" y="-158" width="8" height="152" rx="4" fill="rgba(255,255,255,.88)" stroke="#7F9DB3" stroke-width="1.2"/><circle cy="-3" r="7" fill="#E0463B" stroke="#7F9DB3" stroke-width="1.2"/>' +
       '<rect id="tp-fl" x="-1.8" width="3.6" fill="#E0463B"/>' + tk + '</g>' +
       '<path d="M86 38h10M204 38h10M92 38V176q0 8 8 8h100q8 0 8-8V38" fill="none" stroke="#7F9DB3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<path d="M188 80h16M194 105h10M188 130h16M194 155h10" stroke="#7F9DB3" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>';
@@ -260,8 +271,162 @@ window.TempLab = (function () {
 
   function frame(t) {
     var dt = Math.min(.05, (t - lastT) / 1000 || .016); lastT = t;
-    step(dt); renderLab(dt); drawGraph(dt);
+    if (pis) { stepP(dt); renderP(dt); }
+    else { step(dt); renderLab(dt); drawGraph(dt); }
     raf = requestAnimationFrame(frame);
+  }
+
+  // ---------- Mode Piston (laboratoire seulement) ----------
+  var PH = { solid: 60.5, liquid: 45, gas: 88 }, PT0 = .3, PRATE = .14, HMIN = 28, HMAX = 140, SW = 15, SZ = .75;
+  var XL = 97, XR = 203, BOT = 184, FLOOR = 179, PSTART = 'Choisis l\'état de la matière qui remplit le bécher : solide, liquide ou gaz.';
+  var pis = false, labo = false, Q = {};
+  function qFresh() { Q = { sub: null, tau: PT0, ph: PH.gas, pv: 0, pdown: 0, drag: null, ref: PH.gas, cond: false, tried: false, t: 0, ap: 0 }; }
+  function pmsg(t, cls) { $('tp-pmsg').textContent = t; $('tp-pmsg').className = 'ex-feedback tp-pis-only' + (cls ? ' ' + cls : ''); }
+  function agit() { return .15 + 1.85 * Math.pow(Q.tau, 1.3); }
+  function heqGas() { var d = Q.tau - PT0; return PH.gas * clamp(1 + 1.403 * d - .881 * d * d, .45, 1.6); }
+  function heq() {
+    var d = Q.tau - PT0;
+    if (Q.sub === 'solid') return PH.solid * (1 + .011 * d);
+    if (Q.sub === 'liquid' || Q.cond) return PH.liquid * (1 + .12 * d);
+    return heqGas();
+  }
+  function kind() { return Q.sub === 'gas' && Q.cond ? 'liquid' : Q.sub; }
+  function hc() { return 55 - 22 * clamp((Q.tau - .07) / .93, 0, 1); }
+  function setModeP(m) {
+    P.forEach(function (p) {
+      var an = Math.random() * 6.283, sp = m === 'gas' ? 55 * agit() * p.sf : (m === 'liquid' ? 8 : 0);
+      p.vx = Math.cos(an) * sp; p.vy = Math.sin(an) * sp;
+      p.va = (Math.random() < .5 ? -1 : 1) * (m === 'gas' ? 120 + Math.random() * 200 : 20 + Math.random() * 40);
+    });
+  }
+  function markStates() {
+    Array.prototype.forEach.call(document.querySelectorAll('#screen-temp [data-tpsub]'), function (b) { b.classList.toggle('pi-on', b.getAttribute('data-tpsub') === Q.sub); });
+  }
+  function selectP(sub) {
+    qFresh();
+    Q.sub = sub; Q.ph = Q.ref = PH[sub];
+    var top = BOT - PH[sub] + 6;
+    P.forEach(function (p) { p.x = 100 + Math.random() * 100; p.y = top + Math.random() * (FLOOR - top); p.a = Math.random() * 360; p.tri.style.display = ''; p.cir.style.display = 'none'; });
+    setModeP(sub);
+    setSlider(.5);
+    $('tp-micro').style.display = '';
+    els.svg.classList.toggle('pi-locked', sub !== 'gas');
+    pmsg('', ''); markStates();
+  }
+  function setPiston(on) {
+    pis = on;
+    $('screen-temp').setAttribute('data-tppis', on ? '1' : '');
+    $('tp-thermo').style.display = on ? 'none' : '';
+    $('tp-pis').style.display = on ? '' : 'none';
+    $('tp-pref').style.display = 'none';
+    $('tp-pliq').style.display = $('tp-pfog').style.display = 'none';
+    $('tp-cliprect').setAttribute('y', 38); $('tp-cliprect').setAttribute('height', 146);
+    $('tp-ice').removeAttribute('transform'); $('tp-water').removeAttribute('transform'); $('tp-ice').style.opacity = '';
+    $('btn-tp-piston').textContent = on ? 'Retirer le piston' : 'Piston';
+    $('tp-title').textContent = on ? 'Propriétés de la matière' : 'Température de changement d\'état';
+    $('tp-sub').textContent = on ? 'Chauffe, refroidis, comprime ou étire : observe comment le volume change selon l\'état de la matière.'
+      : 'Étudie les changements d\'états de différentes substances en manipulant la température.';
+    els.svg.classList.remove('pi-grab', 'pi-locked');
+    reset(); qFresh(); setMicro(false); markStates();
+    if (on) {
+      $('tp-icer').setAttribute('fill', '#D4F0FF');
+      els.svg.classList.add('pi-locked');
+      els.legendTxt.textContent = 'Un triangle : une molécule';
+      els.read.textContent = '';
+      pmsg(PSTART, 'reveal');
+    }
+  }
+  function condense() {
+    Q.cond = true; setModeP('liquid');
+    pmsg(Q.drag ? 'À force de comprimer le gaz, ses molécules se sont rapprochées : il est devenu liquide.'
+      : 'En refroidissant le gaz, ses molécules ralentissent et se rapprochent : il est devenu liquide.', 'success');
+  }
+  function evaporate() { Q.cond = false; setModeP('gas'); pmsg('Les molécules se sont de nouveau éloignées : c\'est de nouveau un gaz.', 'reveal'); }
+  function stepP(dt) {
+    if (!Q.sub) return;
+    if (S.k) Q.tau = clamp(Q.tau + S.k * PRATE * dt, 0, 1);
+    var prev = Q.ph;
+    if (Q.sub === 'gas') {                             // liquéfaction réversible, avec une marge
+      var ctrl = Q.drag ? Q.drag.h : heqGas(), lim = hc();
+      if (!Q.cond && ctrl <= lim) condense();
+      else if (Q.cond && ctrl > lim + 6) evaporate();
+    }
+    if (Q.drag && !Q.cond) { Q.ph += (Q.drag.h - Q.ph) * Math.min(1, 25 * dt); Q.pv = 0; }
+    else { Q.pv += (SW * SW * (heq() - Q.ph) - 2 * SZ * SW * Q.pv) * dt; Q.ph += Q.pv * dt; }
+    Q.ph = clamp(Q.ph, 20, 146);
+    Q.pdown = (prev - Q.ph) / dt;
+    // particules : réseau qui vibre (solide), serrées et désordonnées (liquide), éloignées et agitées (gaz)
+    var m = kind(), ag = agit(), y0 = BOT - Q.ph + 5, y1 = FLOOR, i, j, p, q;
+    Q.t += dt;
+    if (m === 'solid') {
+      var f = Math.exp(-16 * dt), A = .25 + .9 * ag;
+      for (i = 0; i < N; i++) {
+        p = P[i]; var sl = SLOTS[p.slot], w = Q.t * (7 + p.sf * 4);
+        var tx = sl.x + A * Math.sin(w + p.ph1), ty = sl.y + A * Math.cos(w * 1.3 + p.ph2);
+        p.vx = (p.vx + (tx - p.x) * 200 * dt) * f; p.vy = (p.vy + (ty - p.y) * 200 * dt) * f;
+        p.a += shortest(sl.a + A * 5 * Math.sin(w * .8 + p.ph1) - p.a) * Math.min(1, 7 * dt);
+        p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+      return;
+    }
+    var gas = m === 'gas', v0 = (gas ? 55 : 13) * ag, acc = gas ? 90 : 70;
+    for (i = 0; i < N; i++) {
+      p = P[i];
+      p.vx += (Math.random() - .5) * acc * dt; p.vy += (Math.random() - .5) * acc * dt;
+      var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy) || .001, ns = sp + (v0 * p.sf - sp) * Math.min(1, 3 * dt);
+      p.vx *= ns / sp; p.vy *= ns / sp;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * ag * dt;
+      if (p.x < XL) { p.x = XL; p.vx = Math.abs(p.vx); } else if (p.x > XR) { p.x = XR; p.vx = -Math.abs(p.vx); }
+      if (p.y < y0) { p.y = y0; p.vy = Math.abs(p.vy) + Math.max(0, Q.pdown) * .7; }        // rebond sur le piston
+      else if (p.y > y1) { p.y = y1; p.vy = -Math.abs(p.vy); }
+    }
+    var dm = gas ? 5.8 : 7.6, its = gas ? 1 : 2, kk = gas ? .15 : .3;
+    for (var it = 0; it < its; it++) for (i = 0; i < N; i++) for (j = i + 1; j < N; j++) {
+      p = P[i]; q = P[j];
+      var dx = q.x - p.x, dy = q.y - p.y, dd = Math.sqrt(dx * dx + dy * dy);
+      if (dd < dm && dd > .01) { var mm = (dm - dd) * kk / dd; p.x -= dx * mm; p.y -= dy * mm; q.x += dx * mm; q.y += dy * mm; }
+    }
+    for (i = 0; i < N; i++) { p = P[i]; p.x = clamp(p.x, XL, XR); p.y = clamp(p.y, y0, y1); }
+  }
+  function renderP(dt) {
+    var on = !!Q.sub, yPB = BOT - Q.ph, kd = kind();
+    $('tp-pis').setAttribute('transform', 'translate(0 ' + yPB.toFixed(2) + ')');
+    $('tp-pref').style.display = on ? '' : 'none';
+    $('tp-pref').setAttribute('transform', 'translate(0 ' + (BOT - Q.ref).toFixed(2) + ')');
+    if (on) Q.ap = Math.min(1, Q.ap + dt * 2);
+    // vue macroscopique : de l'eau (glace, eau liquide, vapeur), qui remplit le bécher jusqu'au piston
+    $('tp-ice').style.display = kd === 'solid' ? '' : 'none';
+    $('tp-ice').style.opacity = Q.ap;
+    $('tp-ice').setAttribute('transform', 'translate(0 184) scale(1 ' + ((Q.ph + 1) / 62).toFixed(4) + ') translate(0 -184)');
+    $('tp-water').style.display = 'none';
+    $('tp-pliq').style.display = kd === 'liquid' ? '' : 'none';
+    $('tp-pliq').style.opacity = Q.ap;
+    $('tp-pliq').setAttribute('y', yPB.toFixed(2)); $('tp-pliq').setAttribute('height', (Q.ph + 1).toFixed(2));
+    var g = kd === 'gas';
+    $('tp-gas').style.display = $('tp-pfog').style.display = g ? '' : 'none';
+    $('tp-gas').style.opacity = Q.ap;
+    $('tp-pfog').setAttribute('opacity', clamp(18 / Q.ph, .12, .5).toFixed(3));
+    $('tp-cliprect').setAttribute('y', yPB.toFixed(2)); $('tp-cliprect').setAttribute('height', Q.ph.toFixed(2));
+    // vue microscopique : des triangles (une molécule)
+    if (micro && on) P.forEach(function (p) { p.tri.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ') rotate(' + p.a.toFixed(0) + ')'); });
+    $('tp-micro').style.display = on ? '' : 'none';
+    var heat = on ? Math.max(0, S.k) : 0, cool = on ? Math.max(0, -S.k) : 0;
+    $('tp-flame').style.opacity = Math.min(1, heat * 2.2);
+    $('tp-flg').setAttribute('transform', 'translate(0 240) scale(1 ' + (.45 + .55 * heat) + ') translate(0 -240)');
+    $('tp-frost').style.opacity = Math.min(1, cool * 2);
+    var hd = $('tp-head'); hd.setAttribute('fill', cool > 0 ? '#CDEFFF' : (heat > 0 ? '#D9602B' : '#59656F')); hd.setAttribute('stroke', cool > 0 ? '#8CC7E6' : 'none');
+    els.read.textContent = !on ? '' : kd === 'solid' ? 'Solide' : kd === 'liquid' ? (Q.cond ? 'Gaz devenu liquide' : 'Liquide') : 'Gaz';
+  }
+  function svgY(e) {
+    var pt = els.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    return pt.matrixTransform(els.svg.getScreenCTM().inverse()).y;
+  }
+  function lockedP() {
+    Q.tried = true;
+    var h = $('tp-phandle');
+    h.classList.remove('pi-shake'); void h.getBoundingClientRect(); h.classList.add('pi-shake');
+    if (!Q.sub) pmsg(PSTART, 'reveal');
+    else pmsg('Le piston ne bouge pas : ' + (Q.sub === 'solid' ? 'un solide' : 'un liquide') + ' ne se comprime pas et ne s\'étend pas.', 'reveal');
   }
 
   function setMicro(on) {
@@ -307,9 +472,13 @@ window.TempLab = (function () {
   }
 
   // h : crochets du Challenge (mode Expérience seulement)
-  function start(m, h) {
-    stop(); mode = m || 'free'; X = {}; hooks = h || null;
+  // opt.labo : ouvert depuis le laboratoire (le bouton « Piston » n'existe que là)
+  function start(m, h, opt) {
+    stop(); mode = m || 'free'; X = {}; hooks = h || null; labo = !!(opt && opt.labo) && mode === 'free';
     $('screen-temp').setAttribute('data-tpmode', mode);
+    $('screen-temp').setAttribute('data-tplabo', labo ? '1' : '');
+    setPiston(false);
+    $('tp-pmemo').style.display = 'none';
     $('tp-title').textContent = mode === 'exp' ? 'Expérience' : 'Température de changement d\'état';
     $('tp-sub').textContent = mode === 'exp' ? 'Chauffe et refroidis la substance inconnue, observe sa courbe, puis identifie-la grâce au tableau.'
       : 'Étudie les changements d\'états de différentes substances en manipulant la température.';
@@ -333,7 +502,8 @@ window.TempLab = (function () {
       tri.setAttribute('points', '0,-4.79 -4.15,2.4 4.15,2.4'); tri.setAttribute('class', 'st-tri');
       cir.setAttribute('r', '3.9'); cir.setAttribute('class', 'tp-b');
       layer.appendChild(tri); layer.appendChild(cir);
-      P.push({ tri: tri, cir: cir, slot: slot, rank: rk[slot], b: 0, m: -1, x: 150, y: -30, vx: 0, vy: 0, a: 0, va: 0 });
+      P.push({ tri: tri, cir: cir, slot: slot, rank: rk[slot], b: 0, m: -1, x: 150, y: -30, vx: 0, vy: 0, a: 0, va: 0,
+        sf: .6 + Math.random() * .8, ph1: Math.random() * 6.28, ph2: Math.random() * 6.28 });
     });
     var sl = $('tp-slider');
     sl.addEventListener('pointerdown', function (e) { sl.setPointerCapture(e.pointerId); sliderDrag(e); });
@@ -366,13 +536,45 @@ window.TempLab = (function () {
       o.addEventListener('click', function (e) { if (e.target === o) o.style.display = 'none'; });
     }
     bindOverlay('tp-pick', 'btn-tp-choose', 'btn-tp-pick-close'); bindOverlay('tp-memo', 'btn-tp-retenir', 'btn-tp-memo-close');
+    // Mode Piston : « À retenir » montre la fiche du labo à piston (construite par js/piston-app.js)
+    var pmemo = $('tp-pmemo');
+    $('btn-tp-retenir').addEventListener('click', function () {
+      if (!pis) return;
+      $('tp-memo').style.display = 'none';
+      $('tp-pmemo-body').innerHTML = $('pi-memo-body') ? $('pi-memo-body').innerHTML : '';
+      pmemo.style.display = 'flex';
+    });
+    $('btn-tp-pmemo-close').addEventListener('click', function () { pmemo.style.display = 'none'; });
+    pmemo.addEventListener('click', function (e) { if (e.target === pmemo) pmemo.style.display = 'none'; });
+    $('btn-tp-piston').addEventListener('click', function () { setPiston(!pis); });
+    Array.prototype.forEach.call(document.querySelectorAll('#screen-temp [data-tpsub]'), function (b) {
+      b.addEventListener('click', function () { selectP(b.getAttribute('data-tpsub')); });
+    });
+    var hit = $('tp-phit');
+    hit.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    hit.addEventListener('pointerdown', function (e) {
+      if (!pis) return;
+      if (Q.sub !== 'gas') { lockedP(); return; }
+      hit.setPointerCapture(e.pointerId);
+      Q.drag = { y0: svgY(e), h0: Q.ph, h: Q.ph };
+      els.svg.classList.add('pi-grab');
+    });
+    hit.addEventListener('pointermove', function (e) {
+      if (!Q.drag || !hit.hasPointerCapture(e.pointerId)) return;
+      Q.drag.h = clamp(Q.drag.h0 - (svgY(e) - Q.drag.y0), HMIN, HMAX);
+    });
+    function dragEnd() { Q.drag = null; els.svg.classList.remove('pi-grab'); }
+    hit.addEventListener('pointerup', dragEnd); hit.addEventListener('pointercancel', dragEnd);
     $('btn-tp-choose').addEventListener('click', openPick); $('btn-tp-ident').addEventListener('click', openPick);
     $('btn-tp-retry').addEventListener('click', function () { $('tp-pick').style.display = 'none'; });
     $('btn-tp-skip').addEventListener('click', function () { reveal(false); });
     $('btn-tp-next').addEventListener('click', newUnknown);
-    $('btn-tp-reset').addEventListener('click', function () { if (mode === 'exp' && X.target) select(X.target); else reset(); });
+    $('btn-tp-reset').addEventListener('click', function () {
+      if (pis) { if (Q.sub) selectP(Q.sub); return; }
+      if (mode === 'exp' && X.target) select(X.target); else reset();
+    });
     els.microBtn.addEventListener('click', function () { setMicro(!micro); });
-    reset();
+    reset(); qFresh();
   }
 
   document.addEventListener('DOMContentLoaded', init);
@@ -380,6 +582,7 @@ window.TempLab = (function () {
   return {
     start: start, stop: stop,
     choose: function (name) { var s = ALL.filter(function (x) { return x.n === name; })[0]; if (s) select(s); },   // leçon : reprise d'une étape
-    state: function () { return { sub: S.sub && S.sub.n, mix: !!(S.sub && S.sub.mix), T: S.T, labs: (S.labs || []).map(function (l) { return l.name; }) }; }
+    state: function () { return { sub: S.sub && S.sub.n, mix: !!(S.sub && S.sub.mix), T: S.T, labs: (S.labs || []).map(function (l) { return l.name; }),
+      piston: pis ? { sub: Q.sub, ph: Q.ph, ref: Q.ref, tau: Q.tau, cond: Q.cond, drag: !!Q.drag, tried: Q.tried } : null }; }
   };
 })();

@@ -268,7 +268,7 @@ window.Qcm = (function () {
       return mk('Quel atome possède ' + plural(Z, 'proton') + ' ?', lab(el), shuffle(near).map(lab), { pt: true });
     }
     var w = pick([['protons', Z, [A, N]], ['neutrons', N, [A, Z]], ['électrons', Z, [N, A]], ['nucléons', A, [Z, N]]]);
-    return mk('D\'après son écriture conventionnelle, combien de <b>' + w[0] + '</b> possède cet atome ?', String(w[1]),
+    return mk('D\'après son écriture conventionnelle, combien ' + (/^[aeiouyé]/.test(w[0]) ? 'd\'' : 'de ') + '<b>' + w[0] + '</b> possède cet atome ?', String(w[1]),
       nearBads(w[1], w[2]).map(String), {
         visual: '<div class="atom-cell qcm-cell">' + window.AtomKit.cellHTML(el, 0) + '</div>',
         explain: 'En haut : les nucléons. En bas : les protons (le numéro atomique). Électrons = protons ; neutrons = nucléons − protons.'
@@ -535,19 +535,66 @@ window.Qcm = (function () {
       { explain: 't = d / v = ' + nb(p.d) + ' / ' + p.v + ' = ' + nb(p.t) + ' s' });
   }
 
+  // ---------- La masse volumique (valeurs de js/masse.js) ----------
+  function MAT() { return window.Masse.MATS; }
+  function kgL(x) { return dec(x) + ' kg/L'; }
+  var RHO = '<b>ρ</b>', MM = '<b>m</b>', VV = '<b>V</b>';
+  function rho() {
+    var k = rnd(7);
+    if (k === 0) return mk('La masse volumique d\'une matière, c\'est :', 'la masse d\'1L de cette matière', ['le volume d\'1 kg de cette matière', 'la masse de toute la matière']);
+    if (k === 1) return mk('En classe, on exprime la masse volumique en :', 'kilogrammes par litre (kg/L)', ['kilogrammes (kg)', 'litres (L)']);
+    if (k === 2) return mk('La formule qui permet de calculer une masse volumique est :', RHO + ' = ' + frac(MM, VV), [RHO + ' = ' + MM + ' × ' + VV, RHO + ' = ' + frac(VV, MM)]);
+    if (k === 3) return mk('La formule qui permet de calculer une masse est :', MM + ' = ' + RHO + ' × ' + VV, [MM + ' = ' + frac(RHO, VV), MM + ' = ' + frac(VV, RHO)]);
+    if (k === 4) return mk('La formule qui permet de calculer un volume est :', VV + ' = ' + frac(MM, RHO), [VV + ' = ' + MM + ' × ' + RHO, VV + ' = ' + frac(RHO, MM)]);
+    if (k === 5) return mk('Le symbole de la masse volumique est :', 'ρ (la lettre grecque « rhô »)', ['m', 'V']);
+    var key = pick(['huile', 'miel', 'sirop', 'eausalee', 'glycerine', 'sable', 'sel', 'sucre']), m = MAT()[key], V = pick([2, 4, 0.5]), M = m.rho * V;
+    return mk(dec(V) + 'L ' + de(m.nom) + ' pèsent ' + dec(M) + ' kg. Sa masse volumique est :', kgL(m.rho), [kgL(M * V), kgL(V / M)],
+      { explain: 'ρ = ' + frac(dec(M), dec(V)) + ' = ' + kgL(m.rho) });
+  }
+  function rhoCmp() {
+    var k = rnd(4);
+    if (k === 0) return trueFalse('Un kilo de plomb est plus lourd qu\'un kilo de plumes.', false, 'Un kilo, c\'est un kilo : les deux ont la même masse. Il faut beaucoup plus de plumes, c\'est tout.');
+    if (k === 1) return trueFalse('Un litre de plomb est plus lourd qu\'un litre de plumes.', true, 'Pour le même volume, le plomb a une bien plus grande masse : sa masse volumique est plus grande.');
+    var keys = Object.keys(MAT()).filter(function (x) { return x !== 'mercure'; }), a, b, n = 0;
+    do { a = MAT()[pick(keys)]; b = MAT()[pick(keys)]; n++; } while ((a === b || Math.abs(a.rho - b.rho) < 0.05) && n < 50);
+    if (k === 2) return mk('Qu\'est-ce qui pèse le plus lourd ?<br><small>Masses volumiques : ' + a.nom.toLowerCase() + ' ' + kgL(a.rho) + ' ; ' + b.nom.toLowerCase() + ' ' + kgL(b.rho) + '</small>',
+      '1L ' + de(a.rho > b.rho ? a.nom : b.nom), ['1L ' + de(a.rho > b.rho ? b.nom : a.nom), 'les deux pèsent pareil'],
+      { explain: 'Pour le même volume, la matière qui a la plus grande masse volumique est la plus lourde.' });
+    return mk('Pour comparer deux matières, il faut peser :', 'le même volume de chacune', ['la même masse de chacune', 'tout ce qu\'on a de chacune']);
+  }
+  function flotte() {
+    var k = rnd(4);
+    if (k === 0) return mk('Dans un mélange hétérogène, la substance qui se place en bas est celle qui a :', 'la plus grande masse volumique', ['la plus grande masse', 'le plus grand volume']);
+    if (k === 1) return mk('Un caillou de 0,3 kg est plus léger qu\'1L d\'eau (1 kg). Mis dans l\'eau, il :', 'coule', ['flotte'],
+      { fixed: ['flotte', 'coule'], explain: 'Ce n\'est pas la masse qui compte : la masse volumique du caillou (environ 2,6 kg/L) est plus grande que celle de l\'eau.' });
+    var objs = [['un bouchon de liège', 0.24], ['un cube de bois', 0.6], ['une bougie', 0.9], ['une brique en plastique', 1.2], ['une bille de verre', 2.5], ['un écrou en métal', 7.8]];
+    if (k === 2) {
+      var o = pick(objs), lk = pick(['eau', 'huile', 'miel'].filter(function (x) { return Math.abs(MAT()[x].rho - o[1]) > 0.05; })), liq = MAT()[lk];
+      return mk('On met ' + o[0] + ' (' + kgL(o[1]) + ') dans ' + LIQART[lk] + ' (' + kgL(liq.rho) + '). ' + (/^une /.test(o[0]) ? 'Elle' : 'Il') + ' :',
+        o[1] < liq.rho ? 'flotte' : 'coule', [o[1] < liq.rho ? 'coule' : 'flotte'], { fixed: ['flotte', 'coule'],
+          explain: 'Un objet flotte si sa masse volumique est plus petite que celle du liquide, il coule si elle est plus grande.' });
+    }
+    var pairs = [['huile', 'eau'], ['eau', 'miel'], ['huile', 'miel'], ['alcool', 'huile'], ['eau', 'sirop'], ['eau', 'glycerine']], pr = pick(pairs);
+    var up = MAT()[pr[0]], dn = MAT()[pr[1]], top = rnd(2) === 0, poured = top ? up : dn, under = top ? dn : up;
+    return mk('On verse doucement ' + LIQART[poured === up ? pr[0] : pr[1]] + ' (' + kgL(poured.rho) + ') sur ' + LIQART[poured === up ? pr[1] : pr[0]] + ' (' + kgL(under.rho) + '). ' + (/^du /.test(LIQART[poured === up ? pr[0] : pr[1]]) ? 'Il' : 'Elle') + ' :',
+      poured.rho < under.rho ? 'reste au-dessus' : 'passe en dessous', [poured.rho < under.rho ? 'passe en dessous' : 'reste au-dessus'],
+      { fixed: ['reste au-dessus', 'passe en dessous'], explain: 'Le liquide qui a la plus petite masse volumique se place au-dessus.' });
+  }
+  var LIQART = { huile: 'de l\'huile', eau: 'de l\'eau', miel: 'du miel', alcool: 'de l\'alcool', sirop: 'du sirop', glycerine: 'de la glycérine' };
+
   var GEN = {
+    rho: rho, rhoCmp: rhoCmp, flotte: flotte,
     etats: etats, micro: micro, gaz: gaz, palier: palier, formule: formule, reaction: reaction, equation: equation, transfo: transfo,
     particules: particules, ecriture: ecriture, ion: ion, tests: tests, ph: ph,
     traj: traj, refer: refer, chrono: chrono, vgraph: vgraph, decrire: decrire, vitesse: vitesse
   };
   // Thèmes du Challenge selon le module affiché (data-module de <html>, posé dans le <head>)
-  var CATS = document.documentElement.getAttribute('data-module') === 'physique' ? {
-    '4e': ['etats', 'micro', 'gaz', 'palier', 'traj', 'refer', 'chrono', 'vgraph'],
-    '3e': ['traj', 'chrono', 'vgraph', 'decrire', 'vitesse']
-  } : {
-    '4e': ['formule', 'reaction', 'equation', 'transfo'],
-    '3e': ['particules', 'ecriture', 'ion', 'tests', 'ph']
-  };
+  // Thèmes par niveau du Challenge : le niveau 3e reprend tous ceux de 4e
+  var C4 = document.documentElement.getAttribute('data-module') === 'physique'
+    ? ['etats', 'micro', 'gaz', 'palier', 'rho', 'rhoCmp', 'flotte', 'traj', 'refer', 'chrono', 'vgraph']
+    : ['formule', 'reaction', 'equation', 'transfo'];
+  var CATS = { '4e': C4, '3e': C4.concat(document.documentElement.getAttribute('data-module') === 'physique'
+    ? ['decrire', 'vitesse'] : ['particules', 'ecriture', 'ion', 'tests', 'ph']) };
 
   // Une question d'un des thèmes donnés (pas deux fois de suite le même thème, ni le même énoncé)
   var lastCat = null, lastQ = null;

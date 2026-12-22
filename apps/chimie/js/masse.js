@@ -22,6 +22,23 @@ window.Masse = (function () {
   function shake(el) { if (!el) return; el.classList.remove('mv-shake'); void el.offsetWidth; el.classList.add('mv-shake'); }
   // 0.92 → « 0,92 » ; 2 → « 2 » ; 13.5 → « 13,5 »
   function nb(x) { return String(Math.round(x * 100) / 100).replace('.', ','); }
+  // Tirages au hasard (Math.random : le Challenge le remplace par un tirage fixé pendant les duels)
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(a) { return a[rnd(a.length)]; }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function confetti(el) {
+    if (!window.Confetti || !$('confetti-canvas')) return;
+    try { if (el) { var rc = el.getBoundingClientRect(); window.Confetti.burst($('confetti-canvas'), rc.left + rc.width / 2, rc.top + rc.height / 2); } else window.Confetti.burst($('confetti-canvas')); } catch (x) { /* décoratif */ }
+  }
+  // Les trois formules (fenêtre « Formules » des entraînements et du Challenge)
+  function fracT(n, d) { return '<span class="rh-frac rh-frac--txt"><span class="rh-frac__n">' + n + '</span><span class="rh-frac__d">' + d + '</span></span>'; }
+  function formulas() {
+    window.Pop.open('<h2 class="eq-catalog-title">Les formules de la masse volumique</h2>' +
+      '<p class="rh-rule">ρ = ' + fracT('m', 'V') + '</p><p class="rh-cap">pour calculer une masse volumique (en kg/L)</p>' +
+      '<p class="rh-rule">m = ρ × V</p><p class="rh-cap">pour calculer une masse (en kg)</p>' +
+      '<p class="rh-rule">V = ' + fracT('m', 'ρ') + '</p><p class="rh-cap">pour calculer un volume (en L)</p>' +
+      '<div class="ex-actions"><button type="button" class="btn-primary" data-pop="close">Fermer</button></div>');
+  }
 
   function fit(cv) {
     var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -86,16 +103,16 @@ window.Masse = (function () {
     miel:      { nom: 'Miel', de: 'de miel', du: 'du miel', rho: 1.4, col: '#E5A01E' },
     sirop:     { nom: 'Sirop', de: 'de sirop', du: 'du sirop', rho: 1.3, col: '#D63A52' },
     eausalee:  { nom: 'Eau très salée', de: 'd\'eau très salée', du: 'de l\'eau très salée', rho: 1.2, col: '#C4E6F7' },
-    alcool:    { nom: 'Alcool', de: 'd\'alcool', du: 'de l\'alcool', rho: 0.79, col: '#E9F4F8' },
+    alcool:    { nom: 'Alcool', de: 'd\'alcool', du: 'de l\'alcool', rho: 0.79, col: '#D6ECF6' },
     essence:   { nom: 'Essence', de: 'd\'essence', du: 'de l\'essence', rho: 0.75, col: '#F4E3A0' },
-    glycerine: { nom: 'Glycérine', de: 'de glycérine', du: 'de la glycérine', rho: 1.26, col: '#EEF5F8' },
+    glycerine: { nom: 'Glycérine', de: 'de glycérine', du: 'de la glycérine', rho: 1.26, col: '#CFC3EC' },
     acetone:   { nom: 'Acétone', de: 'd\'acétone', du: 'de l\'acétone', rho: 0.79, col: '#CFE9F6' },
     mercure:   { nom: 'Mercure', de: 'de mercure', du: 'du mercure', rho: 13.5, col: '#AEB7C0', metal: true },
     sable:     { nom: 'Sable', de: 'de sable', du: 'du sable', rho: 2, col: '#E2C285', dk: '#B9935A', lt: '#F4DFB0', grain: 1 },
     gravier:   { nom: 'Gravier', de: 'de gravier', du: 'du gravier', rho: 2.6, col: '#A39E97', dk: '#6F6A64', lt: '#CFCAC3', grain: 3 },
     sel:       { nom: 'Sel', de: 'de sel', du: 'du sel', rho: 2.17, col: '#F7F8FA', dk: '#C9D0D8', lt: '#FFFFFF', grain: 1 },
     terre:     { nom: 'Terre', de: 'de terre', du: 'de la terre', rho: 2.6, col: '#7A5236', dk: '#563621', lt: '#9A6E4E', grain: 1.5 },
-    sucre:     { nom: 'Sucre', de: 'de sucre', du: 'du sucre', rho: 1.59, col: '#FAFAFA', dk: '#D8DDE3', lt: '#FFFFFF', grain: 1.3 },
+    sucre:     { nom: 'Sucre', de: 'de sucre', du: 'du sucre', rho: 1.6, col: '#FAFAFA', dk: '#D8DDE3', lt: '#FFFFFF', grain: 1.3 },
     riz:       { nom: 'Riz', de: 'de riz', du: 'du riz', rho: 1.45, col: '#F5F0E0', dk: '#D6CDB2', lt: '#FFFFFF', grain: 2 },
     lentilles: { nom: 'Lentilles', de: 'de lentilles', du: 'des lentilles', rho: 1.35, col: '#B9773A', dk: '#8A5223', lt: '#D69A5C', grain: 2.6 },
     semoule:   { nom: 'Semoule', de: 'de semoule', du: 'de la semoule', rho: 1.44, col: '#F1D998', dk: '#D2B46A', lt: '#FBEBC0', grain: 1.2 },
@@ -131,7 +148,7 @@ window.Masse = (function () {
 
   function room(c, g) {
     var gr = c.createLinearGradient(0, 0, 0, g.floor);
-    gr.addColorStop(0, '#F3FBFA'); gr.addColorStop(1, '#D9EFEC');
+    gr.addColorStop(0, '#E2EEED'); gr.addColorStop(1, '#C7DEDA');
     c.fillStyle = gr; c.fillRect(0, 0, g.w, g.floor);
     c.strokeStyle = 'rgba(19,135,124,.07)'; c.lineWidth = 1;
     var s = Math.max(24, g.w / 18);
@@ -1044,7 +1061,7 @@ window.Masse = (function () {
     var built = false, mode = '', t = 0, G = null, o = {};
     var mat = MATS.huile, vol = 0, stock = Infinity, pouring = false, released = false, stuck = false, vis = 0, pourTo = null;
     var phrases = [], nextPhr = 0, phrN = 0, emptied = false;
-    var done = false, okT = 0, solved = false, score = 0, lastKey = '', stopHold = null;
+    var done = false, okT = 0, solved = false, score = 0, lastKey = '', stopHold = null, hooks = null;
     var TOL = 0.05;
     var PHR = ['Hé, arrête !', 'Stop !', 'Ça va déborder !', 'Lâche ce bouton !', 'Ça ne s\'arrête plus !', 'Mais qu\'est-ce qui se passe ?!'];
     var TRAIN = KEYS.filter(function (k) { return !MATS[k].grain; });
@@ -1057,8 +1074,10 @@ window.Masse = (function () {
           '<button type="button" class="btn-primary rh-next" id="rh3-next">Matière suivante</button></div>' +
         '<p class="mv-hint rh-hint" id="rh3-hint"></p>' +
         '<div class="rh-calcbox" id="rh3-calc"></div>' +
+        '<div class="ex-actions rh-acts" id="rh3-acts" hidden><button type="button" class="btn-primary" id="rh3-ok">Valider</button></div>' +
         '<p class="mv-msg" id="rh3-msg"></p>';
       stopHold = holdBtn($('rh3-hold'), press, release);
+      $('rh3-ok').addEventListener('click', validate);
       $('rh3-empty').addEventListener('click', function () {
         if (solved || pouring) return;
         vol = 0; released = false; msg('', ''); sync(); update();
@@ -1078,9 +1097,9 @@ window.Masse = (function () {
       var m = '<span class="rh-calc__m">' + fix2(shown()) + ' kg</span>';
       if (kind === 'div') return '<div class="rh-calc">' + frac(m, inp('rh3-a')) + res('kg') + '</div>';
       if (kind === 'vol') return '<div class="rh-calc rh-calc--rule"><span>masse volumique =</span>' + frac('<span>masse</span>', '<span>volume</span>') + '</div>' +
-        '<div class="rh-calc"><span>masse volumique =</span>' + frac(m, inp('rh3-a') + '<span>L</span>') + res('kg/L') + '</div>';
+        '<div class="rh-calc"><span>masse volumique =</span>' + frac(m, inp('rh3-a')) + res('kg/L') + '</div>';
       if (kind === 'frac') return '<div class="rh-calc"><span>masse volumique =</span>' +
-        frac(inp('rh3-a') + '<span>kg</span>', inp('rh3-b') + '<span>L</span>') + res('kg/L') + '</div>';
+        frac(inp('rh3-a'), inp('rh3-b')) + res('kg/L') + '</div>';
       return '';
     }
     function update() {
@@ -1089,6 +1108,11 @@ window.Masse = (function () {
       if (o.calc === 'frac') {
         if (a >= 0 && b > 0) r = a / b;
         good = !pouring && vol >= 0.1 - 1e-6 && Math.abs(a - shown()) < 0.001 && Math.abs(b - vol) < 0.001;
+        if (mode === 'chal') {                            // Challenge : le calcul se fait tout seul, mais il faut valider
+          $('rh3-calc').querySelectorAll('.rh-in').forEach(function (x) { x.classList.remove('is-bad'); });
+          $('rh3-r').textContent = isFinite(r) ? nb(r) : '…';
+          return;
+        }
       } else {
         if (a > 0) r = shown() / a;
         good = Math.abs(a - o.target) < 1e-9;
@@ -1099,7 +1123,8 @@ window.Masse = (function () {
     function solve(r) {
       solved = true; done = true;
       $('rh3-calc').querySelectorAll('.rh-in').forEach(function (x) { x.classList.add('is-ok'); x.readOnly = true; });
-      msg(mode === 'div' ? 'Bravo ! ' + frac('2,80', '2') + ' = 1,40 : 1L de miel pèse <b>1,4 kg</b>. La masse volumique du miel est de <b>1,4 kg/L</b>.'
+      msg(mode === 'chal' ? 'Bravo ! La masse volumique ' + mat.du + ' est d\'environ <b>' + nb(r) + ' kg/L</b>.'
+        : mode === 'div' ? 'Bravo ! ' + frac('2,80', '2') + ' = 1,40 : 1L de miel pèse <b>1,4 kg</b>. La masse volumique du miel est de <b>1,4 kg/L</b>.'
         : mode === 'sable' ? 'Bravo ! ' + frac('10,00', '5') + ' = 2,00 : 1L de sable pèse <b>2 kg</b>. La masse volumique du sable est de <b>2 kg/L</b>.'
         : mode === 'sirop' ? 'Bravo ! ' + frac('0,65', '0,5') + ' = 1,30 : si 0,5L de sirop pèse 0,65 kg, alors 1L pèse deux fois plus. La masse volumique du sirop est de <b>1,3 kg/L</b>.'
         : 'Bravo ! D\'après tes mesures, la masse volumique ' + mat.du + ' est d\'environ <b>' + nb(r) + ' kg/L</b>.', 'ok');
@@ -1136,6 +1161,24 @@ window.Masse = (function () {
       sync(); update();
     }
     function stopAt(v) { vol = v; pouring = false; pourTo = null; sync(); update(); }
+    // Challenge : la masse affichée et le volume lu doivent être dans les cases
+    function validate() {
+      if (mode !== 'chal' || solved) return;
+      if (pouring || pourTo !== null) return;
+      var ea = $('rh3-a'), eb = $('rh3-b'), a = parseNum(ea.value), b = parseNum(eb.value);
+      var oka = vol >= 0.1 - 1e-6 && Math.abs(a - shown()) < 0.001, okb = vol >= 0.1 - 1e-6 && Math.abs(b - vol) < 0.001;
+      if (oka && okb) {
+        solve(a / b);
+        if (hooks) hooks.onSolved();
+        return;
+      }
+      ea.classList.toggle('is-ok', oka); ea.classList.toggle('is-bad', !oka);
+      eb.classList.toggle('is-ok', okb); eb.classList.toggle('is-bad', !okb);
+      msg(vol < 0.1 - 1e-6 ? 'Verse d\'abord un peu ' + mat.de + ' dans l\'éprouvette.'
+        : 'Ce n\'est pas ça : écris la masse affichée par la balance et le volume lu sur l\'éprouvette.', 'bad');
+      shake($('rh3-ok'));
+      if (hooks) hooks.onFail();
+    }
     function sync() {
       var off = !o.pour || solved || done || (o.stock && emptied);
       $('rh3-ctrl').classList.toggle('rh-off', !!off);
@@ -1143,6 +1186,7 @@ window.Masse = (function () {
       $('rh3-empty').style.display = o.empty ? '' : 'none';
       $('rh3-empty').classList.toggle('is-shown', !!o.empty && released && !pouring && vol > 0);
       $('rh3-next').classList.toggle('is-shown', mode === 'train' && solved);
+      $('rh3-acts').hidden = mode !== 'chal' || solved;
     }
     function hint() {
       $('rh3-hint').textContent = mode === 'train' ? (score ? 'Calculs réussis : ' + score : 'Verse, lis la masse et le volume, puis calcule.') : (o.hint || '');
@@ -1152,7 +1196,7 @@ window.Masse = (function () {
     function setup(m, opt) {
       build();
       if (stopHold) stopHold();
-      mode = m; o = opt; mat = MATS[opt.mat];
+      mode = m; o = opt; mat = MATS[opt.mat]; hooks = null;
       vol = opt.vol || 0; stock = opt.stock || Infinity; pouring = false; released = false; stuck = false; vis = 0; pourTo = null;
       phrases = []; phrN = 0; emptied = false; nextPhr = 0;
       done = false; okT = 0; solved = false;
@@ -1174,6 +1218,13 @@ window.Masse = (function () {
       lastKey = k;
       if (!nextOne) score = 0;
       setup('train', { mat: k, box: 'tube', cap: 2, pour: true, empty: true, grad: true, calc: 'frac' });
+    }
+    // Challenge (3 points) : un liquide au hasard, verser ce qu'on veut, remplir le calcul, puis valider
+    function chal(h) {
+      setup('chal', { mat: pick(TRAIN), box: 'tube', cap: 2, pour: true, empty: true, grad: true, calc: 'frac' });
+      hooks = h || null;
+      $('rh3-hint').textContent = 'Verse le volume que tu veux, puis remplis le calcul de la masse volumique ' + mat.du + '.';
+      sync();
     }
 
     /* ---------- Animation ---------- */
@@ -1258,7 +1309,1459 @@ window.Masse = (function () {
 
     function start() { build(); oil(); }
     function state() { return { mode: mode, done: done, vol: vol, kg: shown(), pouring: pouring }; }
-    return { start: start, oil: oil, miel: miel, div: div, sable: sable, sirop: sirop, acet: acet, train: function () { train(false); }, state: state };
+    return { start: start, oil: oil, miel: miel, div: div, sable: sable, sirop: sirop, acet: acet, train: function () { train(false); }, chal: chal,
+      quit: function () { hooks = null; }, state: state };
+  })();
+
+  /* =====================================================================
+     LEÇON 4 DU GROUPE : LES FORMULES (ρ = m / V, m = ρ × V, V = m / ρ)
+     Modes : 'rho' (eau salée dans l'éprouvette : calculer ρ), 'mass' (éthanol : calculer m puis verser dans une carafe
+             sur la balance), 'vol' (sucre : calculer V puis remplir un verre doseur, sans balance)
+     ===================================================================== */
+  var ETH = { nom: 'Éthanol', de: 'd\'éthanol', du: 'de l\'éthanol', rho: 0.8, col: '#B5DDF0' };   // 0,789 arrondi : 0,8 × 1,2 = 0,96 tombe juste
+  // Carafe décorative (non graduée) : demi-largeur relative selon la hauteur u (0 fond, 1 bord) ; contenance 1,8L jusqu'au bord
+  var CAR = (function () {
+    var N = 120, hw = [], cum = [0], CAPV = 1.8, i;
+    function prof(u) { return u < 0.8 ? 0.6 + 0.4 * Math.sin(Math.PI * u / 0.8) : 0.6 + (u - 0.8) * 1.2; }
+    for (i = 0; i <= N; i++) hw.push(prof(i / N));
+    for (i = 1; i <= N; i++) { var m = (hw[i - 1] + hw[i]) / 2; cum.push(cum[i - 1] + m * m); }
+    var tot = cum[N];
+    cum = cum.map(function (v) { return v / tot * CAPV; });
+    return {
+      prof: prof, cap: CAPV,
+      u: function (v) {                                   // hauteur relative du liquide pour un volume v (L)
+        v = clamp(v, 0, CAPV);
+        for (var k = 1; k <= N; k++) if (cum[k] >= v) return (k - 1 + (v - cum[k - 1]) / (cum[k] - cum[k - 1] || 1)) / N;
+        return 1;
+      }
+    };
+  })();
+  function carafe(c, x, base, cw, ch, mat, vol, mark) {
+    var bot = base - 7, top = bot - ch;
+    function side(d, s) {                                // bord (d : épaisseur en plus) ; s = -1 gauche, 1 droite
+      var pts = [];
+      for (var i = 0; i <= 40; i++) { var u = i / 40; pts.push([x + s * (CAR.prof(u) * cw / 2 + d), bot - u * ch]); }
+      return pts;
+    }
+    function path(d) {
+      var l = side(d, -1), r = side(d, 1).reverse();
+      c.beginPath(); c.moveTo(l[0][0], l[0][1]);
+      l.concat(r).forEach(function (p) { c.lineTo(p[0], p[1]); });
+      c.closePath();
+    }
+    // pied en verre épais
+    var fg = c.createLinearGradient(x - cw * 0.35, 0, x + cw * 0.35, 0);
+    fg.addColorStop(0, 'rgba(160,200,220,.6)'); fg.addColorStop(0.4, 'rgba(255,255,255,.9)'); fg.addColorStop(1, 'rgba(140,180,200,.6)');
+    rr(c, x - cw * 0.34, bot - 1, cw * 0.68, 8, 3); c.fillStyle = fg; c.fill(); c.strokeStyle = '#7E95A6'; c.lineWidth = 1.2; c.stroke();
+    path(3); c.fillStyle = 'rgba(225,242,250,.55)'; c.fill();
+    // liquide
+    if (vol > 0.001) {
+      var yl = bot - CAR.u(vol) * ch;
+      c.save(); path(0); c.clip();
+      fillMat(c, x - cw, x + cw, yl, bot + 1, mat, cw * 0.5);
+      c.restore();
+    }
+    // décor gravé : une frise de losanges et des côtes verticales
+    c.save(); path(0); c.clip();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 1.2;
+    var yb = bot - 0.62 * ch, hb = ch * 0.06, wd = CAR.prof(0.62) * cw;
+    for (var k = -6; k <= 6; k++) {
+      var cx = x + k * hb * 1.4;
+      if (Math.abs(cx - x) > wd / 2 - 4) continue;
+      c.beginPath(); c.moveTo(cx, yb - hb); c.lineTo(cx + hb * 0.7, yb); c.lineTo(cx, yb + hb); c.lineTo(cx - hb * 0.7, yb); c.closePath(); c.stroke();
+    }
+    c.strokeStyle = 'rgba(126,149,166,.25)';
+    [-0.5, -0.2, 0.2, 0.5].forEach(function (f) { c.beginPath(); c.moveTo(x + f * cw * 0.6, bot - 4); c.quadraticCurveTo(x + f * cw * 1.0, bot - ch * 0.4, x + f * cw * 0.6, bot - ch * 0.78); c.stroke(); });
+    c.restore();
+    // reflets, bord et contour
+    c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); var l1 = side(-6, -1);
+    for (var j = 8; j <= 26; j++) { if (j === 8) c.moveTo(l1[j][0], l1[j][1]); else c.lineTo(l1[j][0], l1[j][1]); }
+    c.stroke();
+    path(3); c.strokeStyle = '#7E95A6'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+    var rw = CAR.prof(1) * cw / 2 + 3;
+    c.strokeStyle = '#9DB2C1'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, top, rw, 4, 0, 0, TAU); c.stroke();
+    if (mark) {                                          // trait au volume voulu, une fois réussi
+      var ym = bot - CAR.u(mark.v) * ch, wm = CAR.prof(CAR.u(mark.v)) * cw / 2 + 8;
+      c.strokeStyle = '#1FA35A'; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x - wm, ym); c.lineTo(x + wm, ym); c.stroke();
+      label(c, x + wm + 26, ym + 5, mark.t, Math.max(12, Math.round(cw * 0.12)));
+    }
+  }
+  // Verre doseur de cuisine : gradué tous les 0,05L jusqu'à 0,5L (traits longs et nombres tous les 0,1L), anse à droite
+  function jug(c, x, base, jw, jh, mat, vol, mark) {
+    var x0 = x - jw / 2, x1 = x + jw / 2, top = base - jh, cap = 0.5, ib = base - 4, k = (jh * 0.86 - 4) / cap;
+    c.strokeStyle = 'rgba(126,149,166,.9)'; c.lineWidth = Math.max(6, jw * 0.1); c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x1 - 2, top + jh * 0.15); c.quadraticCurveTo(x1 + jw * 0.38, top + jh * 0.2, x1 + jw * 0.3, top + jh * 0.5); c.quadraticCurveTo(x1 + jw * 0.24, top + jh * 0.75, x1 - 2, top + jh * 0.78); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x1 + jw * 0.08, top + jh * 0.2); c.quadraticCurveTo(x1 + jw * 0.3, top + jh * 0.26, x1 + jw * 0.26, top + jh * 0.48); c.stroke();
+    function shape() {
+      c.beginPath(); c.moveTo(x0 - jw * 0.12, top - 4); c.lineTo(x0, top + jh * 0.08); c.lineTo(x0, base - 8); c.quadraticCurveTo(x0, base, x0 + 8, base);
+      c.lineTo(x1 - 8, base); c.quadraticCurveTo(x1, base, x1, base - 8); c.lineTo(x1, top); c.closePath();
+    }
+    shape(); c.fillStyle = 'rgba(232,246,252,.6)'; c.fill();
+    c.save(); shape(); c.clip(); fillMat(c, x0, x1, ib - vol * k, base, mat, jw * 0.7); c.restore();
+    var fs = clamp(Math.round(jw * 0.11), 10, 15);
+    for (var i = 1; i <= 10; i++) {
+      var v = i * 0.05, y = ib - v * k, maj = i % 2 === 0;
+      c.strokeStyle = '#4E6375'; c.lineWidth = maj ? 1.8 : 1.2;
+      c.beginPath(); c.moveTo(x0, y); c.lineTo(x0 + (maj ? jw * 0.3 : jw * 0.17), y); c.stroke();
+      if (maj) {
+        var t = String(Math.round(v * 10) / 10).replace('.', ',') + 'L';
+        c.font = '800 ' + fs + 'px Nunito, sans-serif'; c.textAlign = 'left';
+        c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText(t, x0 + jw * 0.34, y + fs * 0.35);
+        c.fillStyle = '#2E3A46'; c.fillText(t, x0 + jw * 0.34, y + fs * 0.35);
+      }
+    }
+    shape(); c.strokeStyle = '#7E95A6'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(x1 - jw * 0.12, top + jh * 0.12); c.lineTo(x1 - jw * 0.12, base - jh * 0.12); c.stroke();
+    if (mark) tag(c, x, top - 8, mark);
+  }
+
+  var L4 = (function () {
+    var built = false, mode = '', t = 0, o = {}, mat = MATS.eausalee, vol = 0, pouring = false, released = false, vis = 0;
+    var calcOk = false, done = false, stopHold = null;
+    // entraînement et Challenge
+    var dr = null, drScore = { ok: 0, n: 0 }, firstTry = true, hooks = null, holdT = 0, pourTo = null, lastK = '';
+    var LIQS = KEYS.filter(function (k) { return !MATS[k].grain && k !== 'mercure'; }), GRAINS = KEYS.filter(function (k) { return MATS[k].grain; });
+    function fr(n, d) { return '<span class="rh-frac"><span class="rh-frac__n">' + n + '</span><span class="rh-frac__d">' + d + '</span></span>'; }
+    function inp(id) { return '<input type="text" inputmode="decimal" class="rh-in" id="' + id + '" autocomplete="off" spellcheck="false" aria-label="Nombre">'; }
+    function L(s) { return '<span class="rh-calc__l">' + s + '</span>'; }
+    function G(s) { return '<span class="rh-grp">' + s + '</span>'; }   // groupe insécable : la formule, puis les valeurs
+
+    function build() {
+      if (built) return;
+      built = true;
+      $('rh4-host').innerHTML =
+        '<div class="mv-stage mv-stage--wide rh-stage3"><canvas class="mv-cv" id="rh4-cv"></canvas>' + ctrlHTML('rh4', 'l', '') + '</div>' +
+        '<p class="mv-hint rh-hint" id="rh4-hint"></p>' +
+        '<div class="rh-calcbox" id="rh4-calc"></div>' +
+        '<div class="ex-actions rh-acts" id="rh4-acts" hidden>' +
+          '<button type="button" class="btn-secondary" data-a="f">Formules</button>' +
+          '<button type="button" class="btn-primary" data-a="ok">Valider</button>' +
+          '<button type="button" class="btn-primary" data-a="next" hidden>Question suivante</button></div>' +
+        '<p class="mv-msg" id="rh4-msg"></p>';
+      stopHold = holdBtn($('rh4-hold'), function () { if (calcOk && !done && vol < o.cap && pourTo === null) { pouring = true; holdT = 0; msg('', ''); } }, release);
+      $('rh4-empty').addEventListener('click', function () { if (!done && !pouring && pourTo === null) { vol = 0; released = false; msg('', ''); sync(); } });
+      $('rh4-acts').addEventListener('click', function (e) {
+        var b = e.target.closest('button'), a = b && b.getAttribute('data-a');
+        if (a === 'f') formulas();
+        else if (a === 'ok') validate();
+        else if (a === 'next' && dr && done && !hooks) ask(null);
+      });
+      $('rh4-calc').addEventListener('input', check);
+      anim('screen-rho4', frame);
+    }
+    function msg(html, kind) { var m = $('rh4-msg'); m.innerHTML = html; m.className = 'mv-msg' + (kind ? ' mv-msg--' + kind : ''); }
+    function sync() {
+      $('rh4-ctrl').classList.toggle('rh-off', !o.pour || !calcOk || done);
+      $('rh4-empty').classList.toggle('is-shown', released && !pouring && vol > 0);
+    }
+    // Les trois cases : chacune devient verte quand elle est juste ; les trois justes → calcul réussi
+    function check() {
+      if (calcOk) return;
+      var all = true;
+      o.want.forEach(function (w, i) {
+        var el = $('rh4-' + i), ok = Math.abs(parseNum(el.value) - w[0]) <= w[1];
+        el.classList.toggle('is-ok', ok);
+        if (!ok) all = false;
+      });
+      if (!all) return;
+      calcOk = true;
+      $('rh4-calc').querySelectorAll('.rh-in').forEach(function (x) { x.readOnly = true; });
+      if (mode === 'rho') { done = true; msg('Bravo ! ρ = ' + fr('0,84', '0,7') + ' = 1,2 : la masse volumique de l\'eau salée est de <b>1,2 kg/L</b>.', 'ok'); }
+      else if (mode === 'mass') msg('C\'est ça : il faut <b>0,96 kg</b> d\'éthanol. Verse maintenant l\'éthanol jusqu\'à ce que la balance indique cette masse.', 'ok');
+      else msg('C\'est ça : il faut <b>0,25L</b> de sucre. Verse maintenant le sucre jusqu\'au bon trait du verre doseur.', 'ok');
+      $('rh4-hint').textContent = o.hint2 || o.hint;
+      sync();
+    }
+    function release() {
+      if (!pouring) return;
+      if (mode === 'drill') {                             // éprouvette, verre doseur : on finit de verser jusqu'à la graduation suivante
+        released = true;
+        if (dr.step) {
+          pourTo = Math.min(o.cap, Math.round(Math.ceil(vol / dr.step - 1e-6) * dr.step * 1000) / 1000);
+          if (vol >= pourTo - 1e-9) { vol = pourTo; pourTo = null; pouring = false; }
+        } else pouring = false;
+        sync();
+        return;
+      }
+      pouring = false; released = true;
+      if (Math.abs(vol - o.aim) <= o.tol) {
+        vol = o.aim; done = true;
+        msg(mode === 'mass' ? 'Bravo ! La balance indique 0,96 kg : il y a bien <b>1,2L</b> d\'éthanol dans la carafe.'
+          : 'Bravo ! Il y a 0,25L de sucre dans le verre doseur, c\'est-à-dire <b>0,4 kg</b> : la bonne masse pour le gâteau.', 'ok');
+      } else if (vol > o.aim) msg(mode === 'mass' ? 'Trop d\'éthanol : la balance dépasse la masse calculée. Vide la carafe et recommence.'
+          : 'Trop de sucre : tu as dépassé le trait. Vide le verre doseur et recommence.', 'bad');
+      else msg('', '');
+      sync();
+    }
+    function setup(m, opt) {
+      build();
+      if (stopHold) stopHold();
+      mode = m; o = opt; mat = opt.mat; vol = opt.vol || 0; pouring = false; released = false; vis = 0; calcOk = false; done = false;
+      dr = null; hooks = null; pourTo = null;
+      $('rh4-acts').hidden = true; $('rh4-hint').classList.remove('rh-q');
+      $('rh4-hold').textContent = 'Verser ' + mat.du;
+      $('rh4-calc').innerHTML = opt.calc;
+      $('rh4-hint').textContent = opt.hint;
+      msg('', ''); sync();
+    }
+    function rho() {
+      setup('rho', { mat: MATS.eausalee, box: 'tube', vol: 0.7, want: [[0.84, 0.001], [0.7, 0.001], [1.2, 0.005]],
+        hint: 'Lis la masse et le volume, puis calcule la masse volumique.',
+        calc: '<div class="rh-calc">' + G(L('ρ =') + fr(L('m'), L('V'))) + G('<span>=</span>' + fr(inp('rh4-0'), inp('rh4-1')) +
+          '<span>=</span>' + inp('rh4-2') + '<span>kg/L</span>') + '</div>' });
+    }
+    function mass() {
+      setup('mass', { mat: ETH, box: 'carafe', pour: true, cap: 1.75, aim: 1.2, tol: 0.05, rate: 1 / 3, want: [[0.8, 0.001], [1.2, 0.001], [0.96, 0.001]],
+        hint: 'L\'éthanol a une masse volumique de 0,8 kg/L : calcule la masse d\'1,2L d\'éthanol.', hint2: 'Verse l\'éthanol jusqu\'à ce que la balance indique la masse calculée.',
+        calc: '<div class="rh-calc">' + G(L('m = ρ × V')) + G('<span>=</span>' + inp('rh4-0') + '<span>×</span>' + inp('rh4-1') +
+          '<span>=</span>' + inp('rh4-2') + '<span>kg</span>') + '</div>' });
+    }
+    function volume() {
+      setup('vol', { mat: MATS.sucre, box: 'jug', pour: true, cap: 0.5, aim: 0.25, tol: 0.012, rate: 0.1, want: [[0.4, 0.001], [1.6, 0.001], [0.25, 0.003]],
+        hint: 'Calcule le volume de 0,4 kg de sucre.', hint2: 'Verse le sucre jusqu\'au trait du volume calculé.',
+        calc: '<div class="rh-calc">' + G(L('V =') + fr(L('m'), L('ρ'))) + G('<span>=</span>' + fr(inp('rh4-0'), inp('rh4-1')) +
+          '<span>=</span>' + inp('rh4-2') + '<span>L</span>') + '</div>' });
+    }
+
+    function frame(dt) {
+      t += dt;
+      var F = fit($('rh4-cv')), c = F.c, g = g3(F.w, F.h);
+      if (!mode) return;
+      if (mode === 'drill') {
+        if (pouring) {                                    // on verse doucement au début : de petits appuis pour ajuster
+          holdT += dt;
+          var dv = o.rate * dt * (pourTo !== null ? 1 : Math.min(1, 0.12 + holdT * 0.9));
+          vol = Math.min(o.cap, vol + dv);
+          if (pourTo !== null && vol >= pourTo - 1e-9) { vol = pourTo; pourTo = null; pouring = false; sync(); }
+          else if (vol >= o.cap) { vol = o.cap; pouring = false; pourTo = null; released = true; sync(); }
+        }
+      } else if (pouring) { vol = Math.min(o.cap, vol + o.rate * dt); if (vol >= o.cap) release(); }
+      vis = clamp(vis + (pouring ? dt : -dt) * 6, 0, 1);
+      room(c, g);
+      var x = g.bx, y = g.top, topY, level;
+      if (mode === 'drill' && o.box !== 'carafe') {       // pas de balance : le récipient gradué est posé sur le plan de travail
+        y = g.floor;
+        if (o.box === 'jug') {
+          var jw2 = g.bw * 1.6, jh2 = g.h * 0.62;
+          jug(c, x, y, jw2, jh2, mat, vol, done ? nb(dr.m) + ' kg' : '');
+          topY = y - jh2; level = y - 4 - vol * ((jh2 * 0.86 - 4) / 0.5);
+        } else {
+          tube(c, x, y, g.ew, g.eh, mat, vol);
+          topY = y - g.eh; level = y - 10 - vol * ((g.eh - 20) / 2.1);
+          if (done) tag(c, x, topY - 10, nb(dr.m) + ' kg');
+        }
+        vessel(c, x + (o.box === 'tube' ? 0 : g.bw * 0.15), topY - (o.box === 'tube' ? 6 : g.bh * 0.12), mat, 1,
+          g.bw * (o.box === 'tube' ? (g.n ? 0.8 : 0.75) : g.n ? 0.95 : 0.9), vis, t, level);
+        return;
+      }
+      if (o.box === 'jug') {                              // pas de balance : le verre doseur est posé sur le plan de travail
+        var jw = g.bw * 1.6, jh = g.h * 0.62;
+        y = g.floor;
+        jug(c, x, y, jw, jh, mat, vol, done ? '0,4 kg' : '');
+        topY = y - jh; level = y - 4 - vol * ((jh * 0.86 - 4) / 0.5);
+      } else {
+        digiScale(c, g, Math.round(mat.rho * vol * 100) / 100);
+        if (o.box === 'tube') { tube(c, x, y, g.ew, g.eh, mat, vol); topY = y - g.eh; }
+        else {
+          var cw = g.bw * 1.45, ch = g.bh * 1.15;
+          carafe(c, x, y, cw, ch, mat, vol, done ? (dr ? { v: dr.V, t: nb(dr.V) + 'L' } : { v: 1.2, t: '1,2L' }) : null);
+          topY = y - 7 - ch; level = y - 7 - CAR.u(vol) * ch;
+        }
+      }
+      if (o.pour && level !== undefined)
+        vessel(c, x + g.bw * 0.15, topY - g.bh * 0.12, mat, 1, g.bw * (g.n ? 0.95 : 0.9), vis, t, level);
+    }
+
+    /* ---------- Entraînement et Challenge : préparer une masse ou un volume, sans case de calcul ---------- */
+    // Une question : une masse à obtenir sur la balance (liquide, carafe non graduée), ou un volume à verser sans balance
+    // (liquide dans l'éprouvette graduée tous les 0,1L, grains dans le verre doseur gradué tous les 0,05L).
+    // Les nombres tombent juste : la masse a au plus 2 décimales.
+    function question() {
+      var type = rnd(2) ? 'mass' : 'vol', k, V, box, n = 0;
+      do {
+        if (type === 'mass') { box = 'carafe'; k = pick(LIQS); V = (2 + rnd(14)) / 10; }          // 0,2 à 1,5L
+        else if (rnd(2)) { box = 'tube'; k = pick(LIQS); V = (2 + rnd(17)) / 10; }               // 0,2 à 1,8L
+        else { box = 'jug'; k = pick(GRAINS); V = (2 + rnd(9)) * 5 / 100; }                        // 0,1 à 0,5L
+        V = Math.round(V * 100) / 100;
+        var x = MATS[k].rho * V * 100;
+        n++;
+        if (k !== lastK && Math.abs(x - Math.round(x)) < 1e-6) break;
+      } while (n < 300);
+      lastK = k;
+      return { type: type, box: box, k: k, V: V, m: Math.round(MATS[k].rho * V * 100) / 100, step: box === 'tube' ? 0.1 : box === 'jug' ? 0.05 : 0 };
+    }
+    function ask(h) {
+      var q = question(), m = MATS[q.k], cap = { carafe: 1.75, tube: 2, jug: 0.5 }[q.box];
+      setup('drill', { mat: m, box: q.box, pour: true, cap: cap, rate: q.box === 'jug' ? 0.1 : 1 / 3, calc: '', hint: '' });
+      dr = q; hooks = h || null; calcOk = true; firstTry = true;
+      $('rh4-hint').classList.add('rh-q');
+      var rho = ' <span class="rh-nw">(masse volumique : ' + nb(m.rho) + ' kg/L)</span>';
+      $('rh4-hint').innerHTML = q.type === 'mass'
+        ? 'On a besoin de <b>' + nb(q.V) + 'L ' + m.de + '</b>' + rho + ', mais la carafe n\'est pas graduée. Verse ' + m.du + ' jusqu\'à ce que la balance indique la bonne masse, puis valide.'
+        : 'Il faut <b>' + nb(q.m) + ' kg ' + m.de + '</b>' + rho + ', mais il n\'y a pas de balance. Verse ' + m.du + ' jusqu\'à la bonne graduation ' + (q.box === 'jug' ? 'du verre doseur' : 'de l\'éprouvette') + ', puis valide.';
+      if (!hooks) $('rh4-hint').insertAdjacentHTML('beforeend', '<small class="rh-score">' + (drScore.n ? 'Réussies du premier coup : ' + drScore.ok + ' / ' + drScore.n : 'Calculatrice autorisée !') + '</small>');
+      $('rh4-acts').hidden = false;
+      $('rh4-acts').querySelector('[data-a="ok"]').hidden = false;
+      $('rh4-acts').querySelector('[data-a="next"]').hidden = true;
+      sync();
+    }
+    function drill() { drScore = { ok: 0, n: 0 }; ask(null); }
+    function shownKg() { return Math.round(mat.rho * vol * 100) / 100; }
+    function validate() {
+      if (!dr || done || pouring || pourTo !== null) return;
+      var q = dr, ok, txt;
+      if (vol <= 1e-6) { msg('Verse d\'abord ' + mat.du + '.', 'bad'); return; }
+      if (q.type === 'mass') {
+        var d = shownKg() - q.m;
+        ok = Math.abs(d) <= 0.02 + 1e-9;
+        txt = ok ? 'Bravo ! m = ρ × V = ' + nb(mat.rho) + ' × ' + nb(q.V) + ' = <b>' + nb(q.m) + ' kg</b> : la balance indique ' + fix2(shownKg()) + ' kg, il y a bien ' + (Math.abs(shownKg() - q.m) > 1e-6 ? 'environ ' : '') + nb(q.V) + 'L ' + mat.de + ' dans la carafe.'
+          : d > 0 ? 'Trop ' + mat.de + ' : la balance indique ' + fix2(shownKg()) + ' kg, c\'est plus que la masse de ' + nb(q.V) + 'L. Vide la carafe et recommence.'
+          : 'Pas assez ' + mat.de + ' : la balance indique ' + fix2(shownKg()) + ' kg, c\'est moins que la masse de ' + nb(q.V) + 'L.';
+      } else {
+        ok = Math.abs(vol - q.V) < 1e-6;
+        txt = ok ? 'Bravo ! V = ' + fr(nb(q.m), nb(mat.rho)) + ' = <b>' + nb(q.V) + 'L</b> : c\'est bien le volume de ' + nb(q.m) + ' kg ' + mat.de + '.'
+          : vol > q.V ? 'Trop ' + mat.de + ' : ' + nb(vol) + 'L, c\'est plus que le volume de ' + nb(q.m) + ' kg. Vide et recommence.'
+          : 'Pas assez ' + mat.de + ' : ' + nb(vol) + 'L, c\'est moins que le volume de ' + nb(q.m) + ' kg.';
+      }
+      if (ok) {
+        done = true;
+        msg(txt, 'ok');
+        confetti($('rh4-msg'));
+        $('rh4-acts').querySelector('[data-a="ok"]').hidden = true;
+        if (hooks) hooks.onSolved();
+        else {
+          drScore.n++; if (firstTry) drScore.ok++;
+          var sc = $('rh4-hint').querySelector('.rh-score'); if (sc) sc.textContent = 'Réussies du premier coup : ' + drScore.ok + ' / ' + drScore.n;
+          $('rh4-acts').querySelector('[data-a="next"]').hidden = false;
+        }
+      } else {
+        msg(txt, 'bad');
+        shake($('rh4-acts').querySelector('[data-a="ok"]'));
+        firstTry = false;
+        if (hooks) hooks.onFail();
+      }
+      sync();
+    }
+
+    function start() { build(); rho(); }
+    function state() { return { mode: mode, calcOk: calcOk, done: done, vol: vol, kg: Math.round(mat.rho * vol * 100) / 100, q: dr, pouring: pouring || pourTo !== null }; }
+    return { start: start, rho: rho, mass: mass, volume: volume, drill: drill, ask: ask, quit: function () { hooks = null; }, state: state };
+  })();
+
+  /* =====================================================================
+     LEÇON 5 DU GROUPE : FLOTTER OU COULER ?
+     Modes : 'poids' (peser un caillou et un bécher d'eau, puis prévoir : le caillou flotte-t-il ?),
+             'sciure' (sciure de bois et glycérine dans deux éprouvettes : calculer les masses volumiques, puis prévoir),
+             'cocktail' (verser miel, eau et huile dans l'ordre choisi, puis placer trois objets là où ils vont s'arrêter)
+     ===================================================================== */
+  // Sciure de bois : une poudre légère, gardée hors de MATS (elle n'est pas tirée au hasard dans les entraînements)
+  var SCIURE = { nom: 'Sciure de bois', de: 'de sciure de bois', du: 'de la sciure', rho: 0.4, col: '#E9CB97', dk: '#B88A4E', lt: '#F8E6C4', grain: 1.4 };
+  // Objets du cocktail ; h : hauteur rapportée à la largeur ; dx : petit décalage dans l'éprouvette
+  var OBJ = [
+    { k: 'metal', nom: 'Écrou en métal', le: 'L\'écrou en métal', rho: 7.8, h: 0.87, dx: 0,
+      why: 'L\'écrou en métal (7,8 kg/L) est plus dense que les trois liquides : il coule au fond.' },
+    { k: 'plast', nom: 'Brique en plastique', le: 'La brique en plastique', rho: 1.2, h: 0.66, dx: 0,
+      why: 'La brique en plastique (1,2 kg/L) est plus dense que l\'eau et l\'huile, mais moins dense que le miel : elle s\'arrête sur le miel.' },
+    { k: 'bois', nom: 'Cube de bois', le: 'Le cube de bois', rho: 0.6, h: 0.82, dx: 0,
+      why: 'Le cube de bois (0,6 kg/L) est moins dense que les trois liquides : il flotte à la surface.' }
+  ];
+  var LIQ = { miel: ['le miel', 'il'], eau: ['l\'eau', 'elle'], huile: ['l\'huile', 'elle'], sirop: ['le sirop', 'il'], glycerine: ['la glycérine', 'elle'], alcool: ['l\'alcool', 'il'] };
+  // Objets des questions d'entraînement et du Challenge (un seul objet dans un cocktail déjà prêt) ; il : pronom
+  var QOBJ = [
+    { k: 'liege', nom: 'Bouchon de liège', le: 'Le bouchon de liège', il: 'il', rho: 0.24, h: 0.8, dx: 0 },
+    { k: 'bois', nom: 'Cube de bois', le: 'Le cube de bois', il: 'il', rho: 0.6, h: 0.82, dx: 0 },
+    { k: 'bougie', nom: 'Bougie', le: 'La bougie', il: 'elle', rho: 0.9, h: 1.05, dx: 0 },
+    { k: 'balle', nom: 'Balle en caoutchouc', le: 'La balle en caoutchouc', il: 'elle', rho: 1.1, h: 0.78, dx: 0 },
+    { k: 'plast', nom: 'Brique en plastique', le: 'La brique en plastique', il: 'elle', rho: 1.2, h: 0.66, dx: 0 },
+    { k: 'bille', nom: 'Bille de verre', le: 'La bille de verre', il: 'elle', rho: 2.5, h: 0.56, dx: 0 },
+    { k: 'metal', nom: 'Écrou en métal', le: 'L\'écrou en métal', il: 'il', rho: 7.8, h: 0.87, dx: 0 }
+  ];
+  // Liquides possibles (du plus dense au moins dense) : sirop et glycérine sont trop proches pour être superposés,
+  // et l'alcool se mélangerait à l'eau : il ne peut être versé que sur l'huile.
+  var QLIQ = ['miel', 'sirop', 'glycerine', 'eau', 'huile', 'alcool'];
+  function qOkSet(ks) {
+    if (ks.indexOf('sirop') >= 0 && ks.indexOf('glycerine') >= 0) return false;
+    var i = ks.indexOf('alcool');
+    return i < 0 || ks[i - 1] === 'huile';
+  }
+  function cap1(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  // Écrou vu de face : hexagone percé, centré en (x, y), largeur s
+  function nut(c, x, y, s) {
+    var R = s / 2;
+    c.beginPath();
+    for (var i = 0; i < 6; i++) { var a = i * Math.PI / 3; if (i) c.lineTo(x + R * Math.cos(a), y + R * Math.sin(a)); else c.moveTo(x + R, y); }
+    c.closePath();
+    c.moveTo(x + R * 0.46, y); c.arc(x, y, R * 0.46, 0, TAU, true);
+    var gr = c.createLinearGradient(x - R, y - R, x + R, y + R);
+    gr.addColorStop(0, '#E4E9EE'); gr.addColorStop(0.45, '#9AA5AF'); gr.addColorStop(1, '#5E6873');
+    c.fillStyle = gr; c.fill('evenodd');
+    c.strokeStyle = '#3F4851'; c.lineWidth = 1.4; c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.2;
+    c.beginPath(); c.arc(x, y, R * 0.62, Math.PI * 1.05, Math.PI * 1.6); c.stroke();
+    c.strokeStyle = 'rgba(63,72,81,.6)'; c.beginPath(); c.arc(x, y, R * 0.52, 0, TAU); c.stroke();
+  }
+  // Brique de construction en plastique rouge, centrée en (x, y), largeur s
+  function brick(c, x, y, s) {
+    var H = s * 0.66, top = y - H / 2, sh = H * 0.24, bw = s, x0 = x - bw / 2;
+    for (var i = 0; i < 3; i++) {
+      var sx = x0 + bw * (0.18 + i * 0.32), sw = bw * 0.2;
+      c.fillStyle = '#C93A2E'; rr(c, sx - sw / 2, top, sw, sh + 3, 2); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(sx - sw / 2 + 2, top + 2, sw * 0.25, sh - 2);
+    }
+    var gr = c.createLinearGradient(0, top + sh, 0, y + H / 2);
+    gr.addColorStop(0, '#F0614F'); gr.addColorStop(1, '#B92F24');
+    c.fillStyle = gr; rr(c, x0, top + sh, bw, H - sh, 3); c.fill();
+    c.strokeStyle = '#7E1E16'; c.lineWidth = 1.3; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x0 + 3, top + sh + 3, bw - 6, 3);
+  }
+  // Cube de bois vu de face (veines du bois), centré en (x, y), largeur s
+  function woodCube(c, x, y, s) {
+    var a = s * 0.82, x0 = x - a / 2, y0 = y - a / 2;
+    var gr = c.createLinearGradient(x0, 0, x0 + a, 0);
+    gr.addColorStop(0, '#D9A764'); gr.addColorStop(0.5, '#E8C084'); gr.addColorStop(1, '#C48D4C');
+    c.fillStyle = gr; rr(c, x0, y0, a, a, 3); c.fill();
+    c.save(); rr(c, x0, y0, a, a, 3); c.clip();
+    c.strokeStyle = 'rgba(120,72,28,.45)'; c.lineWidth = 1.2;
+    for (var i = 0; i < 4; i++) {
+      var yy = y0 + a * (0.18 + i * 0.22);
+      c.beginPath(); c.moveTo(x0, yy); c.bezierCurveTo(x0 + a * 0.3, yy - a * 0.06, x0 + a * 0.6, yy + a * 0.07, x0 + a, yy - a * 0.02); c.stroke();
+    }
+    c.fillStyle = 'rgba(120,72,28,.5)'; c.beginPath(); c.ellipse(x0 + a * 0.68, y0 + a * 0.4, a * 0.06, a * 0.04, 0, 0, TAU); c.fill();
+    c.restore();
+    rr(c, x0, y0, a, a, 3); c.strokeStyle = '#7E5326'; c.lineWidth = 1.3; c.stroke();
+  }
+  // Bouchon de liège vu de côté (légèrement conique, piqué de petits trous), centré en (x, y), largeur s
+  function cork(c, x, y, s) {
+    var H = s * 0.8, wt = s * 0.62, wb = s * 0.5, top = y - H / 2, bot = y + H / 2;
+    function shape() { c.beginPath(); c.moveTo(x - wt / 2, top + 3); c.quadraticCurveTo(x - wt / 2, top, x - wt / 2 + 3, top); c.lineTo(x + wt / 2 - 3, top); c.quadraticCurveTo(x + wt / 2, top, x + wt / 2, top + 3); c.lineTo(x + wb / 2, bot - 3); c.quadraticCurveTo(x + wb / 2, bot, x + wb / 2 - 3, bot); c.lineTo(x - wb / 2 + 3, bot); c.quadraticCurveTo(x - wb / 2, bot, x - wb / 2, bot - 3); c.closePath(); }
+    var gr = c.createLinearGradient(x - wt / 2, 0, x + wt / 2, 0);
+    gr.addColorStop(0, '#C8955A'); gr.addColorStop(0.45, '#E2B67C'); gr.addColorStop(1, '#B07C45');
+    shape(); c.fillStyle = gr; c.fill();
+    c.save(); shape(); c.clip(); c.fillStyle = 'rgba(110,66,28,.55)';
+    for (var i = 0; i < 14; i++) { c.beginPath(); c.ellipse(x + (hash(i + 2) - 0.5) * wt * 0.85, top + hash(i + 9) * H, 0.9 + hash(i) * 1.3, 0.7 + hash(i + 5), 0, 0, TAU); c.fill(); }
+    c.restore();
+    shape(); c.strokeStyle = '#7A4E24'; c.lineWidth = 1.3; c.lineJoin = 'round'; c.stroke();
+  }
+  // Bougie (cire blanche, mèche et petite flamme éteinte), centrée en (x, y), largeur s
+  function candle(c, x, y, s) {
+    var H = s * 1.05, w = s * 0.46, top = y - H / 2 + s * 0.16, bot = y + H / 2;
+    var gr = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+    gr.addColorStop(0, '#E9E4D6'); gr.addColorStop(0.4, '#FFFDF6'); gr.addColorStop(1, '#D7D0BE');
+    rr(c, x - w / 2, top, w, bot - top, 3); c.fillStyle = gr; c.fill(); c.strokeStyle = '#9C9378'; c.lineWidth = 1.3; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.ellipse(x - w * 0.12, top + 3, w * 0.22, 2.4, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#3A3530'; c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x, top); c.quadraticCurveTo(x + 2, top - s * 0.08, x + 1, top - s * 0.15); c.stroke();
+  }
+  // Balle en caoutchouc (bleue, une bande jaune), centrée en (x, y), largeur s
+  function ball(c, x, y, s) {
+    var R = s * 0.39;
+    var gr = c.createRadialGradient(x - R * 0.35, y - R * 0.35, R * 0.1, x, y, R);
+    gr.addColorStop(0, '#8FC1FF'); gr.addColorStop(1, '#2F6FD0');
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+    c.save(); c.beginPath(); c.arc(x, y, R, 0, TAU); c.clip();
+    c.strokeStyle = '#FFD23F'; c.lineWidth = R * 0.32; c.beginPath(); c.ellipse(x, y, R * 1.05, R * 0.35, -0.5, 0, TAU); c.stroke();
+    c.restore();
+    c.strokeStyle = '#1D4E9A'; c.lineWidth = 1.3; c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+  }
+  // Bille de verre (une spirale colorée à l'intérieur), centrée en (x, y), largeur s
+  function marble(c, x, y, s) {
+    var R = s * 0.28;
+    var gr = c.createRadialGradient(x - R * 0.3, y - R * 0.3, R * 0.1, x, y, R);
+    gr.addColorStop(0, 'rgba(240,252,255,.95)'); gr.addColorStop(1, 'rgba(120,200,190,.9)');
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
+    c.strokeStyle = '#E2453A'; c.lineWidth = R * 0.28; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - R * 0.55, y + R * 0.3); c.bezierCurveTo(x - R * 0.2, y - R * 0.6, x + R * 0.2, y + R * 0.6, x + R * 0.55, y - R * 0.3); c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath(); c.ellipse(x - R * 0.38, y - R * 0.42, R * 0.22, R * 0.13, -0.6, 0, TAU); c.fill();
+    c.strokeStyle = '#3F8C83'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+  }
+  function drawObj(c, k, x, y, s) {
+    if (k === 'metal') nut(c, x, y, s); else if (k === 'plast') brick(c, x, y, s); else if (k === 'liege') cork(c, x, y, s);
+    else if (k === 'bougie') candle(c, x, y, s); else if (k === 'balle') ball(c, x, y, s); else if (k === 'bille') marble(c, x, y, s);
+    else woodCube(c, x, y, s);
+  }
+  // Texte cerné de blanc, aligné à gauche
+  function labL(c, x, y, text, size, col) {
+    c.font = '800 ' + size + 'px Nunito, sans-serif'; c.textAlign = 'left'; c.lineJoin = 'round';
+    c.lineWidth = 4; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(text, x, y);
+    c.fillStyle = col || '#2E3A46'; c.fillText(text, x, y);
+  }
+  // Géométrie du cocktail : grande éprouvette au centre, objets à placer à gauche
+  function gc(w, h) {
+    var n = w < 520, g = { w: w, h: h, n: n, floor: h * 0.93 };
+    g.tx = w * (n ? 0.5 : 0.48); g.cw = w * (n ? 0.22 : 0.15); g.ch = h * 0.72;
+    g.top = g.floor - g.ch; g.ib = g.floor - 10; g.Lh = (g.ib - g.top - 8) * 0.27;
+    g.os = g.cw * (n ? 0.42 : 0.46); g.px = w * (n ? 0.14 : 0.16);
+    g.fs = Math.max(10, Math.round(w / (n ? 38 : 48)));
+    return g;
+  }
+  // Grande éprouvette : le fond et les liquides (empilés du bas vers le haut) ; renvoie les surfaces (du fond au-dessus)
+  function cocktailBack(c, g, lays) {
+    var x0 = g.tx - g.cw / 2, x1 = g.tx + g.cw / 2, fb = g.floor - 7;
+    c.fillStyle = 'rgba(0,0,0,.1)'; c.beginPath(); c.ellipse(g.tx, g.floor + 1, g.cw * 0.95, 4, 0, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.75)'; c.strokeStyle = '#6F8597'; c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(g.tx - g.cw * 0.85, g.floor); c.lineTo(g.tx - g.cw * 0.68, fb); c.lineTo(g.tx + g.cw * 0.68, fb); c.lineTo(g.tx + g.cw * 0.85, g.floor); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(x0 - 6, g.top); c.lineTo(x0, g.top + 7); c.lineTo(x0, fb - 5); c.quadraticCurveTo(x0, fb, x0 + 5, fb);
+    c.lineTo(x1 - 5, fb); c.quadraticCurveTo(x1, fb, x1, fb - 5); c.lineTo(x1, g.top);
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+    var y = g.ib, sy = [y];
+    c.save(); c.beginPath(); c.rect(x0 + 2, g.top, g.cw - 4, g.ib - g.top + 1); c.clip();
+    lays.forEach(function (l) {
+      if (l.h > 0.3) {
+        c.fillStyle = l.mat.col; c.fillRect(x0, y - l.h, g.cw, l.h + (y === g.ib ? 2 : 0.6));
+        c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x0, y - l.h, g.cw, 2);
+        c.strokeStyle = 'rgba(46,58,70,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y - l.h); c.lineTo(x1, y - l.h); c.stroke();
+      }
+      y -= l.h; sy.push(y);
+    });
+    c.restore();
+    return sy;
+  }
+  function cocktailFront(c, g) {
+    var x0 = g.tx - g.cw / 2, x1 = g.tx + g.cw / 2, fb = g.floor - 7;
+    c.beginPath(); c.moveTo(x0 - 6, g.top); c.lineTo(x0, g.top + 7); c.lineTo(x0, fb - 5); c.quadraticCurveTo(x0, fb, x0 + 5, fb);
+    c.lineTo(x1 - 5, fb); c.quadraticCurveTo(x1, fb, x1, fb - 5); c.lineTo(x1, g.top);
+    c.strokeStyle = '#6F8597'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(x0 + g.cw * 0.16, g.top + 14); c.lineTo(x0 + g.cw * 0.16, fb - 12); c.stroke();
+  }
+  // Noms et masses volumiques des liquides, à droite de l'éprouvette
+  function cocktailNames(c, g, lays, sy) {
+    lays.forEach(function (l, i) {
+      if (l.h < g.Lh * 0.6) return;
+      labL(c, g.tx + g.cw / 2 + 10, (sy[i] + sy[i + 1]) / 2 + g.fs * 0.35, l.mat.nom + ' · ' + nb(l.mat.rho) + ' kg/L', g.fs);
+    });
+  }
+  // Rang d'arrivée d'un objet (0 : au fond, 3 : à la surface) et centre de l'objet à cet endroit :
+  // posé SUR la surface (pas à cheval entre deux liquides : moins réaliste, mais plus clair)
+  function realIdx(o, lays) { return lays.filter(function (l) { return l.mat.rho > o.rho; }).length; }
+  function restY(g, o, p, lays, sy) { return (p === 0 ? g.ib : sy[p]) - o.h * g.os / 2 - 1; }
+  function halo(c, x, y, rx, ry, col, a) {
+    c.save(); c.globalAlpha = a; c.shadowColor = col; c.shadowBlur = 14; c.strokeStyle = col; c.lineWidth = 3.5;
+    c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, TAU); c.stroke(); c.restore();
+  }
+
+  var L5 = (function () {
+    var built = false, mode = '', t = 0, G = null, drag = null;
+    // pesée du caillou
+    var it = [], answer = -1, ft = null, done = false, quizOn = false, waterV = 1, CAPW = 1.25;
+    // sciure et glycérine
+    var rhoOk = false, quizOk = false;
+    var WANT = [{ m: 0.72, v: 1.8 }, { m: 0.63, v: 0.5 }];
+    // cocktail
+    var lays = [], pour = null, nPoured = 0, phase = '', ob = [], fallT = 0, verdict = false, solidsOk = false;
+    // entraînement et Challenge (un objet dans un cocktail déjà prêt)
+    var hooks = null, qScore = { ok: 0, n: 0 }, qTok = 0, lastObj = '';
+
+    function fr(n, d) { return '<span class="rh-frac"><span class="rh-frac__n">' + n + '</span><span class="rh-frac__d">' + d + '</span></span>'; }
+    function inp(id) { return '<input type="text" inputmode="decimal" class="rh-in" id="' + id + '" autocomplete="off" spellcheck="false" aria-label="Nombre">'; }
+    function L(s) { return '<span class="rh-calc__l">' + s + '</span>'; }
+    function Gp(s) { return '<span class="rh-grp">' + s + '</span>'; }
+
+    function build() {
+      if (built) return;
+      built = true;
+      $('rh5-host').innerHTML =
+        '<div class="mv-stage mv-stage--wide rh-stage3" id="rh5-stage"><canvas class="mv-cv" id="rh5-cv"></canvas></div>' +
+        '<p class="mv-hint rh-hint" id="rh5-hint"></p>' +
+        '<div class="mv-choices mv-choices--3 rh5-liq" id="rh5-liq" hidden></div>' +
+        '<div class="rh-calcbox" id="rh5-calc"></div>' +
+        '<div id="rh5-quiz" hidden><p class="mv-q" id="rh5-q"></p><div class="mv-choices rh-choices" id="rh5-choices"></div></div>' +
+        '<p class="mv-msg" id="rh5-msg"></p>' +
+        '<div class="ex-actions rh5-acts" id="rh5-acts" hidden></div>';
+      $('rh5-choices').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) choose(b); });
+      $('rh5-liq').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !b.disabled) pourLiq(b.getAttribute('data-k')); });
+      $('rh5-calc').addEventListener('input', checkCalc);
+      $('rh5-acts').addEventListener('click', function (e) {
+        var b = e.target.closest('button'), a = b && b.getAttribute('data-a');
+        if (a === 'ok') validate();
+        else if (a === 'retry') retry();
+        else if (a === 'next' && mode === 'quiz' && !hooks) ask(null);
+        else if (a === 'memo' && window.Lessons && window.Lessons.skip) window.Lessons.skip();
+      });
+      var cv = $('rh5-cv');
+      cv.addEventListener('pointerdown', down);
+      cv.addEventListener('pointermove', move);
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+      anim('screen-rho5', frame);
+    }
+    function msg(html, kind) { var m = $('rh5-msg'); m.innerHTML = html; m.className = 'mv-msg' + (kind ? ' mv-msg--' + kind : ''); }
+    function hint(s) { $('rh5-hint').textContent = s || ''; }
+    function acts(html) { var a = $('rh5-acts'); a.innerHTML = html || ''; a.hidden = !html; }
+    function quiz(q, choices) {
+      $('rh5-q').textContent = q;
+      $('rh5-choices').innerHTML = choices.map(function (x, i) { return '<button type="button" class="mv-choice" data-i="' + i + '">' + x + '</button>'; }).join('');
+      $('rh5-quiz').hidden = false;
+    }
+    function scrollTo(el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { el.scrollIntoView(); } }
+    function reset(m) {
+      build();
+      mode = m; drag = null; hooks = null; qTok++; answer = -1; ft = null; done = false; quizOn = false; waterV = 1; rhoOk = false; quizOk = false;
+      lays = []; pour = null; nPoured = 0; phase = ''; ob = []; fallT = 0; verdict = false; solidsOk = false;
+      $('rh5-quiz').hidden = true; $('rh5-liq').hidden = true; $('rh5-calc').innerHTML = '';
+      $('rh5-host').classList.remove('rh5-pad'); $('rh5-cv').style.cursor = '';
+      msg('', ''); acts('');
+    }
+    function local(e) { var r = $('rh5-cv').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+
+    /* ---------- Étape 1 : le caillou et le bécher d'eau ---------- */
+    function poids() {
+      reset('poids');
+      it = [{ k: 'stone', m: 0.3, home: -1 }, { k: 'water', m: 1, home: 1 }].map(function (o) {
+        o.on = false; o.mv = 1; o.from = null; o.drag = false; o.wt = 0; o.weighed = false; return o;
+      });
+      hint('Glisse le caillou et le bécher d\'eau sur la balance.');
+    }
+    function sizes(g) { return { bw: g.bw * 1.05, bh: g.bh, s: g.bw * 0.95 }; }
+    function homeX(g, side) { return g.w * (0.5 + side * (g.n ? 0.37 : 0.34)); }
+    function where(o, g) {
+      if (o.drag) return { x: drag.x - drag.ox, y: drag.y - drag.oy };
+      var to = o.on ? { x: g.bx, y: g.top } : { x: homeX(g, o.home), y: g.floor };
+      if (o.mv >= 1 || !o.from) return to;
+      var k = ease(o.mv);
+      return { x: lerp(o.from.x, to.x, k), y: lerp(o.from.y, to.y, k) - Math.sin(Math.PI * k) * g.h * 0.06 };
+    }
+    function hitP(o, g, p) {
+      var q = where(o, g), z = sizes(g);
+      if (o.k === 'stone') return Math.abs(p.x - q.x) < z.s * 0.45 && p.y > q.y - z.s * 0.45 && p.y < q.y + 8;
+      return Math.abs(p.x - q.x) < z.bw * 0.62 && p.y > q.y - z.bh - 8 && p.y < q.y + 8;
+    }
+    // Position du caillou pendant sa chute dans le bécher (pied du caillou)
+    function fallPos(g) {
+      var W = it[1], B = where(W, g), z = sizes(g), from = it[0].fallFrom;
+      var above = { x: B.x, y: B.y - z.bh - z.s * 0.12 }, surf = B.y - 3 - 1 / CAPW * (z.bh - 10), bottom = { x: B.x, y: B.y - 4 };
+      if (ft < 0) return from;
+      if (ft < 0.8) { var k = ease(ft / 0.8); return { x: lerp(from.x, above.x, k), y: lerp(from.y, above.y, k) - Math.sin(Math.PI * k) * g.h * 0.1 }; }
+      if (ft < 1.05) { var k2 = (ft - 0.8) / 0.25; return { x: B.x, y: lerp(above.y, surf + z.s * 0.1, k2 * k2) }; }
+      if (ft < 2) return { x: B.x, y: lerp(surf + z.s * 0.1, bottom.y, ease((ft - 1.05) / 0.95)) };
+      return bottom;
+    }
+    function framePoids(c, g, dt) {
+      it.forEach(function (o) {
+        if (o.mv < 1 && !o.drag) o.mv = Math.min(1, o.mv + dt / 0.3);
+        var landed = o.on && o.mv >= 1 && !o.drag;
+        o.wt = landed ? o.wt + dt : 0;
+        if (o.wt > 0.5) o.weighed = true;
+      });
+      if (!quizOn && it[0].weighed && it[1].weighed && ft === null) {
+        quizOn = true;
+        quiz('Est-ce que le caillou va flotter ou couler dans l\'eau ?', ['Il va flotter', 'Il va couler']);
+        $('rh5-host').classList.add('rh5-pad');
+        hint('');
+        setTimeout(function () { scrollTo($('rh5-quiz')); }, 60);
+      }
+      var inWater = ft !== null && ft >= 1;
+      if (ft !== null) {
+        ft += dt;
+        if (ft >= 1) waterV = 1 + 0.115 * ease((ft - 1) / 0.35);
+        if (ft >= 2.4 && !done) reveal();
+      }
+      var S = it[0], W = it[1], z = sizes(g);
+      var kg = 0;
+      if (W.on && W.mv >= 1 && !W.drag) kg += 1 + (inWater ? 0.3 : 0);
+      if (S.on && S.mv >= 1 && !S.drag && (ft === null || ft < 0)) kg += 0.3;
+
+      room(c, g);
+      digiScale(c, g, kg);
+      function drawW(lift) {
+        var p = where(W, g);
+        beaker(c, p.x, p.y, z.bw, z.bh, MATS.eau, waterV / CAPW, { cap: CAPW, lift: lift });
+        return p;
+      }
+      function drawS(p, lift) {
+        if (lift) { c.fillStyle = 'rgba(0,0,0,.1)'; c.beginPath(); c.ellipse(p.x, p.y + 10, z.s * 0.3, 4, 0, 0, TAU); c.fill(); }
+        stone(c, p.x, p.y, z.s);
+      }
+      var sp = ft !== null ? fallPos(g) : where(S, g);
+      if (!W.drag) drawW(false);
+      if (!S.drag) {
+        drawS(sp, false);
+        if (inWater) {                                    // le caillou est dans l'eau : on le voit à travers
+          var B = where(W, g), lv = B.y - 3 - waterV / CAPW * (z.bh - 10), x0 = B.x - z.bw / 2 + 2.5;
+          c.save(); c.beginPath(); c.rect(x0, lv, z.bw - 5, B.y - 2.5 - lv); c.clip();
+          c.fillStyle = 'rgba(159,211,242,.5)'; c.fillRect(x0, lv, z.bw - 5, B.y - lv);
+          c.restore();
+        }
+      }
+      // éclaboussures quand le caillou entre dans l'eau
+      if (ft !== null && ft > 1 && ft < 1.6) {
+        var Bp = where(W, g), lv2 = Bp.y - 3 - waterV / CAPW * (z.bh - 10), a = 1 - (ft - 1) / 0.6;
+        c.save(); c.globalAlpha = a; c.fillStyle = '#7FC3EA';
+        for (var d = 0; d < 6; d++) {
+          var side = d % 2 ? 1 : -1, u = (ft - 1) * (1.6 + d * 0.3);
+          c.beginPath(); c.arc(Bp.x + side * (6 + d * 4) * (1 + u), lv2 - 26 * u + 30 * u * u, 2.4, 0, TAU); c.fill();
+        }
+        c.restore();
+      }
+      if (W.drag) drawW(true);
+      if (S.drag) drawS(where(S, g), true);
+      // masses affichées au-dessus des objets déjà pesés
+      if (W.weighed && !inWater) { var wp = where(W, g); tag(c, wp.x, wp.y - z.bh - 6, '1,00 kg'); }
+      if (S.weighed && !inWater) tag(c, sp.x, sp.y - z.s * 0.38 - 6, '0,30 kg');
+    }
+    function reveal() {
+      done = true;
+      var good = answer === 1, b = $('rh5-choices').querySelector('[data-i="' + answer + '"]');
+      if (b) { b.classList.remove('is-picked'); b.classList.add(good ? 'mv-choice--ok' : 'mv-choice--bad'); }
+      msg(good ? 'Bravo ! Le caillou coule, alors qu\'il est bien plus léger que l\'eau du bécher (0,3 kg contre 1 kg).'
+        : 'Eh non, le caillou coule ! Pourtant, il est bien plus léger que l\'eau du bécher (0,3 kg contre 1 kg).', good ? 'ok' : 'bad');
+      if (good && window.Confetti && $('confetti-canvas') && b) {
+        try { var rc = b.getBoundingClientRect(); window.Confetti.burst($('confetti-canvas'), rc.left + rc.width / 2, rc.top + rc.height / 2); } catch (x) { /* décoratif */ }
+      }
+    }
+
+    /* ---------- Étape 2 : la sciure de bois et la glycérine ---------- */
+    function sciure() {
+      reset('sciure');
+      function row(i, name) {
+        return '<div class="rh-calc"><span class="rh5-nm">' + name + '</span>' + Gp(L('ρ =') + fr(L('m'), L('V'))) +
+          Gp('<span>=</span>' + fr(inp('rh5-m' + i), inp('rh5-v' + i)) + '<span>=</span><b class="rh-calc__r" id="rh5-r' + i + '">…</b><span>kg/L</span>') + '</div>';
+      }
+      $('rh5-calc').innerHTML = row(0, 'Sciure :') + row(1, 'Glycérine :');
+      hint('Lis la masse et le volume de chaque matière, puis calcule les deux masses volumiques.');
+    }
+    function checkCalc() {
+      if (mode !== 'sciure' || rhoOk) return;
+      var all = true;
+      WANT.forEach(function (w, i) {
+        var em = $('rh5-m' + i), ev = $('rh5-v' + i), m = parseNum(em.value), v = parseNum(ev.value);
+        var okm = Math.abs(m - w.m) < 0.001, okv = Math.abs(v - w.v) < 0.001;
+        em.classList.toggle('is-ok', okm); ev.classList.toggle('is-ok', okv);
+        $('rh5-r' + i).textContent = m >= 0 && v > 0 ? nb(m / v) : '…';
+        if (!(okm && okv)) all = false;
+      });
+      if (!all) return;
+      rhoOk = true;
+      $('rh5-calc').querySelectorAll('.rh-in').forEach(function (x) { x.readOnly = true; });
+      hint('');
+      quiz('La sciure de bois va-t-elle flotter ou couler sur la glycérine ?', ['Elle va flotter', 'Elle va couler']);
+      setTimeout(function () { try { $('rh5-quiz').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (x) { /* ancien navigateur */ } }, 60);
+    }
+
+    function choose(btn) {
+      var i = +btn.getAttribute('data-i');
+      if (mode === 'poids') {
+        if (answer >= 0) return;
+        answer = i;
+        btn.classList.add('is-picked');
+        $('rh5-choices').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        it.forEach(function (o) { o.drag = false; });
+        drag = null;
+        it[0].fallFrom = where(it[0], G);
+        it[0].on = false;
+        ft = -0.55;                                       // le temps de revenir sur la zone de travail
+        scrollTo($('rh5-stage'));
+      } else if (mode === 'sciure') {
+        if (quizOk) return;
+        if (i === 0) {
+          quizOk = true;
+          btn.classList.add('mv-choice--ok');
+          $('rh5-choices').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+          msg('Bravo ! La masse volumique de la sciure (0,4 kg/L) est plus petite que celle de la glycérine (1,26 kg/L) : la sciure flotte, même si elle est plus lourde ici (0,72 kg contre 0,63 kg).', 'ok');
+          if (window.Confetti && $('confetti-canvas')) {
+            try { var rc = btn.getBoundingClientRect(); window.Confetti.burst($('confetti-canvas'), rc.left + rc.width / 2, rc.top + rc.height / 2); } catch (x) { /* décoratif */ }
+          }
+        } else {
+          btn.classList.add('mv-choice--bad'); btn.disabled = true; shake(btn);
+          msg('Raté ! Ne compare pas les masses : compare les masses volumiques.', 'bad');
+        }
+      }
+    }
+
+    /* ---------- Étape 3 : le cocktail ---------- */
+    function cocktail() {
+      reset('cocktail');
+      phase = 'pour';
+      var keys = ['miel', 'eau', 'huile'].sort(function () { return Math.random() - 0.5; });
+      $('rh5-liq').innerHTML = keys.map(function (k) {
+        return '<button type="button" class="mv-choice" data-k="' + k + '">' + MATS[k].nom + '<small>' + nb(MATS[k].rho) + ' kg/L</small></button>';
+      }).join('');
+      $('rh5-liq').hidden = false;
+      ob = OBJ.map(function (o, i) { return { o: o, slot: i, at: -1, mv: 1, from: null, drag: false, f: null }; });
+      hint('Choisis le liquide à verser en premier : celui qui restera au fond.');
+    }
+    function pourLiq(k) {
+      if (phase !== 'pour' || pour) return;
+      var mat = MATS[k], ins = lays.filter(function (l) { return l.mat.rho > mat.rho; }).length;
+      var above = lays.slice(ins), good;
+      if (!lays.length) good = ['miel', 'eau', 'huile'].every(function (x) { return MATS[x].rho <= mat.rho; });
+      else good = !above.length;
+      var art = LIQ[k], txt;
+      if (!lays.length) txt = good ? 'Bon choix : le miel est le plus dense des trois liquides (1,4 kg/L), il restera au fond.'
+        : 'Attention : ' + art[0] + ' n\'est pas le liquide le plus dense, ' + art[1] + ' ne restera pas au fond !';
+      else if (good) {
+        var top = lays[lays.length - 1];
+        txt = 'Bon choix : ' + art[0] + ' (' + nb(mat.rho) + ' kg/L) est moins dense que ' + LIQ[top.k][0] + ' (' + nb(top.mat.rho) + ' kg/L), ' + art[1] + ' reste au-dessus.';
+      } else {
+        txt = cap1(art[0]) + ' (' + nb(mat.rho) + ' kg/L) a une masse volumique plus grande que ' +
+          above.map(function (l) { return LIQ[l.k][0] + ' (' + nb(l.mat.rho) + ' kg/L)'; }).join(' et ') + ' : ' + art[1] + ' passe en dessous !';
+      }
+      var layer = { k: k, mat: mat, h: 0 };
+      lays.splice(ins, 0, layer);
+      pour = { k: k, mat: mat, t: 0, layer: layer, cross: above.length > 0, good: good, txt: txt };
+      $('rh5-liq').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+      $('rh5-liq').querySelector('[data-k="' + k + '"]').classList.add('is-picked');
+      msg('', '');
+    }
+    function endPour() {
+      var p = pour, b = $('rh5-liq').querySelector('[data-k="' + p.k + '"]');
+      pour = null; nPoured++;
+      b.classList.remove('is-picked'); b.classList.add(p.good ? 'mv-choice--ok' : 'mv-choice--bad');
+      $('rh5-liq').querySelectorAll('button').forEach(function (x) { x.disabled = x.classList.contains('mv-choice--ok') || x.classList.contains('mv-choice--bad'); });
+      msg(p.txt, p.good ? 'ok' : 'bad');
+      if (nPoured < 3) hint('Choisis le liquide suivant : il doit rester au-dessus des autres.');
+      else { phase = 'predict'; hint('Glisse chaque objet là où tu penses qu\'il va s\'arrêter dans l\'éprouvette.'); }
+    }
+    function slotPos(g, i) { return { x: g.px, y: mode === 'quiz' ? g.h * 0.4 : g.h * (0.17 + i * 0.29) }; }
+    function ghostPos(g, o, p, sy) { return { x: g.tx, y: restY(g, o, p, lays, sy) }; }
+    function obPos(b, g, sy) {
+      if (b.drag) return { x: drag.x - drag.ox, y: drag.y - drag.oy };
+      if (b.f) return { x: b.f.x, y: b.f.y };
+      var to = b.at >= 0 ? ghostPos(g, b.o, b.at, sy) : slotPos(g, b.slot);
+      if (b.mv >= 1 || !b.from) return to;
+      var k = ease(b.mv);
+      return { x: lerp(b.from.x, to.x, k), y: lerp(b.from.y, to.y, k) };
+    }
+    function sysNow(g) { var y = g.ib, s = [y]; lays.forEach(function (l) { y -= l.h; s.push(y); }); return s; }
+    function syncActs() {
+      if (phase === 'predict') acts(ob.every(function (b) { return b.at >= 0; }) ? '<button type="button" class="btn-primary" data-a="ok">Valider</button>' : '');
+    }
+    function validate() {
+      if (phase !== 'predict' || !ob.every(function (b) { return b.at >= 0; })) return;
+      if (mode === 'quiz') { judgeQuiz(); return; }
+      phase = 'fall'; fallT = 0; acts(''); msg('', ''); hint('');
+    }
+    function retry() {
+      var g = G, sy = sysNow(g);
+      ob.forEach(function (b) { b.from = obPos(b, g, sy); b.f = null; b.at = -1; b.mv = 0; });
+      phase = 'predict'; verdict = false; acts(''); msg('', '');
+      hint('Glisse chaque objet là où tu penses qu\'il va s\'arrêter dans l\'éprouvette.');
+    }
+    function judge() {
+      verdict = true; phase = 'end';
+      var bad = ob.filter(function (b) { return b.at !== realIdx(b.o, lays); });
+      if (!bad.length) {
+        solidsOk = true;
+        msg('Bravo ! Chaque objet s\'arrête au-dessus des liquides plus denses que lui, et sous les liquides moins denses.', 'ok');
+        if (window.Confetti && $('confetti-canvas')) { try { window.Confetti.burst($('confetti-canvas')); } catch (x) { /* décoratif */ } }
+      } else {
+        msg(bad.map(function (b) { return b.o.why; }).join('<br>'), 'bad');
+        acts('<button type="button" class="btn-primary rh-retry" data-a="retry">Réessayer</button><button type="button" class="btn-primary" data-a="memo">À retenir</button>');
+      }
+    }
+    /* ---------- Entraînement et Challenge : un seul objet, dans 2 ou 3 liquides déjà versés ---------- */
+    function ask(h) {
+      reset('quiz');
+      hooks = h || null;
+      var ks, o, n = 0;
+      do { ks = shuffle(QLIQ.slice()).slice(0, 2 + rnd(2)).sort(function (a, b) { return MATS[b].rho - MATS[a].rho; }); n++; } while (!qOkSet(ks) && n < 200);
+      var pool = QOBJ.filter(function (x) { return x.k !== lastObj && ks.every(function (k) { return Math.abs(MATS[k].rho - x.rho) >= 0.06; }); });
+      o = pick(pool.length ? pool : QOBJ);
+      lastObj = o.k;
+      lays = ks.map(function (k) { return { k: k, mat: MATS[k], h: 0 }; });
+      ob = [{ o: o, slot: 0, at: -1, mv: 1, from: null, drag: false, f: null, ok: null }];
+      phase = 'predict';
+      hint('Glisse l\'objet là où il va s\'arrêter dans l\'éprouvette, puis valide.');
+      if (!hooks) qScoreShow();
+    }
+    function qScoreShow() {
+      $('rh5-hint').insertAdjacentHTML('beforeend', qScore.n ? '<small class="rh-score">Réussies du premier coup : ' + qScore.ok + ' / ' + qScore.n + '</small>' : '');
+    }
+    function drill() { qScore = { ok: 0, n: 0 }; ask(null); }
+    // Pourquoi l'objet s'arrête là : on le compare aux liquides juste au-dessus et juste en dessous
+    function whyQ(o, real) {
+      var n = lays.length, all = n > 2 ? 'les trois liquides' : 'les deux liquides', R2 = function (m) { return ' (' + nb(m.rho) + ' kg/L)'; };
+      if (real === 0) return o.le + R2(o) + ' est plus dense que ' + all + ' : ' + o.il + ' coule au fond.';
+      if (real === n) return o.le + R2(o) + ' est moins dense que ' + all + ' : ' + o.il + ' flotte à la surface.';
+      var dn = lays[real - 1], up = lays[real];
+      return o.le + R2(o) + ' est plus dense que ' + LIQ[up.k][0] + R2(up.mat) + ', mais moins dense que ' + LIQ[dn.k][0] + R2(dn.mat) + ' : ' + o.il + ' s\'arrête sur ' + LIQ[dn.k][0] + '.';
+    }
+    function judgeQuiz() {
+      var b = ob[0], real = realIdx(b.o, lays), ok = b.at === real, tk = qTok;
+      verdict = true; b.ok = ok; phase = 'qend'; acts('');
+      if (ok) {
+        msg('Bravo ! ' + whyQ(b.o, real), 'ok');
+        confetti();
+        if (hooks) { hooks.onSolved(); return; }
+        qScore.n++; qScore.ok++;
+        hint(''); qScoreShow();
+        acts('<button type="button" class="btn-primary" data-a="next">Question suivante</button>');
+        return;
+      }
+      if (hooks) {                                        // Challenge : −1, l'objet revient, on peut réessayer
+        msg('Raté ! Compare la masse volumique de l\'objet à celles des liquides.', 'bad');
+        hooks.onFail();
+        setTimeout(function () {
+          if (tk !== qTok) return;
+          var g = G, sy = sysNow(g);
+          b.from = obPos(b, g, sy); b.at = -1; b.mv = 0; b.ok = null; verdict = false; phase = 'predict';
+          hint('Glisse l\'objet là où il va s\'arrêter dans l\'éprouvette, puis valide.');
+        }, 1100);
+        return;
+      }
+      qScore.n++;
+      msg(whyQ(b.o, real), 'bad');
+      hint(''); qScoreShow();
+      setTimeout(function () {                            // entraînement : l'objet va à sa vraie place
+        if (tk !== qTok) return;
+        var g = G, sy = sysNow(g);
+        b.from = obPos(b, g, sy); b.at = real; b.mv = 0; b.slow = true; verdict = false;
+        acts('<button type="button" class="btn-primary" data-a="next">Question suivante</button>');
+      }, 900);
+    }
+
+    function frameCocktail(c, g, dt) {
+      if (pour) {
+        pour.t += dt;
+        pour.layer.h = g.Lh * ease((pour.t - 0.3) / 1.4);
+        if (pour.t >= 2) { pour.layer.h = g.Lh; endPour(); }
+      }
+      lays.forEach(function (l) { if (!pour || l !== pour.layer) l.h = g.Lh; });   // suit la taille de l'écran
+      var sy = sysNow(g);
+      ob.forEach(function (b) { if (b.mv < 1 && !b.drag) b.mv = Math.min(1, b.mv + dt / (b.slow ? 0.9 : 0.3)); });
+      if (phase === 'fall') {
+        fallT += dt;
+        var all = true;
+        ob.forEach(function (b, i) {
+          if (fallT < i * 1.1) { all = false; return; }
+          var H = b.o.h * g.os, p = realIdx(b.o, lays), yEnd = restY(g, b.o, p, lays, sy), xEnd = g.tx + b.o.dx * g.cw;
+          if (!b.f) b.f = { ph: 'fall', x: xEnd, y: -H, v: 0 };   // il arrive d'au-dessus de l'écran
+          var f = b.f;
+          if (f.ph === 'fall') {
+            f.x = xEnd;
+            if (!f.wet && f.y + H / 2 >= sy[sy.length - 1] - 2) f.wet = true;   // il touche la surface : désormais freiné
+            if (!f.wet) f.v = Math.min(380, f.v + 1400 * dt);                     // dans l'air : il tombe
+            else { var vt = clamp((yEnd - f.y) * 4, -90, 170); f.v += (vt - f.v) * Math.min(1, dt * 8); }   // dans les liquides : freiné
+            f.y += f.v * dt;
+            if (p === 0 && f.y > yEnd) { f.y = yEnd; f.v = 0; }
+            if (Math.abs(f.y - yEnd) < 0.6 && Math.abs(f.v) < 6) { f.y = yEnd; f.v = 0; f.ph = 'rest'; f.rest = 0; }
+          } else { f.x = xEnd; f.y = yEnd; f.rest += dt; }
+          if (f.ph !== 'rest' || f.rest < 0.5) all = false;
+        });
+        if (all) judge();
+      }
+
+      room(c, g);
+      sy = cocktailBack(c, g, lays);
+      // le liquide qui traverse ceux qui sont moins denses que lui : des gouttes qui descendent
+      if (pour && pour.cross && pour.t > 0.25 && pour.t < 1.85) {
+        var li = lays.indexOf(pour.layer), yTo = sy[li + 1], yFrom = sy[sy.length - 1];
+        c.save(); c.beginPath(); c.rect(g.tx - g.cw / 2 + 2, g.top, g.cw - 4, g.ib - g.top); c.clip();
+        c.fillStyle = pour.mat.col; c.strokeStyle = 'rgba(46,58,70,.25)'; c.lineWidth = 1;
+        for (var d = 0; d < 7; d++) {
+          var fq = (pour.t * 1.3 + d / 7) % 1, yy = lerp(yFrom, yTo, fq), r = g.cw * (0.06 + 0.03 * hash(d)) * (1 - fq * 0.3);
+          var xx = g.tx + Math.sin(d * 2.1 + pour.t * 3) * g.cw * 0.2;
+          c.beginPath(); c.ellipse(xx, yy, r * 1.1, r * (1 + 0.25 * Math.sin(pour.t * 9 + d)), 0, 0, TAU); c.fill(); c.stroke();
+        }
+        c.restore();
+      }
+      // les objets
+      var held = null;
+      ob.forEach(function (b, i) {
+        if (b.drag) { held = b; return; }
+        // la prévision reste en transparence pendant que le vrai objet tombe
+        var qz = mode === 'quiz';                         // entraînement : l'objet posé reste bien visible
+        if (b.at >= 0 && b.mv >= 1 && !qz) { var gq = ghostPos(g, b.o, b.at, sy); c.save(); c.globalAlpha = 0.3; drawObj(c, b.o.k, gq.x, gq.y, g.os); c.restore(); }
+        var p = obPos(b, g, sy);
+        if (b.f || b.at < 0 || b.mv < 1 || qz) drawObj(c, b.o.k, p.x, p.y, g.os);
+        if (b.at < 0 && !b.f && b.mv >= 1) {
+          var H = b.o.h * g.os;
+          label(c, p.x, p.y + H / 2 + g.fs * 1.15, b.o.nom, g.fs);
+          label(c, p.x, p.y + H / 2 + g.fs * 2.3, nb(b.o.rho) + ' kg/L', g.fs);
+        }
+        if (verdict) {
+          var ok = qz ? b.ok : b.at === realIdx(b.o, lays), col = ok ? '#1FA35A' : '#D2402F';
+          halo(c, p.x, p.y, g.os * 0.68, b.o.h * g.os * 0.72, col, 0.75 + 0.25 * Math.sin(t * 5 + i));
+        }
+      });
+      cocktailFront(c, g);
+      cocktailNames(c, g, lays, sy);
+      // la bouteille qui verse
+      var vis = pour ? clamp(Math.min(pour.t / 0.25, (2 - pour.t) / 0.25), 0, 1) : 0;
+      if (pour) {
+        var full = 0.05 + 0.6 * (1 - clamp((pour.t - 0.3) / 1.4, 0, 1));
+        vessel(c, g.tx + g.cw * 0.12, g.top - 4, pour.mat, 1, g.w * (g.n ? 0.15 : 0.105), vis, t, pour.t < 1.75 ? sy[sy.length - 1] : 0, full);
+      }
+      // l'objet tenu : ses silhouettes clignotent aux endroits possibles encore libres
+      if (held) {
+        var a = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t * 7));
+        for (var s = 0; s <= lays.length; s++) {
+          if (ob.some(function (x) { return x !== held && x.at === s; })) continue;
+          var gp = ghostPos(g, held.o, s, sy);
+          c.save(); c.globalAlpha = a; drawObj(c, held.o.k, gp.x, gp.y, g.os); c.restore();
+        }
+        var hp = obPos(held, g, sy);
+        c.fillStyle = 'rgba(0,0,0,.1)'; c.beginPath(); c.ellipse(hp.x + 4, hp.y + held.o.h * g.os / 2 + 8, g.os * 0.4, 4, 0, 0, TAU); c.fill();
+        drawObj(c, held.o.k, hp.x, hp.y, g.os);
+      }
+    }
+
+    /* ---------- Glisser-déposer (caillou et bécher, objets du cocktail) ---------- */
+    function down(e) {
+      var g = G;
+      if (!g || drag) return;
+      var p = local(e), i, hit = -1;
+      if (mode === 'poids' && answer < 0) {
+        for (i = it.length - 1; i >= 0; i--) if (it[i].mv >= 1 && hitP(it[i], g, p)) { hit = i; break; }
+        if (hit < 0) return;
+        var q = where(it[hit], g);
+        drag = { i: hit, x: p.x, y: p.y, ox: p.x - q.x, oy: p.y - q.y };
+        it[hit].on = false; it[hit].wt = 0; it[hit].drag = true;
+      } else if ((mode === 'cocktail' || mode === 'quiz') && phase === 'predict') {
+        var sy = sysNow(g);
+        for (i = ob.length - 1; i >= 0; i--) {
+          var b = ob[i], bp = obPos(b, g, sy);
+          if (b.mv >= 1 && Math.abs(p.x - bp.x) < g.os * 0.6 && Math.abs(p.y - bp.y) < b.o.h * g.os * 0.6 + 4) { hit = i; break; }
+        }
+        if (hit < 0) return;
+        var bq = obPos(ob[hit], g, sy);
+        drag = { i: hit, x: p.x, y: p.y, ox: p.x - bq.x, oy: p.y - bq.y };
+        ob[hit].at = -1; ob[hit].drag = true;
+        syncActs();
+      } else return;
+      e.preventDefault();
+      try { $('rh5-cv').setPointerCapture(e.pointerId); } catch (x) { /* ancien navigateur */ }
+      $('rh5-cv').style.cursor = 'grabbing';
+    }
+    function move(e) {
+      var p = local(e);
+      if (drag) { drag.x = p.x; drag.y = p.y; return; }
+      var g = G, over = false;
+      if (!g) return;
+      if (mode === 'poids' && answer < 0) over = it.some(function (o) { return hitP(o, g, p); });
+      if ((mode === 'cocktail' || mode === 'quiz') && phase === 'predict') {
+        var sy = sysNow(g);
+        over = ob.some(function (b) { var q = obPos(b, g, sy); return Math.abs(p.x - q.x) < g.os * 0.6 && Math.abs(p.y - q.y) < b.o.h * g.os * 0.6 + 4; });
+      }
+      $('rh5-cv').style.cursor = over ? 'grab' : '';
+    }
+    function up() {
+      if (!drag) return;
+      var g = G;
+      $('rh5-cv').style.cursor = '';
+      if (mode === 'poids') {
+        var o = it[drag.i], q = where(o, g), z = sizes(g), cy = q.y - (o.k === 'stone' ? z.s * 0.18 : z.bh / 2);
+        var on = Math.abs(q.x - g.bx) < g.SW * 0.55 && cy > g.top - g.bh * 1.6 && cy < g.floor;
+        if (on) it.forEach(function (x) { if (x !== o && x.on) { x.from = where(x, g); x.on = false; x.mv = 0; } });
+        o.drag = false; o.from = q; o.mv = 0; o.on = on;
+      } else {
+        var b = ob[drag.i], sy = sysNow(g), bp = obPos(b, g, sy), best = -1, bd = Math.max(34, g.os * 1.1);
+        for (var s = 0; s <= lays.length; s++) {
+          var gp = ghostPos(g, b.o, s, sy), d = Math.sqrt((gp.x - bp.x) * (gp.x - bp.x) + (gp.y - bp.y) * (gp.y - bp.y));
+          if (d < bd) { bd = d; best = s; }
+        }
+        if (best >= 0) ob.forEach(function (x) { if (x !== b && x.at === best) { x.from = obPos(x, g, sy); x.at = -1; x.mv = 0; } });
+        b.drag = false; b.from = bp; b.mv = 0; b.at = best;
+      }
+      drag = null;
+      syncActs();
+    }
+
+    function frame(dt) {
+      t += dt;
+      var cv = $('rh5-cv'), F = fit(cv), c = F.c;
+      if (!mode) return;
+      if (mode === 'cocktail' || mode === 'quiz') { G = gc(F.w, F.h); frameCocktail(c, G, dt); return; }
+      G = g3(F.w, F.h);
+      if (mode === 'poids') { framePoids(c, G, dt); return; }
+      // sciure et glycérine : deux éprouvettes sur deux balances
+      var g = G;
+      room(c, g);
+      [[SCIURE, 1.8, 0.3], [MATS.glycerine, 0.5, 0.7]].forEach(function (m) {
+        var sg = { w: g.w, h: g.h, n: g.n, floor: g.floor, bodyH: g.bodyH, top: g.top, bx: g.w * m[2], SW: g.w * (g.n ? 0.4 : 0.27) };
+        digiScale(c, sg, Math.round(m[0].rho * m[1] * 100) / 100);
+        tube(c, sg.bx, g.top, g.ew, g.eh, m[0], m[1]);
+        label(c, sg.bx, g.top - g.eh - 8, m[0].nom, Math.max(12, Math.round(g.w / 40)));
+      });
+    }
+
+    function start() { build(); poids(); }
+    function state() {
+      return { mode: mode, done: done, answer: answer, quizOn: quizOn, rhoOk: rhoOk, quizOk: quizOk, poured: nPoured, phase: phase,
+        placed: ob.filter(function (b) { return b.at >= 0; }).length, verdict: verdict, solidsOk: solidsOk,
+        quiz: mode === 'quiz' ? { liq: lays.map(function (l) { return l.k; }), obj: ob[0].o.k, real: realIdx(ob[0].o, lays), ok: ob[0].ok } : null };
+    }
+    // Positions (en pixels du canevas) utiles aux tests automatiques
+    function spots() {
+      var g = G;
+      if (!g) return null;
+      if (mode === 'poids') return { items: it.map(function (o) { return where(o, g); }), scale: { x: g.bx, y: g.top }, s: sizes(g) };
+      if (mode === 'cocktail' || mode === 'quiz') {
+        var sy = sysNow(g), o0 = mode === 'quiz' ? ob[0].o : OBJ[0];
+        return { obs: ob.map(function (b) { return obPos(b, g, sy); }), ghosts: sy.map(function (y, s) { return ghostPos(g, o0, s, sy); }), sy: sy };
+      }
+      return null;
+    }
+    return { start: start, poids: poids, sciure: sciure, cocktail: cocktail, drill: drill, ask: ask, quit: function () { hooks = null; }, state: state, spots: spots };
+  })();
+
+  /* =====================================================================
+     LABORATOIRE « MASSE VOLUMIQUE » (paillasse du module Physique, écran screen-rholab)
+     Une grande éprouvette graduée (2L) posée sur une balance numérique. On choisit une substance, on verse ce qu'on
+     veut : volume et masse évoluent en temps réel. Plusieurs substances se rangent en couches (de la plus dense en bas
+     à la moins dense en haut) ; celles qui formeraient un mélange homogène avec le contenu sont grisées.
+     Onglet « Objets » : chaque objet cliqué apparaît une fois sur la paillasse ; glissé sur l'éprouvette, il remonte
+     au-dessus puis tombe jusqu'à sa place (posé sur la première couche qu'il ne peut pas traverser).
+     ===================================================================== */
+  var Lab = (function () {
+    var built = false, t = 0, G = null, CAP = 2;    // les objets n'ont ni masse ni volume : seulement leur ρ, pour voir où ils s'arrêtent
+    var lays = [], cur = null, pouring = false, holdT = 0, vis = 0, full = false, stopHold = null;
+    var ordN = 0, obs = [], drag = null, tab = 'liq', tableKey = '', icons = null, addedT = null;
+    var THIN = ['eau', 'lait', 'coca', 'cocazero', 'eausalee'], THICK = ['sirop', 'miel', 'glycerine'];
+    // Paires de liquides « organiques » qui se mélangent tout seuls (l'huile ne se mélange pas à l'alcool)
+    var MISC = [['alcool', 'acetone'], ['alcool', 'essence'], ['acetone', 'essence'], ['acetone', 'huile'], ['essence', 'huile']];
+    function aq(k) { return THIN.indexOf(k) >= 0 || THICK.indexOf(k) >= 0; }
+    function nm(k) { return MATS[k].nom.toLowerCase(); }
+    function LIQA(k) { return MATS[k].du.replace(/^de l'/, 'l\'').replace(/^de la /, 'la ').replace(/^du /, 'le ').replace(/^des /, 'les '); }
+    // Pourquoi la substance x ne peut pas être ajoutée au contenu (texte court) ; '' si elle peut l'être
+    function why(x) {
+      for (var i = 0; i < lays.length; i++) {
+        var k = lays[i].k, a = MATS[x], b = MATS[k];
+        if (k === x || lays[i].v < 1e-4) continue;
+        if (a.grain && b.grain) return 'Deux poudres se mélangent';
+        if (a.grain || b.grain) {
+          var gk = a.grain ? x : k, lk = a.grain ? k : x;
+          if ((gk === 'sel' || gk === 'sucre') && aq(lk)) return a.grain ? 'Se dissout dans ' + LIQA(lk) : 'Dissoudrait le ' + nm(gk);
+          continue;
+        }
+        if (k === 'mercure' || x === 'mercure') continue;
+        var mix = (THIN.indexOf(x) >= 0 && THIN.indexOf(k) >= 0) ||
+          ((x === 'alcool' || x === 'acetone') && aq(k)) || ((k === 'alcool' || k === 'acetone') && aq(x)) ||
+          MISC.some(function (p) { return (p[0] === x && p[1] === k) || (p[1] === x && p[0] === k); }) ||
+          (aq(x) && aq(k) && Math.abs(a.rho - b.rho) < 0.07);
+        if (mix) return 'Se mélange avec ' + LIQA(k);
+      }
+      return '';
+    }
+
+    /* ---------- Géométrie ---------- */
+    function gl(w, h) {
+      var n = w < 520, g = { w: w, h: h, n: n, floor: h * 0.9, bx: w * 0.5 };
+      g.SW = w * (n ? 0.44 : 0.28); g.bodyH = Math.max(22, h * 0.085); g.top = g.floor - g.bodyH - 6;
+      g.cw = w * (n ? 0.2 : 0.12); g.ch = g.top - h * 0.17;
+      g.x0 = g.bx - g.cw / 2; g.x1 = g.bx + g.cw / 2; g.tt = g.top - g.ch; g.fb = g.top - 7; g.ib = g.fb - 3;
+      g.k = (g.ib - g.tt - 10) / 2.1;                  // pixels par litre
+      g.os = g.cw * (n ? 0.4 : 0.38); g.fs = Math.max(10, Math.round(w / (n ? 36 : 50)));
+      g.shelf = h * 0.5;
+      return g;
+    }
+    function slotPos(g, i, o) {
+      var cols = g.n ? [0.09, 0.21, 0.79, 0.91] : [0.1, 0.23, 0.77, 0.9], H = o.h * g.os;
+      return { x: g.w * cols[i % 4], y: (i < 4 ? g.floor : g.shelf) - H / 2 - 1 };
+    }
+    function sysOf(g) { var y = g.ib, s = [y]; lays.forEach(function (l) { y -= l.v * g.k; s.push(y); }); return s; }
+    function total() { return lays.reduce(function (s, l) { return s + l.v; }, 0); }
+    // Places dans l'éprouvette : les objets arrêtés au même niveau se rangent côte à côte (3 par rangée), puis par-dessus
+    function places(g, sy) {
+      var grp = {};
+      obs.forEach(function (b) {
+        if (!b.inTube || b.ph === 'drag') return;
+        var r = rest(g, b, sy); b.r = r;
+        (grp[r.j] = grp[r.j] || []).push(b);
+      });
+      Object.keys(grp).forEach(function (j) {
+        var L = grp[j].sort(function (a, b) { return a.ord - b.ord; });
+        L.forEach(function (b, i) {
+          var row = Math.floor(i / 3), n = Math.min(3, L.length - row * 3), col = i % 3, w = g.cw - 6;
+          b.tx = g.x0 + 3 + (col + 0.5) * w / n;
+          b.ty = b.r.y - row * g.os * 0.85;
+        });
+      });
+    }
+    // Où l'objet s'arrête : sur la première couche qu'il ne traverse pas (plus dense que lui, ou de grains) ; sinon au fond
+    function rest(g, b, sy) {
+      var H = b.o.h * g.os;
+      for (var j = lays.length - 1; j >= 0; j--) {
+        if (lays[j].v < 0.003) continue;
+        if (lays[j].mat.grain || lays[j].mat.rho >= b.o.rho) return { j: j, y: sy[j + 1] - H / 2 - 1, solid: !!lays[j].mat.grain };
+      }
+      return { j: -1, y: g.ib - H / 2 - 1, solid: true };
+    }
+    function liquidTop(sy) { for (var j = lays.length - 1; j >= 0; j--) if (lays[j].v > 0.003) return lays[j].mat.grain ? null : sy[j + 1]; return null; }
+
+    /* ---------- Interface ---------- */
+    function build() {
+      if (built) return;
+      built = true;
+      $('rl-host').innerHTML =
+        '<div class="rl-top"><button type="button" class="st-btn rl-choose" id="rl-choose">Choisir une substance</button>' +
+          '<button type="button" class="st-btn rl-reset" id="rl-reset">Réinitialiser</button></div>' +
+        '<p class="rl-read" id="rl-read"></p>' +
+        '<div class="mv-stage mv-stage--wide rl-stage"><canvas class="mv-cv" id="rl-cv"></canvas>' + ctrlHTML('rl', 'l', 'Verser') + '</div>' +
+        '<p class="mv-hint rh-hint" id="rl-hint">Choisis une substance, puis reste appuyé sur « Verser ». Ajoute des objets et glisse-les dans l\'éprouvette.</p>' +
+        '<div class="rl-table" id="rl-table"></div>' +
+        '<div class="eq-catalog-overlay" id="rl-pick"><div class="eq-catalog-panel rl-panel" id="rl-panel">' +
+          '<h2 class="eq-catalog-title">Choisis une substance</h2>' +
+          '<div class="rl-tabs"><button type="button" class="rl-tab" data-tab="liq">Liquides</button><button type="button" class="rl-tab" data-tab="grain">Poudres et grains</button>' +
+            '<button type="button" class="rl-tab" data-tab="obj">Objets</button></div>' +
+          '<p class="rl-note" id="rl-note"></p><div class="rl-cards" id="rl-cards"></div>' +
+          '<button type="button" class="btn-primary rl-close" id="rl-close">Fermer</button></div></div>';
+      stopHold = holdBtn($('rl-hold'), function () { if (cur && total() < CAP - 1e-4) { pouring = true; holdT = 0; } }, function () { pouring = false; sync(); });
+      $('rl-empty').addEventListener('click', function () { if (!pouring) { lays = []; full = false; sync(); } });
+      $('rl-choose').addEventListener('click', openPick);
+      $('rl-reset').addEventListener('click', start);
+      var pk = $('rl-pick');
+      pk.addEventListener('click', function (e) { if (e.target === pk) closePick(); });
+      $('rl-close').addEventListener('click', closePick);
+      pk.querySelector('.rl-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) { tab = b.getAttribute('data-tab'); cards(); } });
+      $('rl-cards').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-k]');
+        if (!b || b.disabled) return;
+        var k = b.getAttribute('data-k');
+        if (tab === 'obj') addObj(k, b);
+        else { cur = k; full = false; closePick(); sync(); }
+      });
+      var cv = $('rl-cv');
+      cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move);
+      cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      anim('screen-rholab', frame);
+    }
+    function sync() {
+      var m = cur && MATS[cur];
+      $('rl-hold').textContent = m ? 'Verser ' + m.du : 'Verser';
+      $('rl-hold').disabled = !m || total() >= CAP - 1e-4;
+      $('rl-ctrl').classList.toggle('rh-off', !m);
+      $('rl-empty').classList.toggle('is-shown', total() > 1e-4 && !pouring);
+      $('rl-read').innerHTML = m ? '<b>' + m.nom + '</b> · masse volumique : <b>' + nb(m.rho) + ' kg/L</b>' : 'Aucune substance choisie';
+    }
+    function cards() {
+      document.querySelectorAll('#rl-pick .rl-tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+      if (tab === 'obj') {
+        if (!icons) icons = QOBJ.map(function (o) {
+          var cv = document.createElement('canvas'), k = 2; cv.width = cv.height = 44 * k;
+          var c = cv.getContext('2d'); c.scale(k, k); drawObj(c, o.k, 22, 22, 34); return cv.toDataURL('image/png');
+        });
+        $('rl-note').textContent = 'Touche un objet pour le poser sur la paillasse, puis glisse-le dans l\'éprouvette.';
+        $('rl-cards').innerHTML = QOBJ.map(function (o, i) {
+          var here = obs.some(function (b) { return b.o === o; });
+          return '<button type="button" class="rl-card' + (here ? ' is-here' : '') + '" data-k="' + o.k + '"' + (here ? ' disabled' : '') + '><img class="rl-ico" src="' + icons[i] + '" alt="">' +
+            '<span><b>' + o.nom + '</b><small>' + (here ? 'Sur la paillasse ✓' : 'ρ = ' + nb(o.rho) + ' kg/L') + '</small></span></button>';
+        }).join('');
+        return;
+      }
+      $('rl-note').textContent = lays.length ? 'Les substances grisées formeraient un mélange homogène avec le contenu de l\'éprouvette.' : '';
+      $('rl-cards').innerHTML = KEYS.filter(function (k) { return tab === 'grain' ? MATS[k].grain : !MATS[k].grain; }).map(function (k) {
+        var m = MATS[k], w = why(k);
+        return '<button type="button" class="rl-card' + (k === cur ? ' on' : '') + '" data-k="' + k + '"' + (w ? ' disabled' : '') + '>' +
+          '<span class="rl-sw" style="background:' + (m.metal ? '#C3CAD1' : m.col) + '"></span>' +
+          '<span><b>' + m.nom + '</b><small>' + (w || 'ρ = ' + nb(m.rho) + ' kg/L') + '</small></span></button>';
+      }).join('');
+    }
+    function openPick() { build(); cards(); $('rl-pick').style.display = 'flex'; }
+    function closePick() { $('rl-pick').style.display = 'none'; }
+    function addObj(k, btn) {
+      var o = QOBJ.filter(function (x) { return x.k === k; })[0];
+      if (!o || obs.some(function (b) { return b.o === o; })) return;
+      var used = obs.map(function (b) { return b.slot; }), s = 0;
+      while (used.indexOf(s) >= 0) s++;
+      obs.push({ o: o, slot: s, ph: 'home', born: 0, x: 0, y: 0, v: 0, wet: false, inTube: false });
+      // petite animation : la carte s'allume, la fenêtre sursaute, le texte confirme ; la fenêtre reste ouverte
+      btn.classList.add('rl-added');
+      btn.querySelector('small').textContent = 'Sur la paillasse ✓';
+      var pn = $('rl-panel'); pn.classList.remove('rl-bump'); void pn.offsetWidth; pn.classList.add('rl-bump');
+      $('rl-note').textContent = o.le + ' est sur la paillasse !';
+      clearTimeout(addedT);
+      addedT = setTimeout(function () { if (tab === 'obj' && $('rl-pick').style.display === 'flex') cards(); }, 900);
+    }
+
+    /* ---------- Tableau des mesures (en temps réel) ---------- */
+    function table() {
+      var rows = [], tot = 0;
+      lays.slice().reverse().forEach(function (l) {
+        if (l.v < 0.005) return;
+        var m = l.mat.rho * l.v; tot += m;
+        rows.push('<tr><td><span class="rl-sw rl-sw--s" style="background:' + (l.mat.metal ? '#C3CAD1' : l.mat.col) + '"></span>' + l.mat.nom + '</td><td>' + nb(l.mat.rho) + '</td><td>' + fix2(l.v) + '</td><td>' + fix2(m) + '</td></tr>');
+      });
+      var key = rows.join('');
+      if (key !== tableKey) {
+        tableKey = key;
+        $('rl-table').innerHTML = rows.length ? '<table class="rl-tbl"><thead><tr><th>Dans l\'éprouvette</th><th>ρ (kg/L)</th><th>V (L)</th><th>m (kg)</th></tr></thead><tbody>' + key +
+          (rows.length > 1 ? '<tr class="rl-tot"><td>Total</td><td></td><td></td><td>' + fix2(tot) + '</td></tr>' : '') + '</tbody></table>' : '';
+      }
+      return tot;
+    }
+
+    /* ---------- Animation ---------- */
+    function frame(dt) {
+      t += dt;
+      var F = fit($('rl-cv')), c = F.c, g = gl(F.w, F.h);
+      G = g;
+      if (!built) return;
+      if (pouring && cur) {                            // on verse doucement au début : de petits appuis pour ajuster
+        holdT += dt;
+        var dv = Math.min(CAP - total(), (1 / 3) * dt * Math.min(1, 0.15 + holdT * 0.9));
+        var L = lays.filter(function (l) { return l.k === cur; })[0];
+        if (!L) {
+          L = { k: cur, mat: MATS[cur], v: 0 };
+          lays.splice(lays.filter(function (l) { return l.mat.rho > L.mat.rho; }).length, 0, L);
+        }
+        L.v += dv;
+        if (total() >= CAP - 1e-4) { pouring = false; full = true; $('rl-hold').classList.remove('is-on'); sync(); }
+      }
+      vis = clamp(vis + (pouring ? dt : -dt) * 6, 0, 1);
+      var sy = sysOf(g), lt = liquidTop(sy);
+      places(g, sy);
+      // objets
+      obs.forEach(function (b) {
+        var H = b.o.h * g.os;
+        b.born = Math.min(1, b.born + dt / 0.35);
+        if (b.ph === 'drag') return;
+        if (b.ph === 'home') { var p = slotPos(g, b.slot, b.o); b.x = p.x; b.y = p.y; return; }
+        if (b.ph === 'move') {                         // retour sur la paillasse
+          var q = slotPos(g, b.slot, b.o); b.mt = Math.min(1, b.mt + dt / 0.35);
+          var e = ease(b.mt); b.x = lerp(b.fx, q.x, e); b.y = lerp(b.fy, q.y, e) - Math.sin(Math.PI * e) * g.h * 0.06;
+          if (b.mt >= 1) b.ph = 'home';
+          return;
+        }
+        var tx = b.tx;
+        if (b.ph === 'lift') {                         // il remonte au-dessus de l'éprouvette
+          b.mt = Math.min(1, b.mt + dt / 0.4);
+          var e2 = ease(b.mt); b.x = lerp(b.fx, tx, e2); b.y = lerp(b.fy, g.tt - H / 2 - 6, e2);
+          if (b.mt >= 1) { b.ph = 'fall'; b.v = 0; b.wet = false; }
+          return;
+        }
+        // dans l'éprouvette : il tombe, freiné dans les liquides, jusqu'à sa place
+        var r = { y: b.ty, solid: b.r.solid || b.ty < b.r.y - 1 };
+        b.x += (tx - b.x) * Math.min(1, dt * 6);
+        b.wet = lt !== null && b.y + H / 2 >= lt - 1;
+        if (!b.wet) { b.v = Math.min(380, b.v + 1400 * dt); b.y += b.v * dt; }
+        else { var vt = clamp((r.y - b.y) * 4, -90, 170); b.v += (vt - b.v) * Math.min(1, dt * 8); b.y += b.v * dt; }
+        if (b.y > r.y && (r.solid || !b.wet)) { b.y = r.y; b.v = 0; }
+      });
+      var kg = table();
+
+      room(c, g);
+      // étagères des deux côtés
+      c.fillStyle = '#B98F5E'; c.strokeStyle = '#8A643B'; c.lineWidth = 1;
+      [[0, g.w * (g.n ? 0.29 : 0.31)], [g.w * (g.n ? 0.71 : 0.69), g.w]].forEach(function (s) { rr(c, s[0] - 4, g.shelf, s[1] - s[0] + 8, 6, 2); c.fill(); c.stroke(); });
+      digiScale(c, g, Math.round(kg * 100) / 100);
+      drawTube(c, g, sy);
+      // la substance versée qui traverse les couches moins denses : des gouttes (ou des grains) qui descendent
+      var Lp = pouring && cur ? lays.filter(function (l) { return l.k === cur; })[0] : null, li = Lp ? lays.indexOf(Lp) : -1;
+      if (Lp && li < lays.length - 1 && sy[lays.length] < sy[li + 1] - 2) {
+        c.save(); c.beginPath(); c.rect(g.x0 + 2, g.tt, g.cw - 4, g.ib - g.tt); c.clip();
+        var yFrom = sy[lays.length], yTo = sy[li + 1];
+        c.fillStyle = Lp.mat.metal ? '#C3CAD1' : Lp.mat.grain ? Lp.mat.dk : Lp.mat.col; c.strokeStyle = 'rgba(46,58,70,.25)'; c.lineWidth = 1;
+        for (var d = 0; d < 7; d++) {
+          var fq = (t * 1.3 + d / 7) % 1, yy = lerp(yFrom, yTo, fq), r2 = g.cw * (0.05 + 0.03 * hash(d)), xx = g.bx + Math.sin(d * 2.1 + t * 3) * g.cw * 0.2;
+          c.beginPath(); c.ellipse(xx, yy, r2, r2 * 1.1, 0, 0, TAU); c.fill(); c.stroke();
+        }
+        c.restore();
+      }
+      // objets dans l'éprouvette, puis le verre par-dessus
+      obs.forEach(function (b) { if (b.inTube && b.ph !== 'drag') drawObj(c, b.o.k, b.x, b.y, g.os); });
+      tubeFront(c, g, sy);
+      if (cur && vis > 0.01) vessel(c, g.bx + g.cw * 0.12, g.tt - 4, MATS[cur], 1, g.w * (g.n ? 0.15 : 0.1), vis, t, pouring ? sy[lays.length] : 0, 0.55);
+      // objets sur la paillasse (ils apparaissent en grossissant), et leur masse volumique en dessous
+      obs.forEach(function (b) {
+        if (b.inTube || b.ph === 'drag') return;
+        var s = g.os * (b.ph === 'home' ? 0.35 + 0.65 * easeBack(b.born) : 1), H = b.o.h * g.os;
+        drawObj(c, b.o.k, b.x, b.y, s);
+        if (b.ph === 'home' && b.born >= 1) label(c, b.x, b.y + H / 2 + g.fs * 1.25, nb(b.o.rho) + ' kg/L', g.fs);
+      });
+      if (drag) {
+        var hb = drag.b, H2 = hb.o.h * g.os;
+        c.fillStyle = 'rgba(0,0,0,.1)'; c.beginPath(); c.ellipse(hb.x + 4, hb.y + H2 / 2 + 8, g.os * 0.4, 4, 0, 0, TAU); c.fill();
+        drawObj(c, hb.o.k, hb.x, hb.y, g.os);
+        label(c, hb.x, hb.y - H2 / 2 - 8, hb.o.nom + ' · ' + nb(hb.o.rho) + ' kg/L', g.fs);
+      }
+      if (full && !pouring) label(c, g.bx, g.tt - 10, 'L\'éprouvette est pleine', g.fs);
+    }
+    function easeBack(x) { x = clamp(x, 0, 1); var s = 1.7; return 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); }
+    function tubePath(c, g) {
+      c.beginPath(); c.moveTo(g.x0 - 6, g.tt); c.lineTo(g.x0, g.tt + 7); c.lineTo(g.x0, g.fb - 5); c.quadraticCurveTo(g.x0, g.fb, g.x0 + 5, g.fb);
+      c.lineTo(g.x1 - 5, g.fb); c.quadraticCurveTo(g.x1, g.fb, g.x1, g.fb - 5); c.lineTo(g.x1, g.tt);
+    }
+    function drawTube(c, g, sy) {
+      c.fillStyle = 'rgba(255,255,255,.75)'; c.strokeStyle = '#6F8597'; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(g.bx - g.cw * 0.85, g.top); c.lineTo(g.bx - g.cw * 0.68, g.fb); c.lineTo(g.bx + g.cw * 0.68, g.fb); c.lineTo(g.bx + g.cw * 0.85, g.top); c.closePath(); c.fill(); c.stroke();
+      tubePath(c, g); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill();
+      c.save(); c.beginPath(); c.rect(g.x0 + 2, g.tt, g.cw - 4, g.ib - g.tt + 1.5); c.clip();
+      lays.forEach(function (l, i) { if (sy[i] - sy[i + 1] > 0.3) fillMat(c, g.x0 + 2, g.x1 - 2, sy[i + 1], sy[i] + (i ? 0.6 : 1.5), l.mat, g.cw); });
+      c.restore();
+    }
+    function tubeFront(c, g, sy) {
+      var fs = Math.max(10, Math.round(g.fs * 0.95));
+      for (var i = 1; i <= 20; i++) {
+        var v = i / 10, y = g.ib - v * g.k, maj = i % 5 === 0;
+        c.strokeStyle = '#4E6375'; c.lineWidth = maj ? 1.8 : 1;
+        c.beginPath(); c.moveTo(g.x1 - (maj ? g.cw * 0.3 : g.cw * 0.16), y); c.lineTo(g.x1, y); c.stroke();
+        if (maj) {
+          var tx = String(v).replace('.', ',') + 'L';
+          c.font = '800 ' + fs + 'px Nunito, sans-serif'; c.textAlign = 'left';
+          c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText(tx, g.x1 + 5, y + fs * 0.35);
+          c.fillStyle = '#2E3A46'; c.fillText(tx, g.x1 + 5, y + fs * 0.35);
+        }
+      }
+      tubePath(c, g); c.strokeStyle = '#6F8597'; c.lineWidth = 2; c.lineJoin = 'round'; c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(g.x0 + g.cw * 0.14, g.tt + 14); c.lineTo(g.x0 + g.cw * 0.14, g.fb - 12); c.stroke();
+      // noms des couches, à gauche de l'éprouvette (écran large seulement : le tableau les donne aussi)
+      if (!g.n) lays.forEach(function (l, i) {
+        if (sy[i] - sy[i + 1] < g.fs * 1.1) return;
+        c.font = '800 ' + g.fs + 'px Nunito, sans-serif';
+        labL(c, g.x0 - 10 - c.measureText(l.mat.nom).width, (sy[i] + sy[i + 1]) / 2 + g.fs * 0.35, l.mat.nom, g.fs);
+      });
+    }
+
+    /* ---------- Glisser les objets ---------- */
+    function local(e) { var r = $('rl-cv').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    function hit(p) {
+      var g = G;
+      for (var i = obs.length - 1; i >= 0; i--) {
+        var b = obs[i], H = b.o.h * g.os;
+        if (b.ph === 'lift' || b.ph === 'move') continue;
+        if (Math.abs(p.x - b.x) < g.os * 0.6 && Math.abs(p.y - b.y) < H * 0.6 + 4) return b;
+      }
+      return null;
+    }
+    function down(e) {
+      if (!G || drag) return;
+      var p = local(e), b = hit(p);
+      if (!b) return;
+      e.preventDefault();
+      drag = { b: b, ox: p.x - b.x, oy: p.y - b.y };
+      b.ph = 'drag'; b.inTube = false;
+      try { $('rl-cv').setPointerCapture(e.pointerId); } catch (x) { /* ancien navigateur */ }
+      $('rl-cv').style.cursor = 'grabbing';
+    }
+    function move(e) {
+      var p = local(e);
+      if (drag) { drag.b.x = p.x - drag.ox; drag.b.y = p.y - drag.oy; return; }
+      if (G) $('rl-cv').style.cursor = hit(p) ? 'grab' : '';
+    }
+    function up() {
+      if (!drag) return;
+      var b = drag.b, g = G;
+      drag = null; $('rl-cv').style.cursor = '';
+      b.fx = b.x; b.fy = b.y; b.mt = 0;
+      // lâché sur l'éprouvette ou au-dessus : il remonte en haut, puis tombe ; ailleurs, il retourne sur la paillasse
+      if (Math.abs(b.x - g.bx) < g.cw * 0.5 + g.os * 0.6 && b.y < g.ib) { b.ph = 'lift'; b.inTube = true; b.ord = ++ordN; places(g, sysOf(g)); }
+      else { b.ph = 'move'; b.inTube = false; }
+    }
+
+    function start() {
+      build();
+      lays = []; cur = null; pouring = false; full = false; obs = []; drag = null; tab = 'liq'; tableKey = '-';
+      if (stopHold) stopHold();
+      closePick(); sync(); table();
+    }
+    function state() {
+      return { cur: cur, lays: lays.map(function (l) { return { k: l.k, v: Math.round(l.v * 1000) / 1000 }; }), total: total(), pouring: pouring,
+        objs: obs.map(function (b) { return { k: b.o.k, ph: b.ph, inTube: b.inTube, x: b.x, y: b.y, v: b.v }; }) };
+    }
+    // Positions utiles aux tests automatiques
+    function spots() {
+      var g = G; if (!g) return null;
+      var sy = sysOf(g);
+      places(g, sy);
+      return { tube: { x: g.bx, top: g.tt, ib: g.ib }, objs: obs.map(function (b) { return { k: b.o.k, x: b.x, y: b.y, rest: b.inTube ? b.ty : rest(g, b, sy).y }; }) };
+    }
+    return { start: start, state: state, spots: spots, why: why };
   })();
 
   /* =====================================================================
@@ -1312,8 +2815,26 @@ window.Masse = (function () {
           beaker(c, x, y, g.bw, g.bh, m, 1 / 1.5, { cap: 1.5, badge: nb(m.rho) + ' kg' });
         }, false, function (s, x, y) { under(c, g, x, y, '1L ' + (s < 0 ? MATS.eau : MATS.sable).de); });
       }, 'Une balance penche du côté d\'1L de sable (2 kg) face à 1L d\'eau (1 kg)');
+    },
+    // le cocktail réussi : miel, eau, huile, et les trois objets à leur place
+    cocktail: function () {
+      return picture(340, 230, function (c) {
+        var g = gc(340, 230), lays = ['miel', 'eau', 'huile'].map(function (k) { return { k: k, mat: MATS[k], h: g.Lh }; });
+        g.tx = 140;
+        room(c, g);
+        var sy = cocktailBack(c, g, lays);
+        OBJ.forEach(function (o) { drawObj(c, o.k, g.tx + o.dx * g.cw, restY(g, o, realIdx(o, lays), lays, sy), g.os); });
+        cocktailFront(c, g);
+        cocktailNames(c, g, lays, sy);
+        // les objets : noms à gauche de l'éprouvette, à leur hauteur
+        ['Métal · 7,8 kg/L', 'Plastique · 1,2 kg/L', 'Bois · 0,6 kg/L'].forEach(function (txt, i) {
+          var y = restY(g, OBJ[i], realIdx(OBJ[i], lays), lays, sy) + g.fs * 0.35;
+          c.font = '800 ' + g.fs + 'px Nunito, sans-serif';
+          labL(c, g.tx - g.cw / 2 - 10 - c.measureText(txt).width, y, txt, g.fs, '#5B3A1C');
+        });
+      }, 'Une éprouvette avec du miel au fond, de l\'eau au milieu et de l\'huile en haut ; un écrou en métal au fond, une brique en plastique sur le miel et un cube de bois à la surface');
     }
   };
 
-  return { L1: L1, L2: L2, L3: L3, memo: memo, MATS: MATS };
+  return { L1: L1, L2: L2, L3: L3, L4: L4, L5: L5, Lab: Lab, memo: memo, MATS: MATS };
 })();
