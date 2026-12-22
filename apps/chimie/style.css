@@ -1605,3 +1605,95 @@ body[data-theme="t5"] { --bg-top: #E7F5F3; --bg-bottom: #82C8BE; }
 
 /* Fenêtre « Prends ta calculatrice » avant chaque partie du Challenge */
 .ch-calc { display: block; width: 64px; height: 80px; margin: 4px auto 8px; }
+
+/* ===== La combustion (js/combustion.js) : « braise », du jaune pâle (f1) au rouge braise (f4) ===== */
+.mode-btn--f1 { --c-light: #FFF8E4; --c-mid: #FFE6A6; --c-dark: #EFC45E; --c-text: #5C3B00; }
+.mode-btn--f2 { --c-light: #FFE0A3; --c-mid: #FFBF5A; --c-dark: #DD9124; --c-text: #4A2A00; }
+.mode-btn--f3 { --c-light: #FFB78A; --c-mid: #FF8749; --c-dark: #CF561B; --c-text: #3A1300; }
+.mode-btn--f4 { --c-light: #E8664A; --c-mid: #C63B26; --c-dark: #852010; --c-text: #FFFFFF; }
+body[data-theme="f1"] { --bg-top: #FFFBF1; --bg-bottom: #FCE7B9; }
+body[data-theme="f2"] { --bg-top: #FFF8EC; --bg-bottom: #FBD69A; }
+body[data-theme="f3"] { --bg-top: #FFF5EC; --bg-bottom: #F9C19A; }
+body[data-theme="f4"] { --bg-top: #FFF1EC; --bg-bottom: #F1A28C; }
+.screen--f1, .screen--f1 .eq-catalog-panel { --acc-light: #FFF1CC; --acc-mid: #F7D27A; --acc-dark: #D9A93A; --acc-text: #5C3B00; }
+.screen--f2, .screen--f2 .eq-catalog-panel { --acc-light: #FFE3B0; --acc-mid: #FFBF5A; --acc-dark: #D88A1E; --acc-text: #4A2A00; }
+.screen--f3, .screen--f3 .eq-catalog-panel { --acc-light: #FFD2B5; --acc-mid: #FF9A62; --acc-dark: #CF561B; --acc-text: #3A1300; }
+.screen--f4, .screen--f4 .eq-catalog-panel { --acc-light: #F9C4B6; --acc-mid: #E8735B; --acc-dark: #A9301C; --acc-text: #3A0A03; }
+.cb-stage { aspect-ratio: 16 / 10; }
+@media (max-width: 560px) { .cb-stage { aspect-ratio: 1 / 1; } }
+.cb-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px auto 0; max-width: 640px; }
+.cb-tool { font-family: var(--font-body); font-weight: 800; font-size: .9rem; color: var(--acc-text); background: #fff; border: 2px solid var(--acc-mid);
+  border-radius: 999px; padding: 8px 14px; cursor: pointer; box-shadow: 0 3px 0 var(--acc-dark); }
+.cb-tool:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--acc-dark); }
+.cb-tool.is-on { background: var(--acc-light); }
+.cb-tool:disabled { opacity: .5; cursor: default; }
+.cb-hint { min-height: 2.6em; margin: 10px auto 0; max-width: 640px; line-height: 1.4; }
+.cb-hint--ok { color: #1F7A45; }
+.cb-hint--bad { color: #B3261E; }
+.cb-hint--info { color: #8A4B0F; }
+.cb-info { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center; margin: 6px auto 0; max-width: 640px; }
+.cb-info [hidden] { display: none; }
+.cb-tri { width: 170px; text-align: center; }
+.cb-tri__svg { display: block; width: 100%; height: auto; }
+.cb-tri__svg--big { width: 230px; margin: 0 auto; }
+.cb-tri__svg text { font-family: Nunito, sans-serif; font-weight: 900; font-size: 14px; letter-spacing: .5px; }
+.cb-tri__svg line { stroke-width: 9; stroke-linecap: round; transition: stroke .3s; }
+.cb-tri__cap { margin: 2px 0 0; font-weight: 800; font-size: .8rem; color: var(--ink-soft); }
+.cb-eq { flex: 1 1 260px; background: rgba(255,255,255,.85); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow-card); text-align: center; }
+.cb-eq__h { margin: 0 0 6px; font-weight: 900; color: var(--acc-text); }
+.cb-eq__w { margin: 0; font-weight: 800; line-height: 2.1; }
+.cb-eq__t { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; vertical-align: top; }
+.cb-eq__t small { font-size: .68rem; font-weight: 800; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .4px; }
+.cb-eq__t--fuel { color: #A9500F; }
+.cb-eq__t--oxy { color: #1F6FB2; }
+.cb-eq__f { margin: 6px 0 0; font-family: var(--font-display); font-size: 1.15rem; }
+/* Le triangle d'une situation (entraînement de la leçon 1, Challenge) : la scène est cachée */
+#screen-cb1:not(.cb-trimode) .cb-triq { display: none; }
+#screen-cb1.cb-trimode .cb-scene { display: none; }
+.cb-triq { max-width: 640px; margin: 0 auto; }
+.cb-triq__tri { width: 170px; margin: 4px auto 6px; }
+.cb-triq__rows { display: flex; flex-direction: column; gap: 10px; }
+.cb-triq__row { background: rgba(255,255,255,.8); border-radius: 14px; padding: 8px 10px; box-shadow: var(--shadow-card); }
+.cb-triq__lab { display: block; font-weight: 900; font-size: .85rem; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.cb-triq__lab--fuel { color: #A9500F; }
+.cb-triq__lab--oxy { color: #1F6FB2; }
+.cb-triq__lab--heat { color: #C0321F; }
+.cb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cb-chip { font-family: var(--font-body); font-weight: 700; font-size: .86rem; border: 2px solid var(--acc-mid); background: #fff; color: var(--ink); border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+.cb-chip.on { background: var(--acc-light); border-color: var(--acc-dark); font-weight: 900; }
+.cb-chip.is-ok { background: #E5F7EC; border-color: #4FBE7A; color: #10391F; }
+.cb-chip.is-bad { background: #FDECEA; border-color: #E9756B; color: #6B1610; }
+.cb-cards .rl-card { border-color: var(--acc-mid); background: #FFF9F2; color: var(--ink); }
+.cb-cards .rl-card.on { border-color: var(--acc-dark); box-shadow: 0 0 0 2px var(--acc-dark) inset; }
+/* Le réacteur : modèles moléculaires et coefficients */
+.cb-rx-stage { aspect-ratio: 16 / 8; }
+@media (max-width: 560px) { .cb-rx-stage { aspect-ratio: 1 / 1; } }
+.rx-eq { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 6px 8px; margin: 14px auto 0; max-width: 680px; }
+.rx-sp { display: flex; flex-direction: column; align-items: center; gap: 3px; background: rgba(255,255,255,.85); border-radius: 14px; padding: 7px 8px; box-shadow: var(--shadow-card); min-width: 74px; }
+.rx-step { display: flex; align-items: center; gap: 4px; }
+.rx-step button { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--acc-mid); background: #fff; color: var(--acc-text); font-weight: 900; font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0; }
+.rx-step button:disabled { opacity: .35; cursor: default; }
+.rx-coef { min-width: 26px; text-align: center; font-family: var(--font-display); font-size: 1.35rem; color: var(--acc-text); }
+.rx-coef--one { opacity: .35; }
+.rx-f { font-family: var(--font-display); font-size: 1.25rem; }
+.rx-n { font-size: .74rem; font-weight: 700; color: var(--ink-soft); }
+.rx-op { align-self: center; font-family: var(--font-display); font-size: 1.4rem; color: var(--acc-dark); }
+.rx-tag { display: inline-block; font-size: .66rem; font-weight: 900; text-transform: uppercase; letter-spacing: .4px; padding: 2px 7px; border-radius: 999px; background: #EEF0F2; color: #56606A; }
+.rx-tag--fuel { background: #FCE3CC; color: #A9500F; }
+.rx-tag--oxy { background: #D7E9F8; color: #1F6FB2; }
+.rx-count { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 12px auto 0; }
+.rx-count__h { font-weight: 800; color: var(--ink-soft); font-size: .85rem; }
+.rx-count__legend { font-size: .72rem; font-weight: 700; color: var(--ink-soft); width: 100%; text-align: center; }
+.rx-chip { font-weight: 800; font-size: .9rem; padding: 4px 10px; border-radius: 999px; border: 2px solid; }
+.rx-chip b { display: inline-block; min-width: 1.3em; text-align: center; border-radius: 50%; }
+.rx-chip i { font-style: normal; opacity: .5; }
+.rx-chip.is-ok { border-color: #4FBE7A; background: #E5F7EC; color: #10391F; }
+.rx-chip.is-bad { border-color: #E9756B; background: #FDECEA; color: #6B1610; }
+/* Fiches « À retenir » */
+.cb-memo-tri { text-align: center; }
+.cb-memo-tags { text-align: center; margin-top: 0; }
+.cb-memo-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.cb-memo-table th, .cb-memo-table td { border-bottom: 1px solid rgba(0,0,0,.1); padding: 6px 8px; text-align: left; }
+.cb-memo-table td:last-child { font-weight: 800; }
+.cb-t { color: #C8661B; }
+.cb-top .cb-choose { background: linear-gradient(160deg, #FFE0A3, #FF9A52); color: #3A1300; box-shadow: 0 5px 0 #CF561B; }

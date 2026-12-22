@@ -244,6 +244,61 @@ window.Qcm = (function () {
     });
   }
 
+  // ================= La combustion (js/combustion.js) =================
+  var ROLE3 = ['la chaleur', 'le comburant', 'le combustible'];
+  function feu() {
+    var k = rnd(10);
+    if (k === 0) return mk('Pour qu\'une combustion se produise, il faut :', 'un combustible, un comburant et une source de chaleur',
+      ['un combustible et de l\'eau', 'un comburant et du dioxyde de carbone'], { explain: 'Ce sont les trois éléments du triangle du feu.' });
+    if (k === 1) return mk('Le comburant le plus courant est :', 'le dioxygène de l\'air', ['le diazote de l\'air', 'le dioxyde de carbone']);
+    if (k === 2) return mk('Un combustible est une matière :', 'capable de brûler', ['qui empêche le feu de prendre', 'qui permet à une autre matière de brûler'],
+      { explain: 'Le combustible brûle ; le comburant (souvent le dioxygène) lui permet de brûler.' });
+    if (k === 3) return mk('Une combustion est une transformation :', 'chimique qui libère beaucoup de chaleur', ['physique', 'chimique qui absorbe de la chaleur']);
+    if (k === 4) return trueFalse('Il y a du dioxygène partout dans l\'air : une combustion mal maîtrisée pourrait enflammer tout l\'air d\'une pièce.', false,
+      'L\'air contient du comburant, mais pas de combustible : il ne peut pas brûler tout seul.');
+    if (k === 5) return trueFalse('Dans du dioxygène pur, une combustion est plus intense que dans l\'air.', true, 'L\'air ne contient qu\'environ 20 % de dioxygène : avec plus de comburant, la combustion est plus vive.');
+    if (k === 6) return mk('Sur un feu de casserole d\'huile, il ne faut <b>jamais</b> :', 'jeter de l\'eau', ['poser un couvercle', 'couper la plaque'],
+      { explain: 'L\'eau se vaporise d\'un coup au fond de l\'huile brûlante et projette l\'huile enflammée.' });
+    var M = [['Jeter de l\'eau sur un feu de bois', 0], ['Poser une couverture anti-feu sur un feu', 1], ['Poser un couvercle sur une casserole en feu', 1],
+      ['Fermer le robinet d\'un feu de gaz', 2], ['Couper les arbres devant un feu de forêt (pare-feu)', 2], ['Arroser un feu de papiers', 0]], m = pick(M);
+    return mk(m[0] + ' prive le feu :', 'de ' + ROLE3[m[1]].replace(/^la /, '').replace(/^le /, ''), ROLE3.filter(function (x, i) { return i !== m[1]; }).map(function (x) { return 'de ' + x.replace(/^la /, '').replace(/^le /, ''); }),
+      { explain: 'L\'eau refroidit (elle supprime la chaleur), on étouffe un feu en le privant d\'air (le comburant), on peut aussi retirer ce qui brûle (le combustible).' });
+  }
+  function CBQ() { return window.Combustion; }
+  function combu() {
+    var k = rnd(7);
+    if (k === 0) return mk('Dans la combustion du méthane, le comburant est :', 'le dioxygène', ['le méthane', 'l\'eau']);
+    if (k === 1) return mk('Les produits de la combustion du méthane sont :', 'le dioxyde de carbone et l\'eau', ['le méthane et le dioxygène', 'le carbone et le dihydrogène'],
+      { explain: 'CH₄ + 2 O₂ → CO₂ + 2 H₂O : les produits sont écrits après la flèche.' });
+    if (k === 2) return mk('La combustion du carbone produit :', 'du dioxyde de carbone', ['de l\'eau', 'du dioxygène'], { visual: big('C + O₂ → ?') });
+    if (k === 3) return trueFalse('La combustion du méthane produit 2 fois plus d\'eau que de dioxyde de carbone.', true, 'CH₄ + 2 O₂ → CO₂ + 2 H₂O : 2 H₂O pour 1 CO₂.');
+    if (k === 4) return mk('Un moteur qui brûle du dihydrogène rejette :', 'seulement de l\'eau', ['du dioxyde de carbone', 'du méthane'], { visual: big('2 H₂ + O₂ → 2 H₂O') });
+    var e = pick(CBQ().EQS.filter(function (x) { return x.r.length === 2; }));
+    if (k === 5) {
+      var fuel = e.r[0][0];
+      return mk('Dans cette combustion, le combustible est :', sub(fuel), [sub('O2')].concat(e.p.map(function (x) { return sub(x[0]); })),
+        { visual: big(CBQ().eqText(e)), explain: 'Le dioxygène O₂ est le comburant ; le combustible est l\'autre réactif.' });
+    }
+    var coefs = e.r.concat(e.p).map(function (x) { return x[1]; }), ok = !!rnd(2);
+    if (!ok) { var i = rnd(coefs.length); coefs[i] = coefs[i] > 1 ? coefs[i] - 1 : coefs[i] + 1; }
+    return mk('Cette équation de combustion est-elle équilibrée ?', ok ? 'Oui' : 'Non', [], {
+      visual: big(CBQ().eqText(e, coefs)), fixed: ['Oui', 'Non'],
+      explain: 'Compte les atomes de chaque sorte de chaque côté de la flèche : ils doivent être les mêmes.' });
+  }
+  var MASSQ = [
+    ['Une bougie brûle, posée sur une balance, à l\'air libre. La masse affichée :', 0, 'Les produits (dioxyde de carbone et eau) sont des gaz qui s\'échappent.'],
+    ['Du charbon de bois brûle sur une balance, à l\'air libre. La masse affichée :', 0, 'Le dioxyde de carbone produit est un gaz qui s\'échappe.'],
+    ['De l\'alcool brûle dans une coupelle posée sur une balance, à l\'air libre. La masse affichée :', 0, 'Les produits (dioxyde de carbone et eau) sont des gaz qui s\'échappent.'],
+    ['De la paille de fer brûle sur une balance, à l\'air libre. La masse affichée :', 1, 'Le fer se combine au dioxygène de l\'air : l\'oxyde de fer formé, un solide, reste sur la balance.'],
+    ['Une bougie brûle dans un bocal fermé posé sur une balance. La masse affichée :', 2, 'Récipient fermé : rien n\'entre et rien ne sort, la masse est conservée.'],
+    ['De la paille de fer brûle dans un bocal fermé posé sur une balance. La masse affichée :', 2, 'Récipient fermé : rien n\'entre et rien ne sort, la masse est conservée.']
+  ];
+  function cbmasse() {
+    if (!rnd(5)) return trueFalse('Pendant une combustion, des atomes disparaissent.', false, 'Les atomes sont conservés : ils se réarrangent pour former les produits.');
+    var m = pick(MASSQ), ch = ['diminue', 'augmente', 'ne change pas'];
+    return mk(m[0], ch[m[1]], [], { fixed: ch, explain: m[2] });
+  }
+
   // ================= Questions de 3e =================
   var PART = [
     ['Le proton a une charge électrique :', 'positive', ['négative', 'nulle (il est neutre)']],
@@ -583,7 +638,7 @@ window.Qcm = (function () {
   var LIQART = { huile: 'de l\'huile', eau: 'de l\'eau', miel: 'du miel', alcool: 'de l\'alcool', sirop: 'du sirop', glycerine: 'de la glycérine' };
 
   var GEN = {
-    rho: rho, rhoCmp: rhoCmp, flotte: flotte,
+    rho: rho, rhoCmp: rhoCmp, flotte: flotte, feu: feu, combu: combu, cbmasse: cbmasse,
     etats: etats, micro: micro, gaz: gaz, palier: palier, formule: formule, reaction: reaction, equation: equation, transfo: transfo,
     particules: particules, ecriture: ecriture, ion: ion, tests: tests, ph: ph,
     traj: traj, refer: refer, chrono: chrono, vgraph: vgraph, decrire: decrire, vitesse: vitesse
@@ -592,7 +647,7 @@ window.Qcm = (function () {
   // Thèmes par niveau du Challenge : le niveau 3e reprend tous ceux de 4e
   var C4 = document.documentElement.getAttribute('data-module') === 'physique'
     ? ['etats', 'micro', 'gaz', 'palier', 'rho', 'rhoCmp', 'flotte', 'traj', 'refer', 'chrono', 'vgraph']
-    : ['formule', 'reaction', 'equation', 'transfo'];
+    : ['formule', 'reaction', 'equation', 'transfo', 'feu', 'combu', 'cbmasse'];
   var CATS = { '4e': C4, '3e': C4.concat(document.documentElement.getAttribute('data-module') === 'physique'
     ? ['decrire', 'vitesse'] : ['particules', 'ecriture', 'ion', 'tests', 'ph']) };
 

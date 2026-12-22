@@ -37,6 +37,11 @@ window.App = (function () {
     'screen-rho4': 't4',
     'screen-rho5': 't5',
     'screen-rholab': 't3',
+    'screen-cb1': 'f1',
+    'screen-cb2': 'f2',
+    'screen-cb3': 'f3',
+    'screen-cb4': 'f4',
+    'screen-cblab': 'f3',
     'screen-mv-traj': 'o1',
     'screen-mv-ref': 'o2',
     'screen-mv-var': 'o3',
@@ -57,8 +62,8 @@ window.App = (function () {
   // et ses paillasses ; le Challenge est commun aux deux (mêmes questions mélangées, mêmes meilleurs scores et médailles).
   var MODULE = document.documentElement.getAttribute('data-module') === 'physique' ? 'physique' : 'chimie';
   var TEXTS = {
-    chimie: { title: 'Les Bases de la Chimie', sub: 'Tout ce qu\'il faut savoir sur les molécules, les atomes et les ions au collège',
-      labo: 'Des paillasses libres pour manipuler les molécules, les atomes et les ions' },
+    chimie: { title: 'Les Bases de la Chimie', sub: 'Tout ce qu\'il faut savoir sur les molécules, la combustion, les atomes et les ions au collège',
+      labo: 'Des paillasses libres pour manipuler les molécules, faire brûler des combustibles, et étudier les atomes et les ions' },
     physique: { title: 'Les Bases de la Physique', sub: 'Tout ce qu\'il faut savoir sur la matière et les mouvements au collège',
       labo: 'Des paillasses libres pour chauffer, refroidir, comprimer la matière et calculer des vitesses' }
   };
@@ -96,7 +101,8 @@ window.App = (function () {
     'btn-back-to-mode1', 'btn-back-to-mode1-ex', 'btn-back-to-mode1-eqc', 'btn-back-to-mode1-eqx', 'btn-back-to-mode1-bal',
     'btn-back-to-practice-bx', 'btn-back-to-mode2', 'btn-back-to-mode2-ion', 'btn-back-to-mode3', 'btn-back-to-mode3-tp',
     'btn-back-to-mode3-pi', 'btn-back-ph', 'btn-back-qcm',
-    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse', 'btn-back-rho1', 'btn-back-rho2', 'btn-back-rho3', 'btn-back-rho4', 'btn-back-rho5', 'btn-back-rholab'
+    'btn-back-mv-traj', 'btn-back-mv-ref', 'btn-back-mv-var', 'btn-back-vitesse', 'btn-back-rho1', 'btn-back-rho2', 'btn-back-rho3', 'btn-back-rho4', 'btn-back-rho5', 'btn-back-rholab',
+    'btn-back-cb1', 'btn-back-cb2', 'btn-back-cb3', 'btn-back-cb4', 'btn-back-cblab'
   ];
 
   // Paillasses du laboratoire : [titre, sous-titre, couleur, écran, démarrage, module]
@@ -105,6 +111,7 @@ window.App = (function () {
     ['Masse volumique', 'Verse et pèse des substances, prépare un cocktail et fais-y tomber des objets', 't3', 'screen-rholab', function () { window.Masse.Lab.start(); }, 'physique'],
     ['Vitesse', 'Calcule une vitesse, une distance ou un temps de parcours', 'o3', 'screen-vitesse', function () { window.Mouvement.Vitesse.start(); }, 'physique'],
     ['Molécules', 'Assemble des atomes et découvre la formule de tes molécules', 'b2', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }, 'chimie'],
+    ['Combustion', 'Allume, étouffe, éteins et pèse des combustibles : le triangle du feu en action', 'f3', 'screen-cblab', function () { window.Combustion.Lab.start(); }, 'chimie'],
     ['Atomes', 'Ajoute protons, neutrons et électrons pour construire un atome', 'k1', 'screen-atom-cours', function () { window.AtomCours.reset(); }, 'chimie'],
     ['Tests d\'ions', 'Soude, nitrate d\'argent et flamme', 'k3', 'screen-lab', function () { window.Lab.free.start(); }, 'chimie'],
     ['Mesurer le pH', 'Mesure le pH de différentes solutions avec du papier pH', 'k4', 'screen-phlab', function () { window.PhLab.bench.start(); }, 'chimie']
