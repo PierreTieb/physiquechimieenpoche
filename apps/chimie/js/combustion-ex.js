@@ -73,6 +73,12 @@
       K.rr(c, -10, -3, 52, 6, 3); c.fill(); c.stroke();
       c.restore();
     },
+    assiette: function (c) {
+      c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(60, 62, 46, 11, 0, 0, TAU); c.fill();
+      c.fillStyle = '#FBFCFD'; c.beginPath(); c.ellipse(60, 52, 48, 17, 0, 0, TAU); c.fill(); c.strokeStyle = '#9AA6B1'; c.lineWidth = 1.5; c.stroke();
+      c.strokeStyle = '#3F78B8'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(60, 52, 42, 14, 0, 0, TAU); c.stroke();
+      c.fillStyle = '#EEF2F5'; c.beginPath(); c.ellipse(60, 53, 27, 8.5, 0, 0, TAU); c.fill(); c.strokeStyle = '#C9D2DA'; c.lineWidth = 1; c.stroke();
+    },
     brique: function (c) {
       c.fillStyle = '#B5482F'; K.rr(c, 16, 32, 88, 36, 3); c.fill();
       c.fillStyle = '#CF5E40'; c.beginPath(); c.moveTo(16, 32); c.lineTo(30, 20); c.lineTo(112, 20); c.lineTo(104, 32); c.closePath(); c.fill();
@@ -87,13 +93,14 @@
     { id: 'carton', name: 'Du carton', n: 'le carton', z: 'c' },
     { id: 'bougie', name: 'Une bougie', n: 'la cire de la bougie', f: 1, z: 'c' },
     { id: 'alcool', name: 'De l\'alcool', n: 'l\'alcool', z: 'c' },
-    { id: 'tissu', name: 'Du tissu', n: 'le tissu', z: 'c', extra: 1 },
+    { id: 'tissu', name: 'Du tissu', n: 'le tissu', z: 'c' },
     { id: 'charbon', name: 'Du charbon de bois', n: 'le charbon de bois', z: 'c', extra: 1 },
     { id: 'pierre', name: 'Une pierre', n: 'la pierre', f: 1, z: 'n' },
     { id: 'eau', name: 'De l\'eau', n: 'l\'eau', f: 1, z: 'n' },
     { id: 'sable', name: 'Du sable', n: 'le sable', z: 'n' },
     { id: 'cuillere', name: 'Une cuillère en métal', n: 'la cuillère en métal', f: 1, z: 'n' },
-    { id: 'brique', name: 'Une brique', n: 'la brique', f: 1, z: 'n' }
+    { id: 'brique', name: 'Une brique', n: 'la brique', f: 1, z: 'n' },
+    { id: 'assiette', name: 'Une assiette en porcelaine', n: 'l\'assiette en porcelaine', f: 1, z: 'n' }
   ];
   function itemOf(id) { return SORT_ITEMS.filter(function (i) { return i.id === id; })[0]; }
   CB.SORT_LESSON = function () { return K.shuffle(SORT_ITEMS.filter(function (i) { return !i.extra; })); };
@@ -403,13 +410,28 @@
 
     /* ----- Étiquettes : glisser, ou toucher l'étiquette puis la case sous le réactif ----- */
     function selTag(t) { if (sel) sel.classList.remove('cbq-tag--sel'); sel = t; if (sel) sel.classList.add('cbq-tag--sel'); }
-    function slotAt(x, y) { var e = document.elementFromPoint(x, y); return e && box.contains(e) ? (e.closest('.cbq-slot[data-i]') || (e.closest('.cbq-term') && e.closest('.cbq-term').querySelector('.cbq-slot[data-i]'))) : null; }
+    // la case vide que l'étiquette glissée chevauche le plus (r : rectangle de l'étiquette)
+    function slotOver(r) {
+      var best = null, ba = 0;
+      box.querySelectorAll('.cbq-slot[data-i]').forEach(function (sl) {
+        if (sl.firstChild) return;
+        var q = sl.getBoundingClientRect(), m = 6;
+        var w = Math.min(r.right, q.right + m) - Math.max(r.left, q.left - m), h = Math.min(r.bottom, q.bottom + m) - Math.max(r.top, q.top - m);
+        if (w > 0 && h > 0 && w * h > ba) { ba = w * h; best = sl; }
+      });
+      return best;
+    }
+    // poser une étiquette dans sa case ; dans la réserve, sa place reste vide (l'autre étiquette ne bouge pas)
+    function seat(t, slot, k, i) {
+      if (t.parentNode === el.pool) { var ph = t.cloneNode(true); ph.classList.remove('cbq-tag--sel'); ph.classList.add('cbq-tag--ph'); ph.removeAttribute('data-tag'); el.pool.insertBefore(ph, t); }
+      t.classList.add('cbq-tag--on'); slot.appendChild(t); tags[k] = i;
+    }
     function place(tag, slot) {
       var k = tag.getAttribute('data-tag'), i = +slot.getAttribute('data-i'), s = subs[i];
       selTag(null);
       if (slot.firstChild) return;
       if (s.role === k) {
-        tag.classList.add('cbq-tag--on'); slot.appendChild(tag); tags[k] = i;
+        seat(tag, slot, k, i);
         msg(k === 'fuel' ? 'Oui : ' + le(s.name) + ' est le <b>combustible</b>, la matière qui brûle.' : 'Oui : le dioxygène est le <b>comburant</b>, il permet au combustible de brûler.', 'ok');
         fitEq();
         if (bothTags()) {
@@ -425,7 +447,7 @@
       }
     }
     function tdown(e) {
-      var t = e.target.closest('.cbq-tag:not(.cbq-tag--on)');
+      var t = e.target.closest('.cbq-tag:not(.cbq-tag--on):not(.cbq-tag--ph)');
       if (!t || busy) return;
       e.preventDefault();
       var r = t.getBoundingClientRect();
@@ -445,7 +467,7 @@
         drag.t.classList.add('cbq-tag--drag'); document.body.appendChild(drag.t);
       }
       drag.t.style.left = (e.clientX - drag.dx) + 'px'; drag.t.style.top = (e.clientY - drag.dy) + 'px';
-      var s = slotAt(e.clientX, e.clientY);
+      var s = slotOver(drag.t.getBoundingClientRect());
       box.querySelectorAll('.cbq-slot').forEach(function (x) { x.classList.toggle('cbq-slot--over', x === s); });
     }
     function tup(e) {
@@ -456,7 +478,8 @@
       var d = drag; drag = null;
       box.querySelectorAll('.cbq-slot').forEach(function (x) { x.classList.remove('cbq-slot--over'); });
       if (!d.moving) { selTag(sel === d.t ? null : d.t); return; }
-      var s = slotAt(e.clientX, e.clientY);
+      d.t.style.left = (e.clientX - d.dx) + 'px'; d.t.style.top = (e.clientY - d.dy) + 'px';
+      var s = slotOver(d.t.getBoundingClientRect());
       d.t.classList.remove('cbq-tag--drag'); d.t.style.left = d.t.style.top = '';
       d.ph.parentNode.insertBefore(d.t, d.ph); d.ph.parentNode.removeChild(d.ph);
       if (s) place(d.t, s);
@@ -540,7 +563,7 @@
           ['fuel', 'oxy'].forEach(function (k) {
             var i = -1; subs.forEach(function (s, j) { if (s.role === k) i = j; });
             var t = el.pool.querySelector('[data-tag="' + k + '"]'), slot = el.inner.querySelector('.cbq-slot[data-i="' + i + '"]');
-            t.classList.add('cbq-tag--on'); slot.appendChild(t); tags[k] = i;
+            seat(t, slot, k, i);
           });
         }
         render();
@@ -559,7 +582,7 @@
           if (tags[k] !== null) return;
           var i = -1; subs.forEach(function (s, j) { if (s.role === k) i = j; });
           var t = el.pool.querySelector('[data-tag="' + k + '"]'), slot = el.inner.querySelector('.cbq-slot[data-i="' + i + '"]');
-          t.classList.add('cbq-tag--on'); slot.appendChild(t); tags[k] = i;
+          seat(t, slot, k, i);
         });
         render(); fitEq();
         fire();
@@ -652,12 +675,19 @@
         P = p; h = hooks || {}; solved = false; failed = false; nextFn = null;
         el.q.innerHTML = p.text;
         var S = p.r.subs;
-        el.eq.innerHTML = S.map(function (s, i) {
-          var sign = i === 0 ? '' : '<span class="cbm-op">' + (s.type !== S[i - 1].type ? '\u2192' : '+') + '</span>';
+        function sp(s, i) {
           var ask = i === p.ask;
-          return sign + '<label class="cbm-sp' + (ask ? ' cbm-sp--ask' : '') + '"><span class="cbm-n">' + s.name + '</span><span class="cbm-box"><input type="text" inputmode="decimal" autocomplete="off" class="cbm-in' + (ask ? ' cbm-ask' : '') + '"' +
+          return '<label class="cbm-sp' + (ask ? ' cbm-sp--ask' : '') + '"><span class="cbm-n">' + s.name + '</span><span class="cbm-box"><input type="text" inputmode="decimal" autocomplete="off" class="cbm-in' + (ask ? ' cbm-ask' : '') + '"' +
             (ask ? '' : ' value="' + p.m[i] + '" readonly tabindex="-1"') + ' aria-label="Masse ' + de(s.name) + ' (g)"><span class="cbm-u">g</span></span></label>';
-        }).join('');
+        }
+        function zone(type, title) {
+          var h = [];
+          S.forEach(function (s, i) { if (s.type === type) h.push(sp(s, i)); });
+          return '<div class="cbm-zone cbm-zone--' + type + '"><p class="cbm-zt">' + title + '</p><div class="cbm-row">' + h.join('<span class="cbm-op">+</span>') + '</div></div>';
+        }
+        el.eq.innerHTML = zone('reactif', 'Réactifs') +
+          '<div class="cbm-down" aria-hidden="true"><svg viewBox="0 0 40 46"><path d="M20 2v30" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M5 26l15 17 15-17z" fill="currentColor"/></svg></div>' +
+          zone('produit', 'Produits');
         el.check.hidden = false; el.next.hidden = true;
         msg('');
         showScore();
@@ -765,6 +795,44 @@
       return '<table class="cb-memo-table"><tr><td><b style="color:' + C.heat + '">Chaleur</b></td><td>L\'extincteur à eau, l\'eau des pompiers refroidissent le feu.</td></tr>' +
         '<tr><td><b style="color:' + C.oxy + '">Comburant</b></td><td>La couverture anti-feu étouffe le feu : il n\'a plus de dioxygène.</td></tr>' +
         '<tr><td><b style="color:' + C.fuel + '">Combustible</b></td><td>La tranchée pare-feu : on coupe les arbres devant un feu de forêt. On ferme le robinet du gaz.</td></tr></table>';
+    },
+    air: function () {
+      function pic(fn) {
+        var cv = document.createElement('canvas'), s = 2; cv.width = 260 * s; cv.height = 250 * s;
+        var c = cv.getContext('2d'); c.scale(s, s); fn(c, 130, 240); return cv.toDataURL('image/png');
+      }
+      function arrow(c, x1, y1, x2, y2, col, w) {
+        var a = Math.atan2(y2 - y1, x2 - x1), hl = w * 2.4;
+        c.strokeStyle = col; c.fillStyle = col; c.lineWidth = w; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - Math.cos(a) * hl * 0.6, y2 - Math.sin(a) * hl * 0.6); c.stroke();
+        c.beginPath(); c.moveTo(x2, y2); c.lineTo(x2 - Math.cos(a - 0.45) * hl, y2 - Math.sin(a - 0.45) * hl); c.lineTo(x2 - Math.cos(a + 0.45) * hl, y2 - Math.sin(a + 0.45) * hl); c.closePath(); c.fill();
+      }
+      function bigArrow(c, x, up, col) {                       // au-dessus de la balance (bas de la flèche à 70 unités du sol)
+        var y0 = up ? 170 : 92, y1 = up ? 92 : 170;
+        arrow(c, x, y0, x, y1, col, 9);
+        K.txt(c, 'masse', x, 76, 13, col, 'center', 900);
+      }
+      var candle = pic(function (c, X, F) {
+        var top = K.drawCandle(c, X + 18, K.drawScale(c, X, F, 84.6), 16);
+        K.candleFlame(c, top.x, top.y, 1.1, 0.4);
+        [-16, 14].forEach(function (d, j) {
+          c.save(); c.strokeStyle = 'rgba(120,128,138,.75)'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath();
+          for (var y = 0; y <= 34; y += 4) { var px = top.x + d + Math.sin(y / 7 + j) * 4, py = top.y - 52 - y; if (y) c.lineTo(px, py); else c.moveTo(px, py); }
+          c.stroke(); c.restore();
+          arrow(c, top.x + d + Math.sin(34 / 7 + j) * 4, top.y - 84, top.x + d + Math.sin(34 / 7 + j) * 4, top.y - 100, 'rgba(120,128,138,.85)', 3);
+        });
+        K.txt(c, 'gaz', top.x + 44, top.y - 84, 14, '#6B7480', 'center', 900);
+        bigArrow(c, 30, false, '#D9473C');
+      });
+      var iron = pic(function (c, X, F) {
+        var w = K.drawWool(c, X + 14, K.drawScale(c, X, F, 74.2), 0.45, true, 0.3, 150);
+        K.glow(c, w.x, w.y + 6, 40, 0.4);
+        [-38, 0, 38].forEach(function (d) { arrow(c, w.cx + d * 1.2, w.cy - 92, w.cx + d * 0.7, w.cy - 40, '#2F86D0', 3.5); });
+        K.txt(c, 'O', w.cx + 70, w.cy - 82, 15, '#2F86D0', 'center', 900); K.txt(c, '2', w.cx + 79, w.cy - 77, 10, '#2F86D0', 'center', 900);
+        bigArrow(c, 30, true, '#2E9B5A');
+      });
+      return '<div class="cb-memo-air"><figure><img src="' + candle + '" alt=""><figcaption>La masse de la bougie <b>diminue</b></figcaption></figure>' +
+        '<figure><img src="' + iron + '" alt=""><figcaption>La masse de la paille de fer <b>augmente</b></figcaption></figure></div>';
     },
     eq: function () {
       return '<p class="cb-memo-eq"><span class="cb-memo-t"><span>CH₄</span><small class="cbq-tag cbq-tag--fuel cbq-tag--on">combustible</small></span> + ' +

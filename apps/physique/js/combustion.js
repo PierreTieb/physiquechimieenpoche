@@ -616,7 +616,7 @@ window.Combustion = (function () {
      Frotter deux silex : un silex fixe au sol, l'autre à glisser dessus. Chaque passage rapide fait jaillir des
      étincelles vers le combustible ; au 4e, il s'enflamme. Partagé par la leçon 1 et le labo.
      ===================================================================== */
-  var SIL_FIX = { dx: -138, dy: -17 };
+  var SIL_FIX = { dx: 140, dy: -17 }, SIL_GAP = 64;   // à droite (la plupart des élèves sont droitiers)
   function silexStrike(S, p, rel, fx, g, dir, onStrike) {
     // S.sil : silex mobile { dx, dy } ; rel : position relative du pointeur ; renvoie true si un coup est porté
     var fxp = { x: g.cx + SIL_FIX.dx, y: g.floor + SIL_FIX.dy };
@@ -631,12 +631,15 @@ window.Combustion = (function () {
     return true;
   }
 
+  // Silex mobile : posé au sol, à droite du silex fixe, dans les limites de la scène
+  function silexPlace(S, g) { if (S.sil.dx === null) S.sil.dx = Math.min(SIL_FIX.dx + SIL_GAP, g.W / 2 - 36); }
   // Silex lâché : il retombe au sol, à côté du silex fixe
-  function silexFall(S, dt) {
+  function silexFall(S, dt, g) {
     if (S.drag && S.drag.what === 'sil') return;
     if (S.sil.dy < -19) {
       S.sil.dy = Math.min(-19, S.sil.dy + dt * 520);
-      if (S.sil.dy === -19 && Math.abs(S.sil.dx - SIL_FIX.dx) < 66) S.sil.dx = SIL_FIX.dx - 70;
+      // ni sur le combustible, ni sur l'autre silex : il revient à sa place
+      if (S.sil.dy === -19 && S.sil.dx > -110 && S.sil.dx < SIL_FIX.dx + 66) S.sil.dx = Math.min(SIL_FIX.dx + SIL_GAP, g.W / 2 - 36);
     }
   }
 
@@ -648,6 +651,7 @@ window.Combustion = (function () {
   var L1 = (function () {
     var built = false, tv = null, S = null, fx = FX(), t = 0, disc = {}, sorter = null, G = { cx: 280, floor: 356 };
     var FIRE_Y = -70;                                     // centre du feu (relatif au sol)
+    var CL_W = 196, CL_H = 214, CL_X = 8;                // la cloche, et sa place sur le feu (centrée sur les bûches vues en relief)
     function msg(h, k) { say($('cb1-msg'), h, k); }
     function build() {
       if (built) return;
@@ -657,17 +661,24 @@ window.Combustion = (function () {
     }
     function view(v) { $('cb1-host').setAttribute('data-view', v); }
     function fresh(mode) {
-      S = { mode: mode, logs: [1, 1, 1, 1, 1], lit: false, f: 0, oxy: 1, heat: 1, strikes: 0, emberT: 0, igniteT: -1, sil: { dx: -208, dy: -19 }, silIn: false, silCool: 0,
+      S = { mode: mode, logs: [1, 1, 1, 1, 1], lit: false, f: 0, oxy: 1, heat: 1, strikes: 0, emberT: 0, igniteT: -1, sil: { dx: null, dy: -19 }, silIn: false, silCool: 0,
         cloche: null, spray: null, drag: null, out: null, relightT: -1, relightWhat: null, used: {}, idle: 0, hinted: false, done4: false, sorted: false, flying: [], asmT: 0, chal: false };
       fx.clear(); msg('');
     }
     function comb() { return S.logs.reduce(function (a, b) { return a + (b ? 1 : 0); }, 0) / 5; }
+    // cloche et feu à éteindre : le feu au moins à 288 unités du bord gauche, pour que la grande cloche tienne à côté
+    function adj(g) {
+      if (!S || (S.mode !== 'cloche' && S.mode !== 'fight') || g.cx >= 288) return g;
+      var o = {}; for (var k in g) o[k] = g[k];
+      o.cx = 288; return o;
+    }
     function rel(p, g) { return { x: p.x - g.cx, y: p.y - g.floor }; }
     function hitSil(r) { return dist(r.x, r.y, S.sil.dx, S.sil.dy) < 40; }
     function hitCloche(r, C) { return C.dx !== null && r.x > C.dx - C.w / 2 && r.x < C.dx + C.w / 2 && r.y > C.dy - C.h - 12 && r.y < C.dy; }
     function hitSpray(r, P) { return P.dx !== null && r.x > P.dx - 34 && r.x < P.dx + 30 && r.y > P.dy - 122 && r.y < P.dy; }
     function logsFree() { return S.mode === 'fight' && S.used.spray && S.used.cloche && S.lit && S.relightT < 0; }
     function hover(p, g) {
+      g = adj(g);
       var r = rel(p, g);
       if (S.mode === 'silex') return hitSil(r);
       if (S.cloche && !S.cloche.placed && !S.cloche.anim && hitCloche(r, S.cloche)) return true;
@@ -676,6 +687,7 @@ window.Combustion = (function () {
       return false;
     }
     function down(p, g) {
+      g = adj(g);
       var r = rel(p, g);
       S.idle = 0;
       if (S.mode === 'silex' && hitSil(r)) { S.drag = { what: 'sil', ox: r.x - S.sil.dx, oy: r.y - S.sil.dy }; return true; }
@@ -695,18 +707,19 @@ window.Combustion = (function () {
       return false;
     }
     function move(p, g) {
+      g = adj(g);
       var d = S.drag, r = rel(p, g);
       if (!d) return;
-      var lim = g.W / 2 - 20;
+      var l0 = -(g.cx - 20), l1 = g.W - g.cx - 20;
       if (d.what === 'sil') {
-        S.sil.dx = clamp(r.x - d.ox, -lim, lim); S.sil.dy = clamp(r.y - d.oy, -g.floor + 30, -19);
-        silexStrike(S, p, r, fx, g, 1, strike);
+        S.sil.dx = clamp(r.x - d.ox, l0, l1); S.sil.dy = clamp(r.y - d.oy, -g.floor + 30, -19);
+        silexStrike(S, p, r, fx, g, -1, strike);
       } else if (d.what === 'cloche') {
-        S.cloche.dx = clamp(r.x - d.ox, -lim, lim); S.cloche.dy = clamp(r.y - d.oy, -g.floor + S.cloche.h + 10, 0);
+        S.cloche.dx = clamp(r.x - d.ox, l0, l1); S.cloche.dy = clamp(r.y - d.oy, -g.floor + S.cloche.h + 10, 0);
       } else if (d.what === 'spray') {
-        S.spray.dx = clamp(r.x - d.ox, -lim, lim); S.spray.dy = clamp(r.y - d.oy, -g.floor + 130, 0);
+        S.spray.dx = clamp(r.x - d.ox, l0, l1); S.spray.dy = clamp(r.y - d.oy, -g.floor + 130, 0);
       } else if (d.what === 'log') {
-        d.dx = clamp(r.x - d.ox, -lim, lim); d.dy = clamp(r.y - d.oy, -g.floor + 30, -LOG_R);
+        d.dx = clamp(r.x - d.ox, l0, l1); d.dy = clamp(r.y - d.oy, -g.floor + 30, -LOG_R);
       }
     }
     function up() {
@@ -715,7 +728,7 @@ window.Combustion = (function () {
       if (!d) return;
       if (d.what === 'cloche') {
         var C = S.cloche;
-        if (Math.abs(C.dx) < 105) { C.anim = { k: 'snap', t: 0, fx: C.dx, fy: C.dy }; }
+        if (Math.abs(C.dx - CL_X) < 115) { C.anim = { k: 'snap', t: 0, fx: C.dx, fy: C.dy }; }
         else C.anim = { k: 'drop', t: 0, fy: C.dy };
       } else if (d.what === 'spray') S.spray.anim = { k: 'drop', t: 0, fy: S.spray.dy };
       else if (d.what === 'log') {
@@ -727,7 +740,7 @@ window.Combustion = (function () {
     }
     function strike() {
       S.strikes++;
-      if (S.strikes === 2) for (var i = 0; i < 6; i++) fx.smoke(G.cx - 50, G.floor - 40, { a: 0.18, spread: 20 });
+      if (S.strikes === 2) for (var i = 0; i < 6; i++) fx.smoke(G.cx + 50, G.floor - 40, { a: 0.18, spread: 20 });
       if (S.strikes >= 4 && S.igniteT < 0 && !S.lit) S.igniteT = 0.3;
     }
     function out(why) {
@@ -755,17 +768,18 @@ window.Combustion = (function () {
     }
 
     function frame(c, g, dt) {
+      g = adj(g);
       t += dt; G = g;
       var X = g.cx, F = g.floor, i;
       S.silCool -= dt;
-      if (S.mode === 'silex') silexFall(S, dt);
+      if (S.mode === 'silex') { silexPlace(S, g); silexFall(S, dt, g); }
       // animations des objets (places de départ : la cloche à gauche, le brumisateur à droite)
       var C = S.cloche, P = S.spray;
-      if (C && C.dx === null) C.dx = -Math.min(200, g.W / 2 - C.w / 2 - 6);
-      if (P && P.dx === null) P.dx = Math.min(205, g.W / 2 - 36);
+      if (C && C.dx === null) C.dx = -Math.min(200, g.cx - C.w / 2 - 6);
+      if (P && P.dx === null) P.dx = Math.min(205, g.W - g.cx - 36);
       if (C && C.anim) {
         var A = C.anim; A.t += dt;
-        if (A.k === 'snap') { var k = ease(A.t / 0.3); C.dx = lerp(A.fx, 0, k); C.dy = lerp(A.fy, 0, k); if (A.t >= 0.3) { C.anim = null; C.placed = true; } }
+        if (A.k === 'snap') { var k = ease(A.t / 0.3); C.dx = lerp(A.fx, CL_X, k); C.dy = lerp(A.fy, 0, k); if (A.t >= 0.3) { C.anim = null; C.placed = true; } }
         else if (A.k === 'drop') { C.dy = lerp(A.fy, 0, ease(A.t / 0.25)); if (A.t >= 0.25) C.anim = null; }
         else if (A.k === 'leave') { var k2 = ease(A.t / 0.9); C.dy = lerp(A.fy, -g.floor - 60, k2); C.dx = A.fx - k2 * 160; if (A.t >= 0.9) { S.cloche = C = null; } }
       }
@@ -801,8 +815,8 @@ window.Combustion = (function () {
       if (S.mode === 'silex') drawSilex(c, X + SIL_FIX.dx, F + SIL_FIX.dy, 1.15, 0);
       var skip = S.drag && S.drag.what === 'log' ? S.drag.i : -1;
       var fp = drawPile(c, X, F, S.logs, S.lit && S.f > 0.1, t, skip);
-      if (S.emberT > 0 && !S.lit) glow(c, X - 50, F - 40, 26 + 6 * Math.sin(t * 6), 0.55);
-      if (S.emberT > 0 && !S.lit && dt && Math.random() < dt * 5) fx.smoke(X - 50, F - 46, { a: 0.18, spread: 12 });
+      if (S.emberT > 0 && !S.lit) glow(c, X + 50, F - 40, 26 + 6 * Math.sin(t * 6), 0.55);
+      if (S.emberT > 0 && !S.lit && dt && Math.random() < dt * 5) fx.smoke(X + 50, F - 46, { a: 0.18, spread: 12 });
       var ceil = covered ? F - C.h + 26 : undefined;
       if (S.lit && !fp.none) {
         burn(fx, dt, fp.x, fp.y, fp.w, S.f, { ceil: ceil });
@@ -840,11 +854,11 @@ window.Combustion = (function () {
       tv.set('parts', disc);
     }
     function step2() { build(); fresh('silex'); disc = { fuel: 1 }; view('stage'); }
-    function step3() { build(); fresh('cloche'); disc = { fuel: 1, heat: 1 }; view('stage'); S.lit = true; S.f = 1; S.cloche = { dx: null, dy: 0, w: 164, h: 196, placed: false }; }
+    function step3() { build(); fresh('cloche'); disc = { fuel: 1, heat: 1 }; view('stage'); S.lit = true; S.f = 1; S.cloche = { dx: null, dy: 0, w: CL_W, h: CL_H, placed: false }; }
     function step4() {
       build(); fresh('fight'); disc = { fuel: 1, oxy: 1, heat: 1 }; view('stage');
       S.lit = true; S.f = 1;
-      S.cloche = { dx: null, dy: 0, w: 164, h: 196, placed: false };
+      S.cloche = { dx: null, dy: 0, w: CL_W, h: CL_H, placed: false };
       S.spray = { dx: null, dy: 0 };
     }
     // Challenge : classer quelques objets (h = { onSolved, onFail })
@@ -876,12 +890,17 @@ window.Combustion = (function () {
       if (built) return;
       built = true;
       Stage($('cb3-scene'), 'screen-cb3', { frame: frame, down: down, move: move, up: up, hover: hover });
+      $('cb3-fire').addEventListener('click', function () {
+        if (!S || S.gaugesT < 0 || S.lit || S.spark) return;
+        S.spark = { t: 0 }; $('cb3-fire').hidden = true;
+      });
     }
     function fresh(obj, o) {
       o = o || {};
       S = { obj: obj, wax: 60, p: 0, lit: false, f: 0, match: { free: false, x: 0, y: 0, lit: false, life: 0, fade: 0 }, drag: null, cloche: o.cloche ? { y: null, placed: false } : null,
-        closed: false, mClose: 0, closedT: 0, msg: null, m0: 0, gaugesT: o.gauges ? 0 : -1, done5: false, strikeIn: false };
-      if (o.gauges) { S.lit = true; S.f = 1; S.closed = true; S.cloche = { y: null, placed: true }; }
+        closed: false, mClose: 0, closedT: 0, msg: null, m0: 0, gaugesT: o.gauges ? 0 : -1, done5: false, strikeIn: false, spark: null };
+      if (o.gauges) { S.closed = true; S.cloche = { y: null, placed: true }; }   // étape 5 : le feu démarre avec le bouton « Allumer le feu »
+      $('cb3-fire').hidden = !o.gauges;
       S.m0 = mass();
       fx.clear(); msg('');
     }
@@ -893,7 +912,7 @@ window.Combustion = (function () {
     // cloche : bas de la cloche à restY quand elle est suspendue, au sol quand elle est posée
     function lay(g) {
       var sx = g.cx;
-      return { sx: sx, box: Math.max(52, sx - 205), plate: g.floor - 46 - 13, cw: 248, ch: 262, restY: Math.min(150, g.floor - 190) };
+      return { sx: sx, box: Math.min(g.W - 52, sx + 205), plate: g.floor - 46 - 13, cw: 248, ch: 262, restY: Math.min(150, g.floor - 190) };
     }
     function hitC(p, g, L) { var C = S.cloche; return C && C.y !== null && Math.abs(p.x - L.sx) < L.cw / 2 && p.y < C.y && p.y > C.y - L.ch; }
     function matchHead(g, L) {
@@ -981,6 +1000,18 @@ window.Combustion = (function () {
           if (A.ty === F) { C.placed = true; S.closed = true; S.mClose = DISH + FE + GAIN * S.p; S.closedT = 0; }
         }
       }
+      // étincelle du bouton « Allumer le feu » (étape 5)
+      var spk = null;
+      if (S.spark) {
+        S.spark.t += dt;
+        var k5 = clamp(S.spark.t / 0.55, 0, 1), end = { x: X - 180 * 0.42 * 0.9, y: L.plate - 18 - 22 - 4 };
+        spk = { x: lerp(end.x + 40, end.x, k5), y: lerp(end.y - 110, end.y, k5 * k5) };
+        if (dt && Math.random() < 0.8) fx.spark(spk.x, spk.y, (Math.random() - 0.5) * 60, -20 - Math.random() * 40, 0.25);
+        if (k5 >= 1) {
+          S.spark = null; spk = null; S.lit = true; S.f = 0.3;
+          for (i = 0; i < 30; i++) fx.spark(end.x, end.y, (Math.random() - 0.3) * 260, -60 - Math.random() * 160, 0.4);
+        }
+      }
       // combustion
       if (S.lit && dt) {
         if (S.obj === 'candle') { S.wax = Math.max(14, S.wax - dt * 1.15); }
@@ -1026,6 +1057,7 @@ window.Combustion = (function () {
         var h = matchHead(g, L);
         drawMatch(c, h.x, h.y, M.lit, M.lit ? clamp((10 - M.life) / 1.5, 0, 1) : 0, M.fade ? clamp(1 - M.fade / 0.6, 0, 1) : 1, t);
       }
+      if (spk) { glow(c, spk.x, spk.y, 22, 0.7); c.fillStyle = '#FFF3C4'; c.beginPath(); c.arc(spk.x, spk.y, 3.5, 0, TAU); c.fill(); }
       if (S.gaugesT >= 0) massGauges(c, g, L);
     }
     // Jauges horizontales en grammes, même échelle : Fe et O₂ à gauche, Fe₃O₄ à droite (rayures en hélice, aux couleurs
@@ -1071,6 +1103,7 @@ window.Combustion = (function () {
       iron: function () { build(); fresh('iron'); },
       closed: function () { build(); fresh('iron', { cloche: true }); },
       gauges: function () { build(); fresh('iron', { gauges: true, center: true }); },
+      fire: function () { $('cb3-fire').click(); },
       state: function () { if (!S) return {}; return { obj: S.obj, lit: S.lit, mass: mass(), dm: mass() - S.m0, msg: S.msg, closed: S.closed, done5: S.done5, p: S.p }; },
       _S: function () { return S; }
     };
@@ -1090,7 +1123,7 @@ window.Combustion = (function () {
     { k: 'alcool', nom: 'Alcool à brûler', d: 'Dans une lampe', rate: 0.012 }
   ];
   var LAB_OBJS = [
-    { k: 'cloche', nom: 'Cloche en verre', d: 'Enferme le feu', w: 164, h: 196 },
+    { k: 'cloche', nom: 'Cloche en verre', d: 'Enferme le feu', w: 196, h: 214 },
     { k: 'couverture', nom: 'Couverture anti-feu', d: 'Étouffe le feu', w: 130, h: 36 },
     { k: 'ventilo', nom: 'Ventilateur', d: 'Souffle de l\'air', w: 84, h: 122 },
     { k: 'exteau', nom: 'Extincteur à eau', d: 'Rouge', w: 50, h: 124 },
@@ -1105,38 +1138,39 @@ window.Combustion = (function () {
     function build() {
       if (built) return;
       built = true;
+      // même présentation que les autres labos du module (Tests d'ions, pH) : sous-titre, boutons en pilule, fenêtre de choix en tuiles
       $('cbl-host').innerHTML =
-        '<div class="rl-top cb-top"><button type="button" class="st-btn rl-choose cb-choose" id="cbl-add">Ajouter</button>' +
-          '<button type="button" class="st-btn rl-reset" id="cbl-reset">Réinitialiser</button></div>' +
-        '<div id="cbl-stage"></div><p class="mv-msg cb-msg" id="cbl-msg" aria-live="polite"></p><div id="cbl-tri"></div>' +
-        '<div class="eq-catalog-overlay" id="cbl-pick"><div class="eq-catalog-panel rl-panel cb-pick">' +
-          '<h2 class="eq-catalog-title">Ajouter sur la paillasse</h2>' +
-          '<div class="rl-tabs"><button type="button" class="rl-tab" data-tab="fuel">Combustibles</button><button type="button" class="rl-tab" data-tab="obj">Objets</button></div>' +
-          '<p class="rl-note" id="cbl-note"></p><div class="rl-cards" id="cbl-cards"></div>' +
-          '<button type="button" class="btn-primary rl-close" id="cbl-close">Fermer</button></div></div>';
+        '<p class="app-subtitle lab-intro">Allume un combustible avec les silex, puis essaie d\'éteindre le feu avec les objets.</p>' +
+        '<div class="ex-actions cb-lab-actions"><button type="button" class="btn-secondary" id="cbl-add">Choisir un combustible</button>' +
+          '<button type="button" class="btn-secondary" id="cbl-obj">Ajouter un objet</button></div>' +
+        '<div id="cbl-stage"></div><p class="mv-msg cb-msg" id="cbl-msg" aria-live="polite"></p>' +
+        '<div class="lab-tools"><button type="button" class="btn-secondary lab-mini" id="cbl-reset">Réinitialiser</button></div><div id="cbl-tri"></div>' +
+        '<div class="eq-catalog-overlay" id="cbl-pick"><div class="eq-catalog-panel cb-pick">' +
+          '<h2 class="eq-catalog-title" id="cbl-ptitle"></h2><p class="cb-pick-note" id="cbl-note"></p><div class="cb-pick-grid" id="cbl-cards"></div>' +
+          '<button type="button" class="btn-primary" id="cbl-close">Fermer</button></div></div>';
       tv = TriView($('cbl-tri'));
       Stage($('cbl-stage'), 'screen-cblab', { frame: frame, down: down, move: move, up: up, hover: hover });
-      $('cbl-add').addEventListener('click', openPick);
+      $('cbl-add').addEventListener('click', function () { tab = 'fuel'; openPick(); });
+      $('cbl-obj').addEventListener('click', function () { tab = 'obj'; openPick(); });
       $('cbl-reset').addEventListener('click', function () { fresh(); });
       var pk = $('cbl-pick');
       pk.addEventListener('click', function (e) { if (e.target === pk) closePick(); });
       $('cbl-close').addEventListener('click', closePick);
-      pk.querySelector('.rl-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) { tab = b.getAttribute('data-tab'); cards(); } });
       $('cbl-cards').addEventListener('click', function (e) {
         var b = e.target.closest('[data-k]');
         if (!b || b.disabled) return;
         var k = b.getAttribute('data-k');
         if (tab === 'fuel') { setFuel(k); closePick(); }
-        else { S.objs.push({ k: k, parked: true, x: 0, y: 0, over: false }); b.disabled = true; b.classList.add('is-here', 'rl-added'); b.querySelector('small').textContent = 'Sur l\'étagère ✓'; }
+        else { S.objs.push({ k: k, parked: true, x: 0, y: 0, over: false }); closePick(); }
       });
     }
     function openPick() { cards(); $('cbl-pick').style.display = 'flex'; }
     function closePick() { $('cbl-pick').style.display = 'none'; }
     function icon(k) {
       if (icons[k]) return icons[k];
-      var cv = document.createElement('canvas'), s = 2; cv.width = cv.height = 48 * s;
+      var cv = document.createElement('canvas'), s = 2; cv.width = cv.height = 64 * s;
       var c = cv.getContext('2d'); c.scale(s, s);
-      c.save(); c.translate(24, 44);
+      c.save(); c.translate(k === 'bois' ? 29 : 32, 58);
       var z = 0.3;
       c.scale(z, z);
       if (k === 'bois') drawPile(c, 0, 0, [1, 1, 1, 1, 1], false, 0);
@@ -1145,35 +1179,35 @@ window.Combustion = (function () {
       else if (k === 'charbon') drawCharcoal(c, 0, 0, 0, 0, 0);
       else if (k === 'fer') drawWool(c, 0, 0, 0, false, 0, 150);
       else if (k === 'alcool') { c.scale(1.3, 1.3); drawLamp(c, 0, 0, 0); }
-      else if (k === 'cloche') { c.scale(0.65, 0.65); drawCloche(c, 0, 0, 164, 196); }
+      else if (k === 'cloche') { c.scale(0.58, 0.58); drawCloche(c, 0, 0, 196, 214); }
       else if (k === 'couverture') { c.scale(1.1, 1.1); drawBlanket(c, 0, -20, false); }
       else if (k === 'ventilo') { c.scale(1.05, 1.05); drawFan(c, -6, 0, 1, 0, 1, false); }
       else { c.scale(1.05, 1.05); drawExt(c, -8, 0, k, 1); }
       c.restore();
       return (icons[k] = cv.toDataURL('image/png'));
     }
+    function tile(k, nom, d, cls, dis) {
+      return '<button type="button" class="cb-pick-btn' + cls + '" data-k="' + k + '"' + (dis ? ' disabled' : '') + '><img src="' + icon(k) + '" alt=""><b>' + nom + '</b><small>' + d + '</small></button>';
+    }
     function cards() {
-      document.querySelectorAll('#cbl-pick .rl-tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
       if (tab === 'fuel') {
-        $('cbl-note').textContent = 'Touche un combustible pour le poser au centre de la paillasse.';
-        $('cbl-cards').innerHTML = LAB_FUELS.map(function (f) {
-          var here = S.fuel === f.k;
-          return '<button type="button" class="rl-card' + (here ? ' on' : '') + '" data-k="' + f.k + '"><img class="rl-ico" src="' + icon(f.k) + '" alt=""><span><b>' + f.nom + '</b><small>' + f.d + '</small></span></button>';
-        }).join('');
+        $('cbl-ptitle').textContent = 'Choisir un combustible';
+        $('cbl-note').textContent = 'Il est posé au centre de la paillasse.';
+        $('cbl-cards').innerHTML = LAB_FUELS.map(function (f) { return tile(f.k, f.nom, f.d, S.fuel === f.k ? ' on' : '', false); }).join('');
       } else {
-        $('cbl-note').textContent = 'Touche un objet pour le poser sur l\'étagère, puis glisse-le vers le feu.';
+        $('cbl-ptitle').textContent = 'Ajouter un objet';
+        $('cbl-note').textContent = 'Il est posé sur l\'étagère : glisse-le ensuite vers le feu.';
         $('cbl-cards').innerHTML = LAB_OBJS.map(function (o) {
           var here = S.objs.some(function (b) { return b.k === o.k; });
-          return '<button type="button" class="rl-card' + (here ? ' is-here' : '') + '" data-k="' + o.k + '"' + (here ? ' disabled' : '') + '><img class="rl-ico" src="' + icon(o.k) + '" alt="">' +
-            '<span><b>' + o.nom + '</b><small>' + (here ? 'Sur l\'étagère ✓' : o.d) + '</small></span></button>';
+          return tile(o.k, o.nom, here ? 'Sur l\'étagère ✓' : o.d, here ? ' is-here' : '', here);
         }).join('');
       }
     }
     function fresh() {
-      S = { fuel: null, logs: [0, 0, 0, 0, 0], b: 0, lit: false, f: 0, oxy: 1, heat: 0, strikes: 0, sil: { dx: -208, dy: -19 }, silIn: false, silCool: 0,
+      S = { fuel: null, logs: [0, 0, 0, 0, 0], b: 0, lit: false, f: 0, oxy: 1, heat: 0, strikes: 0, sil: { dx: null, dy: -19 }, silIn: false, silCool: 0,
         objs: [], drag: null, flying: [], removeT: -1, fanSaid: false, why: null };
       fx.clear();
-      msg('Choisis un combustible avec le bouton « Ajouter ».');
+      msg('Choisis un combustible pour commencer.');
     }
     function setFuel(k) {
       S.fuel = k; S.logs = k === 'bois' ? [1, 1, 1, 1, 1] : [0, 0, 0, 0, 0]; S.b = 0; S.lit = false; S.f = 0; S.strikes = 0; S.removeT = -1; S.why = null;
@@ -1236,7 +1270,7 @@ window.Combustion = (function () {
       if (!d) return;
       if (d.what === 'sil') {
         S.sil.dx = clamp(r.x - d.ox, -lim, lim); S.sil.dy = clamp(r.y - d.oy, -g.floor + 30, -19);
-        silexStrike(S, p, r, fx, g, 1, strike);
+        silexStrike(S, p, r, fx, g, -1, strike);
       } else if (d.what === 'obj') {
         var def = objDef(d.o.k);
         d.o.x = clamp(p.x - d.ox, def.w / 2 - 10, g.W - def.w / 2 + 10); d.o.y = clamp(p.y - d.oy, def.h * 0.6, g.floor);
@@ -1250,7 +1284,7 @@ window.Combustion = (function () {
         var o = d.o, def = objDef(o.k);
         if (p.y < SHELF_Y + 40) { o.parked = true; return; }
         o.y = g.floor;
-        if ((o.k === 'cloche' && Math.abs(o.x - g.cx) < 105) || (o.k === 'couverture' && Math.abs(o.x - g.cx) < 115)) { o.x = g.cx; o.over = true; return; }
+        if ((o.k === 'cloche' && Math.abs(o.x - g.cx) < 115) || (o.k === 'couverture' && Math.abs(o.x - g.cx) < 115)) { o.x = g.cx; o.over = true; return; }
         if (o.k !== 'cloche' && o.k !== 'couverture' && Math.abs(o.x - g.cx) < 80) o.x = g.cx + (o.x < g.cx ? -1 : 1) * 92;   // ni dans le feu, ni sur le combustible
         o.x = clamp(o.x, def.w / 2, g.W - def.w / 2);
       } else if (d.what === 'log') {
@@ -1285,7 +1319,7 @@ window.Combustion = (function () {
       t += dt;
       var X = g.cx, F = g.floor, i, cb = comb(), cov = covered();
       S.silCool -= dt;
-      silexFall(S, dt);
+      silexPlace(S, g); silexFall(S, dt, g);
       if (S.igniteT >= 0) {
         S.igniteT -= dt;
         if (S.igniteT < 0) { S.igniteT = -1; if (comb() > 0 && !covered()) { S.lit = true; S.f = 0.2; S.heat = 1; S.why = null; msg('Ça brûle : combustible, comburant et chaleur sont réunis.', 'ok'); } }
@@ -1323,7 +1357,7 @@ window.Combustion = (function () {
         }
       }
       if (S.lit && fan && S.oxy > 1.2 && !S.fanSaid) { S.fanSaid = true; msg('Le ventilateur apporte plus d\'air, donc plus de <b>comburant</b> : le feu est plus vif !', 'ok'); }
-      if (S.removeT >= 0 && dt) { S.removeT += dt; if (S.removeT > 1.5) { S.fuel = null; S.removeT = -1; S.b = 0; msg('Le combustible a été retiré. Choisis-en un autre avec le bouton « Ajouter ».'); } }
+      if (S.removeT >= 0 && dt) { S.removeT += dt; if (S.removeT > 1.5) { S.fuel = null; S.removeT = -1; S.b = 0; msg('Le combustible a été retiré. Choisis-en un autre.'); } }
       var T = S.lit ? (cb > 0 ? 0.45 + 0.55 * Math.min(1, cb * 1.5) : 0) * clamp(S.oxy, 0, 1.6) * clamp(S.heat * 1.3, 0, 1) : 0;
       S.f += (T - S.f) * Math.min(1, dt * 3);
       // dessin
@@ -1344,7 +1378,7 @@ window.Combustion = (function () {
         c.restore();
       }
       fuelPt = fp;
-      var ceil = cloche ? F - 196 + 26 : undefined;
+      var ceil = cloche ? F - 214 + 26 : undefined;
       if (S.lit && S.fuel) {
         var kind = S.fuel;
         if (kind === 'alcool') { burn(fx, dt, fp.x, fp.y, 10, k, { blue: true, rate: 70, ceil: ceil }); glow(c, fp.x, fp.y - 20, 70 * k, 0.22, true); }
@@ -1366,7 +1400,7 @@ window.Combustion = (function () {
       // objets
       S.objs.forEach(function (o) {
         var s = o.parked ? PARK_S : 1, P = o.parked ? parkPos(o, g) : { x: o.x, y: o.y }, dir = X >= P.x ? 1 : -1;
-        if (o.k === 'cloche') drawCloche(c, P.x, P.y, 164 * s, 196 * s);
+        if (o.k === 'cloche') drawCloche(c, P.x, P.y, 196 * s, 214 * s);
         else if (o.k === 'couverture') drawBlanket(c, P.x, P.y, o.over, s);
         else if (o.k === 'ventilo') drawFan(c, P.x, P.y, dir, t, s, !o.parked);
         else drawExt(c, P.x, P.y, o.k, dir, s);
@@ -1391,7 +1425,7 @@ window.Combustion = (function () {
   return {
     // outils partagés avec js/combustion-ex.js
     kit: { $: $, clamp: clamp, lerp: lerp, ease: ease, hash: hash, rnd: rnd, pick: pick, shuffle: shuffle, sub: sub, g1: g1, confetti: confetti, shake: shake, say: say, rr: rr, txt: txt,
-      logEnd: logEnd, drawCandle: drawCandle, drawPaper: drawPaper, drawCarton: drawCarton, drawCharcoal: drawCharcoal, drawLamp: drawLamp, drawWool: drawWool, drawSilex: drawSilex, dish: dish },
+      logEnd: logEnd, drawCandle: drawCandle, drawPaper: drawPaper, drawCarton: drawCarton, drawCharcoal: drawCharcoal, drawLamp: drawLamp, drawWool: drawWool, drawSilex: drawSilex, dish: dish, drawScale: drawScale, candleFlame: candleFlame, glow: glow },
     TRI_COL: TRI_COL, triSVG: triSVG, TriView: TriView,
     L1: L1, MS: MS, Lab: Lab
   };

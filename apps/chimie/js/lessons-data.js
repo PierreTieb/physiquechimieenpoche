@@ -572,15 +572,14 @@ window.LessonsData = (function () {
         { title: 'La paille de fer', text: 'Recommençons avec de la <b>paille de fer</b> : des fils de fer très fins, qui brûlent dans le dioxygène de l\'air.',
           task: 'Allume la paille de fer avec une allumette et observe la masse.', setup: function () { CB().L3.step2(); },
           check: function (s) { return s.view === 'scene' && s.ms.msg === 'iron'; }, hold: 2000 },
-        { title: 'Sous la cloche', text: 'Pour éviter que de la matière s\'échappe ou soit ajoutée, on enferme le feu sous une grande cloche qui recouvre aussi la balance (la masse de la cloche n\'est pas comptée).',
-          task: 'Allume la paille de fer, pose la cloche sur la balance, puis observe la masse.', setup: function () { CB().L3.step3(); },
+        { title: 'Sous la cloche', text: 'Pour éviter que de la matière s\'échappe ou soit ajoutée, on enferme le feu sous une grande cloche.',
+          task: 'Allume la paille de fer, descends la cloche, puis observe la masse.', setup: function () { CB().L3.step3(); },
           check: function (s) { return s.view === 'scene' && s.ms.msg === 'obs'; }, hold: 2000 },
         { title: 'L\'équation', text: 'Le <b>fer</b> brûle dans le <b>dioxygène</b> : il se forme de l\'<b>oxyde de fer</b>, de formule Fe₃O₄.<br><br>Les atomes de fer sont dessinés en gris.',
           task: 'Place les étiquettes, équilibre l\'équation, puis allume le feu !', setup: function () { CB().L3.step4(); },
           check: function (s) { return s.view === 'eq' && s.eq.reacted; }, hold: 2000 },
-        { title: 'Les masses', text: 'Retour sous la cloche. Les jauges montrent la masse de chaque substance, en grammes et à la même échelle.<br><br>' +
-            'Il y a plus de dioxygène que nécessaire : il en restera à la fin.',
-          task: 'Observe les masses jusqu\'à la fin de la combustion.', setup: function () { CB().L3.step5(); },
+        { title: 'Les masses', text: 'Retour sous la cloche. Les jauges montrent la masse de chaque substance, en grammes et à la même échelle.',
+          task: 'Allume le feu, puis observe les masses jusqu\'à la fin de la combustion.', setup: function () { CB().L3.step5(); },
           check: function (s) { return s.view === 'scene' && s.ms.done5; }, hold: 3000 },
         { title: 'Calculer une masse', text: 'La masse se conserve : la <b>masse des réactifs</b> consommés est égale à la <b>masse des produits</b> formés.',
           task: 'Calcule la masse du produit formé, écris-la dans sa case, puis vérifie.', setup: function () { CB().L3.step6(); },
@@ -589,7 +588,7 @@ window.LessonsData = (function () {
       memo: function () {
         return memo('La conservation de la masse', '<p>Pendant une combustion, les réactifs se transforment en produits, mais ne disparaissent pas : les atomes sont conservés.</p>' +
             '<p class="lesson-eq">masse des réactifs = masse des produits</p><p class="st-memo__note">Quand on enferme la réaction, la masse est exactement la même avant et après la combustion.</p>') +
-          memo('À l\'air libre', '<p><b>La bougie</b> : sa masse <b>diminue</b>, car ses produits sont des gaz qui partent dans l\'air.</p>' +
+          memo('À l\'air libre', CB().memo.air() + '<p><b>La bougie</b> : sa masse <b>diminue</b>, car ses produits sont des gaz qui partent dans l\'air.</p>' +
             '<p><b>La paille de fer</b> : sa masse <b>augmente</b>, car le fer se combine au dioxygène de l\'air pour former de l\'oxyde de fer, un solide.</p>');
       },
       train: { label: 'Calcule la masse d\'un réactif ou d\'un produit', screen: 'screen-cb3', start: function () { CB().L3.drill(); } }
