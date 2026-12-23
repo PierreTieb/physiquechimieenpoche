@@ -2,6 +2,8 @@
 // Mode "Identifier les ions" : mini-labo.
 //  - Labo libre : on choisit un ion, on teste soude / nitrate d'argent / flamme.
 //  - Faire des tests : un ion inconnu est dans le tube, il faut l'identifier.
+//  - Labo « Ions, acides et bases » (cfg.ph) : le labo libre, plus une étagère en haut à droite avec la boîte de papier pH,
+//    une bandelette et une pipette. Le liquide se choisit dans deux onglets : des ions, ou des solutions acides et basiques.
 // Règle des tests : un précipité bloque tout nouveau test (il faut vider) ;
 // un test sans effet n'empêche pas les suivants.
 (function () {
@@ -30,6 +32,23 @@
     }
   };
   var FLAME_NORMAL = '#FFAA3C';
+  // Labo « Ions, acides et bases » : ions présents dans les solutions du papier pH (pour les tests de la soude, du
+  // nitrate d'argent et de la flamme ; les autres solutions ne réagissent à aucun test) et étiquette courte du tube.
+  // Une solution faite d'un seul ion (onglet « Ions ») est neutre : pH 7.
+  var SOL_IONS = {
+    'Acide chlorhydrique': ['H+', 'Cl-'], 'Soude': ['Na+', 'HO-'], 'Eau de Javel diluée': ['Na+', 'Cl-'], 'Bicarbonate de soude dissous': ['Na+']
+  };
+  var SOL_TAG = {
+    'Acide chlorhydrique': 'HCl', 'Jus de citron': 'Citron', 'Soda': 'Soda', 'Vinaigre': 'Vinaigre', 'Jus d\'orange': 'Orange', 'Lait': 'Lait',
+    'Eau pure': 'Eau', 'Eau minérale': 'Eau min.', 'Bicarbonate de soude dissous': 'Bicarb.', 'Eau savonneuse': 'Savon', 'Eau de Javel diluée': 'Javel', 'Soude': 'Soude'
+  };
+  var ION_LIQ = 'rgba(160,210,235,.6)';
+  // Résultat d'un test pour le contenu du tube : un ion seul (clé key) ou une solution (liste ions)
+  function look(table, s) {
+    var keys = s.ions || [s.key];
+    for (var i = 0; i < keys.length; i++) if (table[keys[i]]) return table[keys[i]];
+    return null;
+  }
   var REACTIFS = {
     naoh: { label: 'la soude' },
     ag: { label: "le nitrate d'argent" }
@@ -72,7 +91,7 @@
       '<path d="M0 34C-4.5 32.5-5 25-.5 18 .5 22 3.5 24 3.5 28 3.5 31.5 2 33.4 0 34Z" fill="#5C93FF" fill-opacity=".85"/></svg>';
   }
 
-  function dataHTML() {
+  function dataHTML(withPh) {
     var order1 = ['Cl-', 'Cu2+', 'Fe2+', 'Fe3+', 'Zn2+'];
     function cell(color, what) {
       return '<td>' + tubeIcon(color) + '<span class="lab-cap">' + (color ? 'précipité ' + color : 'rien') + '</span></td>';
@@ -90,7 +109,15 @@
         '<span class="lab-cap">' + f.name + '</span></td></tr>';
     });
     t2 += '</tbody></table>';
-    return '<p class="lab-table-title">Tests chimiques</p>' + t1 + '<p class="lab-table-title">Test à la flamme</p>' + t2;
+    var t3 = '';
+    if (withPh) {
+      var H = 'H<sup class="ion-charge ion-pos">+</sup>', HO = 'HO<sup class="ion-charge ion-neg">\u2212</sup>';
+      t3 = '<p class="lab-table-title">Le pH (papier pH)</p><table class="lab-table lab-table--ph"><thead><tr><th>pH</th><th>Solution</th><th>Ions</th></tr></thead><tbody>' +
+        '<tr><th class="lab-ph-cell" style="background:#F38A2B">pH &lt; 7</th><td><b>acide</b></td><td>majorité d\'ions ' + H + '</td></tr>' +
+        '<tr><th class="lab-ph-cell" style="background:#8CC43F">pH = 7</th><td><b>neutre</b></td><td>autant d\'ions ' + H + ' que d\'ions ' + HO + '</td></tr>' +
+        '<tr><th class="lab-ph-cell" style="background:#3563AF;color:#fff">pH &gt; 7</th><td><b>basique</b></td><td>majorité d\'ions ' + HO + '</td></tr></tbody></table>';
+    }
+    return '<p class="lab-table-title">Tests chimiques</p>' + t1 + '<p class="lab-table-title">Test à la flamme</p>' + t2 + t3;
   }
 
   // ---------- Scène SVG ----------
@@ -111,13 +138,39 @@
       '<path d="M22 50v28" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".45"/>' +
       '</g>';
   }
-  function sceneSVG(p) {
+  // Étagère du pH, en haut à droite (labo « Ions, acides et bases ») : boîte de papier pH, bandelette, pipette
+  var PH = { PIP_REST: [384, 26], STRIP_X: 341, STRIP_TOP: 20 };
+  function phShelfSVG(p) {
+    var P = window.PhLab;
+    return '<path d="M236 28h162" stroke="#B88A57" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M252 31v12l10-12zM382 31v12l-10-12z" fill="#9C7243"/>' +
+      // boîte de papier pH (même dessin que la paillasse du pH)
+      '<g id="' + p + '-box" class="phl-hit" role="button" aria-label="Boîte de papier pH"><g transform="translate(92,-194)">' +
+        '<rect x="150" y="176" width="66" height="50" fill="transparent"/>' +
+        '<rect x="154" y="190" width="58" height="32" rx="5" fill="#EFE3C8" stroke="#B9A57E" stroke-width="1.5"/>' +
+        '<path d="M154 200h58" stroke="#D9C9A4" stroke-width="1"/>' +
+        '<rect x="151" y="182" width="64" height="12" rx="5" fill="#F8F0DD" stroke="#B9A57E" stroke-width="1.5"/>' +
+        '<g transform="translate(159 194.5) scale(.09)">' + P.wheelSVG({ mini: true }).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>' +
+        '<text x="199" y="211" text-anchor="middle" font-size="10" font-weight="800" fill="#6B5A35">pH</text></g></g>' +
+      // papier essuie-tout et bandelette
+      '<rect x="316" y="17" width="50" height="9" rx="2" fill="#fff" stroke="#DCE3E8"/>' +
+      '<rect id="' + p + '-strip" x="324" y="18" width="34" height="7" rx="1.6" fill="' + P.STRIP_BLANK + '" stroke="#C9B98A" stroke-width=".8"/>' +
+      '<text x="275" y="-17" text-anchor="middle" class="phl-cap">boîte de papier pH</text>' +
+      '<text x="341" y="11" text-anchor="middle" class="phl-cap">bandelette</text>';
+  }
+  function phPipSVG(p) {
+    return '<g id="' + p + '-pip" class="phl-pip" role="button" aria-label="Pipette : fais-la glisser">' +
+        '<rect x="-14" y="-96" width="28" height="100" fill="transparent"/>' + window.PhLab.pipetteSVG(p + '-pipliq') + '</g>' +
+      '<rect x="376" y="6" width="16" height="22" rx="3" fill="rgba(215,235,247,.55)" stroke="#8FA3B3" stroke-width="1.2" pointer-events="none"/>' +
+      '<circle id="' + p + '-pdrop" r="2.6" cx="0" cy="0" style="opacity:0"/>';
+  }
+  function sceneSVG(p, ph) {
     var f = window.Molecules.formatSubscripts;
-    return '<svg class="lab-svg" viewBox="0 0 360 270" role="img" aria-label="Laboratoire">' +
+    return '<svg class="lab-svg" id="' + p + '-svg" viewBox="' + (ph ? '0 -72 400 342' : '0 0 360 270') + '" role="img" aria-label="Laboratoire">' +
       '<defs><clipPath id="' + p + '-clip"><path d="M-13 0 V108 A13 13 0 0 0 13 108 V0 Z"/></clipPath>' +
         '<radialGradient id="' + p + '-glow"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".75"/><stop offset=".55" stop-color="#FFC566" stop-opacity=".25"/><stop offset="1" stop-color="#FFB040" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect x="0" y="250" width="360" height="20" class="lab-table-top"/>' +
-      '<path d="M0 250h360" stroke="#B9A584" stroke-width="2"/>' +
+      '<rect x="0" y="250" width="' + (ph ? 400 : 360) + '" height="20" class="lab-table-top"/>' +
+      '<path d="M0 250h' + (ph ? 400 : 360) + '" stroke="#B9A584" stroke-width="2"/>' + (ph ? phShelfSVG(p) : '') +
       // portoir en bois du tube
       '<path d="M176 250v-16q0-5 5-5h48q5 0 5 5v16z" fill="#D2A876"/>' +
       '<path d="M176 236h58" stroke="#B88A57" stroke-width="1.5"/>' +
@@ -149,7 +202,7 @@
       '<g class="lab-tube" id="' + p + '-tube" style="opacity:0">' +
         '<path d="M-14 0V108A14 14 0 0 0 14 108V0" fill="rgba(235,245,252,.45)"/>' +
         '<g clip-path="url(#' + p + '-clip)">' +
-          '<rect x="-14" y="34" width="28" height="100" fill="rgba(160,210,235,.6)"/>' +
+          '<rect id="' + p + '-tliq" x="-14" y="34" width="28" height="100" fill="' + ION_LIQ + '"/>' +
           '<ellipse cx="0" cy="34" rx="13" ry="2.4" fill="rgba(200,232,248,.95)"/>' +
           '<rect id="' + p + '-cloud" x="-14" y="34" width="28" height="100" fill="#fff" style="opacity:0;transition:opacity .8s"/>' +
           '<g id="' + p + '-blob" style="opacity:0;transition:opacity .9s">' +
@@ -162,14 +215,17 @@
         '<rect x="-12.5" y="48" width="25" height="22" rx="5" fill="#fff" fill-opacity=".96" stroke="#D3DCE4"/>' +
         '<text id="' + p + '-label" x="0" y="63" text-anchor="middle" font-size="10" font-weight="800" fill="#1F2A36"></text>' +
       '</g>' +
-      '<circle id="' + p + '-drop" r="4" cx="0" cy="0" style="opacity:0"/>' +
+      '<circle id="' + p + '-drop" r="4" cx="0" cy="0" style="opacity:0"/>' + (ph ? phPipSVG(p) : '') +
     '</svg>';
   }
 
   // ============================================================
   function createLab(cfg) {
-    var p = cfg.prefix, free = cfg.mode === 'free';
+    var p = cfg.prefix, free = cfg.mode === 'free', ph = !!cfg.ph;
     var root = null, els = {};
+    // pH (cfg.ph) : bandelette ('blank' | 'colored'), pipette remplie, glissé en cours, pointe de la pipette, mesures
+    var strip = 'blank', pipFull = false, pdrag = null, tip = PH.PIP_REST.slice(), phHist = [], chosenPh = null, pickTab = 'ions';
+    var SOLS = [];
     var ion = null, precip = null, busy = false, lit = false;
     var history = [];               // tests réalisés : { ion, test: 'naoh' | 'ag' | 'flame', result } (lu par la leçon)
     var timers = [], flameTimer = null;
@@ -200,21 +256,38 @@
       var grid = IONS.map(function (i) {
         return '<button type="button" class="lab-ion-btn" data-k="' + i.key + '">' + ionHTML(i) + '</button>';
       }).join('');
+      // labo « Ions, acides et bases » : deux onglets (ions, solutions acides et basiques)
+      var pickBody = ph
+        ? '<div class="lab-tabs"><button type="button" class="lab-tab on" data-tab="ions">Ions</button><button type="button" class="lab-tab" data-tab="ph">Acides et bases</button></div>' +
+          '<div class="lab-tabpane" data-pane="ions"><p class="lab-pick-note">Une solution qui contient un seul type d\'ion (elle est neutre).</p><div class="lab-ion-grid">' + grid + '</div></div>' +
+          '<div class="lab-tabpane" data-pane="ph" hidden><p class="lab-pick-note">Des solutions de la vie courante, acides, neutres ou basiques.</p><div class="phl-subs">' +
+            window.PhLab.SUBS.map(function (q, k) { return '<button type="button" class="phl-sub" data-s="' + k + '"><span class="phl-sw" style="background:' + q.liq + '"></span>' + q.n + '</button>'; }).join('') + '</div></div>'
+        : '<div class="lab-ion-grid">' + grid + '</div>';
+      var cmp = !ph ? '' :
+        '<div class="eq-catalog-overlay" id="' + p + '-cmp"><div class="eq-catalog-panel phl-cmp-panel">' +
+          '<h2 class="eq-catalog-title">Compare les couleurs</h2>' +
+          '<p class="phl-help">Fais glisser la bandelette sur le cercle, puis touche la couleur qui correspond.</p>' +
+          '<div class="phl-area" id="' + p + '-area">' + window.PhLab.wheelSVG() +
+          '<div class="phl-dstrip" id="' + p + '-dstrip" aria-label="Bandelette de papier pH"></div></div>' +
+          '<p class="ex-feedback phl-cmsg" id="' + p + '-cmsg"></p>' +
+          '<div class="ex-actions"><button type="button" class="btn-secondary" id="' + p + '-cclose">Fermer</button>' +
+          '<button type="button" class="btn-primary" id="' + p + '-cok">Valider</button></div></div></div>';
       return '<button type="button" class="btn-back" id="' + p + '-back">← Retour</button>' +
         '<h1 class="app-title app-title--small">' + cfg.title + '</h1>' +
         (cfg.expert ? '<p class="exp-progress" id="' + p + '-progress"></p>' : '') +
         '<p class="app-subtitle lab-intro">' + cfg.intro + '</p>' +
-        (free ? '<div class="ex-actions"><button type="button" class="btn-secondary" id="' + p + '-select">Sélectionner un ion</button></div>' : '') +
-        '<div class="lab-board"><div class="lab-scene">' + sceneSVG(p) + '</div></div>' +
+        (free ? '<div class="ex-actions"><button type="button" class="btn-secondary" id="' + p + '-select">' + selLabel() + '</button></div>' : '') +
+        '<div class="lab-board"><div class="lab-scene' + (ph ? ' lab-scene--ph' : '') + '">' + sceneSVG(p, ph) + '</div></div>' +
         '<p class="ex-feedback" id="' + p + '-feedback"></p>' + tools + bottom +
         '<div class="eq-catalog-overlay" id="' + p + '-pick"><div class="eq-catalog-panel">' +
-          '<h2 class="eq-catalog-title">' + (free ? 'Sélectionner un ion' : 'Quel ion est dans le tube ?') + '</h2>' +
-          '<div class="lab-ion-grid">' + grid + '</div>' +
+          '<h2 class="eq-catalog-title">' + (ph ? 'Choisir une solution' : free ? 'Sélectionner un ion' : 'Quel ion est dans le tube ?') + '</h2>' +
+          pickBody +
           '<button type="button" class="btn-primary" id="' + p + '-pickclose">Fermer</button></div></div>' +
         '<div class="eq-catalog-overlay" id="' + p + '-dataov"><div class="eq-catalog-panel lab-data-panel">' +
-          '<h2 class="eq-catalog-title">Tableau de données</h2><div>' + dataHTML() + '</div>' +
-          '<button type="button" class="btn-primary" id="' + p + '-dataclose">Fermer</button></div></div>';
+          '<h2 class="eq-catalog-title">Tableau de données</h2><div>' + dataHTML(ph) + '</div>' +
+          '<button type="button" class="btn-primary" id="' + p + '-dataclose">Fermer</button></div></div>' + cmp;
     }
+    function selLabel() { return ph ? 'Choisir une solution' : 'Sélectionner un ion'; }
 
     // ---------- Tube ----------
     function labelSVG(i) {
@@ -228,7 +301,9 @@
     function showTube(i) {
       ion = i;
       resetPrecip();
-      els.label.innerHTML = testing() ? '?' : labelSVG(i);
+      els.label.innerHTML = testing() ? '?' : i.tag ? '<tspan font-size="' + (i.tag.length > 6 ? 6.2 : 8) + '">' + i.tag + '</tspan>' : labelSVG(i);
+      els.tliq.setAttribute('fill', i.liq || ION_LIQ);
+      if (ph) phReset();
       move(els.tube, TUBE[0], TUBE[1]);
       els.tube.style.opacity = 1;
       els.empty.disabled = false;
@@ -238,13 +313,14 @@
       resetPrecip();
       els.tube.style.opacity = 0;
       els.empty.disabled = true;
+      if (ph) phReset();
     }
     function emptyTube() {
       if (busy) return;
       if (!testing()) {
         hideTube();
-        els.select.innerHTML = 'Sélectionner un ion';
-        say('Le tube est vide. Sélectionne un ion pour recommencer.', '');
+        els.select.innerHTML = selLabel();
+        say(ph ? 'Le tube est vide. Choisis une solution pour recommencer.' : 'Le tube est vide. Sélectionne un ion pour recommencer.', '');
       } else {
         // Même échantillon, tube remis à zéro
         els.tube.style.opacity = 0;
@@ -257,7 +333,7 @@
     // ---------- Contrôles avant un test ----------
     function canTest() {
       if (busy) return false;
-      if (!ion) { say("Sélectionne d'abord un ion : un tube apparaîtra dans le labo.", 'error'); return false; }
+      if (!ion) { say(ph ? "Choisis d'abord une solution : un tube apparaîtra dans le labo." : "Sélectionne d'abord un ion : un tube apparaîtra dans le labo.", 'error'); return false; }
       if (precip) { say("Un précipité s'est formé dans le tube : vide-le pour faire un nouveau test.", 'error'); return false; }
       return true;
     }
@@ -287,8 +363,8 @@
       later(620, function () { move(fl, tx, ty, 180); });
       later(1220, function () {
         dropFall(tx, ty + 2, TUBE[1] + 34, dropColor, function () {
-          var color = DATA[which][ion.key];
-          history.push({ ion: ion.key, test: which, result: color || null });
+          var color = look(DATA[which], ion);
+          history.push({ ion: ion.key || ion.n, test: which, result: color || null });
           if (color) {
             precip = color;
             els.blob.querySelectorAll('.lab-blob').forEach(function (b) { b.style.fill = PREC_COLOR[color]; });
@@ -336,8 +412,8 @@
       move(els.tube, TUBE_FLAME[0], TUBE_FLAME[1], 125);
       later(800, function () {
         dropFall(TUBE_FLAME[0], TUBE_FLAME[1] + 4, BURN[1] - 32, 'rgba(160,210,235,.9)', function () {
-          var f = DATA.flame[ion.key];
-          history.push({ ion: ion.key, test: 'flame', result: f ? f.name : null });
+          var f = look(DATA.flame, ion);
+          history.push({ ion: ion.key || ion.n, test: 'flame', result: f ? f.name : null });
           if (f) {
             setFlame(f.color, 0.85);
             say('La flamme devient ' + f.name + '.', '');
@@ -353,7 +429,20 @@
     }
 
     // ---------- Sélection d'un ion ----------
-    function openPick() { els.pick.style.display = 'flex'; }
+    function openPick() { if (ph) showTab(pickTab); els.pick.style.display = 'flex'; }
+    function showTab(t) {
+      pickTab = t;
+      els.pick.querySelectorAll('.lab-tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+      els.pick.querySelectorAll('.lab-tabpane').forEach(function (d) { d.hidden = d.getAttribute('data-pane') !== t; });
+    }
+    function onPickSol(k) {
+      closePick();
+      if (busy) return;
+      var q = SOLS[k];
+      showTube(q);
+      els.select.innerHTML = 'Solution : ' + q.n;
+      say('Le tube est prêt. Clique sur un flacon ou sur le bec pour tester, ou prélève une goutte avec la pipette pour mesurer le pH.', '');
+    }
     function closePick() { els.pick.style.display = 'none'; }
     function onPickIon(key) {
       closePick();
@@ -362,12 +451,147 @@
         if (busy) return;
         showTube(i);
         els.select.innerHTML = 'Ion sélectionné : ' + ionHTML(i);
-        say('Le tube est prêt. Clique sur un flacon ou sur le bec pour tester.', '');
+        say(ph ? 'Le tube est prêt. Clique sur un flacon ou sur le bec pour tester, ou prélève une goutte avec la pipette pour mesurer le pH.'
+          : 'Le tube est prêt. Clique sur un flacon ou sur le bec pour tester.', '');
       } else {
         chosen = i;
         els.choose.innerHTML = 'Ton choix : ' + ionHTML(i);
         els.validate.disabled = found;
       }
+    }
+
+    // ---------- pH (labo « Ions, acides et bases ») ----------
+    function phOf(s) { return s.ph === undefined ? 7 : s.ph; }
+    function setStrip(st) { strip = st; els.strip.setAttribute('fill', st === 'colored' && ion ? window.PhLab.colorAt(phOf(ion)) : window.PhLab.STRIP_BLANK); }
+    function setPip(v) { pipFull = v; els.pipliq.setAttribute('fill', v && ion ? (ion.liq || ION_LIQ) : 'transparent'); }
+    function placePip(x, y, smooth) {
+      tip = [x, y];
+      els.pip.classList.toggle('phl-pip--smooth', !!smooth);
+      els.pip.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
+    function phReset() { pdrag = null; setPip(false); setStrip('blank'); placePip(PH.PIP_REST[0], PH.PIP_REST[1], false); if (els.cmp) els.cmp.style.display = 'none'; }
+    function svgPoint(e) {
+      var pt = els.svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      return pt.matrixTransform(els.svg.getScreenCTM().inverse());
+    }
+    // la pointe dans le liquide du tube (au repos sur son portoir)
+    function inTube(x, y) { return Math.abs(x - TUBE[0]) < 11 && y > TUBE[1] + 40 && y < TUBE[1] + 116; }
+    // cône invisible au-dessus de la bandelette : la goutte tombe si la pointe y entre
+    function inCone(x, y) { var dy = PH.STRIP_TOP - y; return dy > 2 && dy < 78 && Math.abs(x - PH.STRIP_X) <= dy * .45 + 10; }
+    function pDown(e) {
+      if (busy) return;
+      if (!ion) { say('Choisis d\'abord une solution : la pipette sert à en prélever une goutte.', 'error'); return; }
+      var q = svgPoint(e);
+      pdrag = { dx: tip[0] - q.x, dy: tip[1] - q.y };
+      els.pip.classList.add('phl-pip--drag');
+      e.preventDefault();
+    }
+    function pMove(e) {
+      if (!pdrag) return;
+      var q = svgPoint(e), x = Math.max(12, Math.min(396, q.x + pdrag.dx)), y = Math.max(-60, Math.min(244, q.y + pdrag.dy));
+      placePip(x, y, false);
+      if (!pipFull && inTube(x, y)) {
+        if (strip === 'colored') setStrip('blank');          // nouvelle bandelette pour une nouvelle mesure
+        setPip(true);
+        say('La pipette est remplie : approche-la au-dessus de la bandelette pour y déposer une goutte.', '');
+      } else if (pipFull && strip === 'blank' && inCone(x, y)) {
+        pEnd();
+        dropOnStrip();
+      }
+    }
+    function pEnd() {
+      if (!pdrag) return;
+      pdrag = null;
+      els.pip.classList.remove('phl-pip--drag');
+      later(250, function () { if (!pdrag && !busy) placePip(PH.PIP_REST[0], PH.PIP_REST[1], true); });
+    }
+    function dropOnStrip() {
+      busy = true;
+      var d = els.pdrop, x = tip[0], y = tip[1];
+      d.setAttribute('fill', ion.liq || ION_LIQ);
+      d.style.transition = 'none';
+      d.style.transform = 'translate(' + x + 'px,' + (y + 3) + 'px)';
+      d.style.opacity = 1;
+      void d.getBoundingClientRect();
+      d.style.transition = 'transform .32s ease-in';
+      d.style.transform = 'translate(' + PH.STRIP_X + 'px,' + (PH.STRIP_TOP + 3) + 'px)';
+      setPip(false);
+      later(340, function () { d.style.opacity = 0; setStrip('colored'); say('La goutte colore la bandelette…', ''); });
+      later(700, function () { placePip(PH.PIP_REST[0], PH.PIP_REST[1], true); });
+      later(1840, function () { busy = false; openCmp(); });
+    }
+    function openCmp() {
+      if (strip !== 'colored') { say('Dépose d\'abord une goutte de solution sur la bandelette de papier pH, avec la pipette.', 'error'); return; }
+      chosenPh = null;
+      els.cmsg.textContent = ''; els.cmsg.className = 'ex-feedback phl-cmsg';
+      els.cok.style.display = '';
+      els.wheel.querySelectorAll('.phl-sec').forEach(function (x) { x.classList.remove('on'); });
+      els.dstrip.style.background = window.PhLab.colorAt(phOf(ion));
+      els.cmp.style.display = 'flex';
+      els.dstrip.style.left = Math.max(0, els.area.clientWidth - els.dstrip.offsetWidth - 4) + 'px';
+      els.dstrip.style.top = '4px';
+    }
+    function onSector(sec) {
+      chosenPh = +sec.getAttribute('data-ph');
+      els.wheel.querySelectorAll('.phl-sec').forEach(function (x) { x.classList.toggle('on', x === sec); });
+      if (sec.parentNode.lastChild !== sec) sec.parentNode.insertBefore(sec, els.wheel.querySelector('.phl-num'));
+    }
+    function onAnswer() {
+      if (chosenPh === null) { els.cmsg.textContent = 'Touche d\'abord une couleur du cercle.'; els.cmsg.className = 'ex-feedback phl-cmsg error'; return; }
+      var v = phOf(ion), ok = chosenPh === v;
+      phHist.push({ n: ion.n || ion.key, ok: ok });
+      if (ok) {
+        var H = 'H<sup class="ion-charge ion-pos">+</sup>', HO = 'HO<sup class="ion-charge ion-neg">\u2212</sup>';
+        els.cmsg.innerHTML = 'Bien lu ! Le pH est de ' + v + ' : la solution est ' + (v < 7 ? '<b>acide</b>, elle contient une majorité d\'ions ' + H
+          : v > 7 ? '<b>basique</b>, elle contient une majorité d\'ions ' + HO : '<b>neutre</b>, elle contient autant d\'ions ' + H + ' que d\'ions ' + HO) + '.';
+        els.cmsg.className = 'ex-feedback phl-cmsg success';
+        els.cok.style.display = 'none';
+        confetti(els.cmsg);
+      } else {
+        els.cmsg.textContent = 'Pas tout à fait : compare encore la couleur de la bandelette avec le cercle.';
+        els.cmsg.className = 'ex-feedback phl-cmsg error';
+      }
+    }
+    function dragStrip() {
+      var d = els.dstrip, st = null;
+      d.addEventListener('pointerdown', function (e) {
+        try { d.setPointerCapture(e.pointerId); } catch (x) { /* pointeur simulé */ }
+        st = { x: e.clientX, y: e.clientY, l: d.offsetLeft, t: d.offsetTop };
+        d.classList.add('drag');
+        e.preventDefault();
+      });
+      d.addEventListener('pointermove', function (e) {
+        if (!st) return;
+        var a = els.area;
+        d.style.left = Math.max(0, Math.min(a.clientWidth - d.offsetWidth, st.l + e.clientX - st.x)) + 'px';
+        d.style.top = Math.max(0, Math.min(a.clientHeight - d.offsetHeight, st.t + e.clientY - st.y)) + 'px';
+      });
+      function end() { st = null; d.classList.remove('drag'); }
+      d.addEventListener('pointerup', end);
+      d.addEventListener('pointercancel', end);
+      d.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    }
+    function initPh(g) {
+      SOLS = window.PhLab.SUBS.map(function (q) { return { n: q.n, ph: q.ip, liq: q.liq, ions: SOL_IONS[q.n] || [], tag: SOL_TAG[q.n] || q.n }; });
+      els.svg = g('svg'); els.strip = g('strip'); els.pip = g('pip'); els.pipliq = g('pipliq'); els.pdrop = g('pdrop');
+      els.cmp = g('cmp'); els.area = g('area'); els.dstrip = g('dstrip'); els.cmsg = g('cmsg'); els.cok = g('cok');
+      els.wheel = els.area.querySelector('.phl-wheel');
+      els.wheel.classList.add('phl-wheel--pick');
+      els.pip.addEventListener('pointerdown', pDown);
+      window.addEventListener('pointermove', pMove);
+      window.addEventListener('pointerup', pEnd);
+      window.addEventListener('pointercancel', pEnd);
+      els.pip.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+      g('box').addEventListener('click', function () { if (!busy) openCmp(); });
+      g('cclose').addEventListener('click', function () { els.cmp.style.display = 'none'; });
+      els.cok.addEventListener('click', onAnswer);
+      els.wheel.addEventListener('click', function (e) { var sec = e.target.closest('.phl-sec'); if (sec) onSector(sec); });
+      els.cmp.addEventListener('click', function (e) { if (e.target === els.cmp) els.cmp.style.display = 'none'; });
+      dragStrip();
+      els.pick.querySelector('.lab-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) showTab(b.getAttribute('data-tab')); });
+      els.pick.querySelectorAll('.phl-sub').forEach(function (b) { b.addEventListener('click', function () { onPickSol(+b.getAttribute('data-s')); }); });
+      phReset();
     }
 
     // ---------- Mode test : ion inconnu ----------
@@ -445,8 +669,9 @@
       if (free) {
         setMystery(false);
         hideTube();
-        els.select.innerHTML = 'Sélectionner un ion';
-        say('', '');
+        els.select.innerHTML = selLabel();
+        phHist = []; pickTab = 'ions';
+        say(ph ? 'Choisis une solution pour remplir le tube.' : '', '');
       } else {
         newUnknown();
       }
@@ -459,7 +684,7 @@
       var g = function (s) { return $(p + '-' + s); };
       els = {
         feedback: g('feedback'), tube: g('tube'), label: g('label'), cloud: g('cloud'), blob: g('blob'),
-        flNaoh: g('fl-naoh'), flAg: g('fl-ag'), flame: g('flame'), fout: g('fout'), drop: g('drop'),
+        flNaoh: g('fl-naoh'), flAg: g('fl-ag'), flame: g('flame'), fout: g('fout'), drop: g('drop'), tliq: g('tliq'),
         empty: g('empty'), off: g('off'), pick: g('pick'), dataov: g('dataov'),
         select: g('select'), choose: g('choose'), validate: g('validate'), other: g('other'), progress: g('progress'), mys: g('mys')
       };
@@ -489,6 +714,7 @@
         if (g('tolab')) g('tolab').addEventListener('click', function () { clearTimers(); window.App.showScreen('screen-lab'); window.Lab.free.start(); });
       }
       g('back').addEventListener('click', function () { clearTimers(); window.App.showScreen(cfg.backTo || 'screen-mode2'); });
+      if (ph) initPh(g);
       hideTube();
       move(els.flNaoh, FL_REST.naoh[0], FL_REST.naoh[1]);
       move(els.flAg, FL_REST.ag[0], FL_REST.ag[1]);
@@ -498,7 +724,7 @@
     return {
       start: start,
       setProgress: function (t) { if (els.progress) els.progress.textContent = t; },
-      state: function () { return { ion: ion && ion.key, precip: precip, busy: busy, history: history.slice(), found: mys && found }; },
+      state: function () { return { ion: ion && (ion.key || ion.n), precip: precip, busy: busy, history: history.slice(), found: mys && found, strip: strip, pip: pipFull, ph: phHist.slice() }; },
       mystery: mystery,
       hooks: cfg.expert || null
     };
@@ -512,11 +738,16 @@
     sectionId: 'screen-lab-test', prefix: 'lt', mode: 'test', title: 'Faire des tests',
     intro: "Un ion inconnu se trouve dans le tube : fais des tests pour l'identifier."
   });
+  // Labo « Ions, acides et bases » (paillasse du labo) : ions et pH sur une seule paillasse
+  var bench = createLab({
+    sectionId: 'screen-ionlab', prefix: 'ilb', mode: 'free', ph: true, title: 'Ions, acides et bases', backTo: 'screen-labo',
+    intro: 'Choisis une solution, puis teste-la avec la soude, le nitrate d\'argent, la flamme et le papier pH.'
+  });
   // Question « ion mystère » du Challenge
   var expert = createLab({
     sectionId: 'screen-atom-expert-lab', prefix: 'axl', mode: 'test', title: 'Ion mystère', expert: {},
     intro: "Un ion inconnu se trouve dans le tube : fais des tests pour l'identifier."
   });
   // data : résultats des tests, repris par les questions à choix et la leçon
-  window.Lab = { free: free, test: test, expert: expert, data: { ions: IONS, tests: DATA }, ionHTML: ionHTML, dataHTML: dataHTML };
+  window.Lab = { free: free, test: test, expert: expert, bench: bench, data: { ions: IONS, tests: DATA }, ionHTML: ionHTML, dataHTML: dataHTML };
 })();

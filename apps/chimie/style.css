@@ -586,6 +586,16 @@ sup.ion-charge { font-size: .45em; line-height: 1; vertical-align: top; margin-l
 .mode-btn--g4 { --c-light: #A9D9B9; --c-mid: #6FBC8C; --c-dark: #4B9B69; --c-text: #0F3A21; }
 .mode-btn--g5 { --c-light: #CBD1A8; --c-mid: #A6AE7A; --c-dark: #80885A; --c-text: #2E3318; }
 .mode-btn--locked-soft { opacity: .8; cursor: default; pointer-events: none; }
+/* Labo « Atomes et molécules » : bleu soutenu (va avec l'orange de la Combustion et le vert des Ions) */
+.mode-btn--bl { --c-light: #5AA2E6; --c-mid: #2470C4; --c-dark: #0F4588; --c-text: #FFFFFF; }
+body[data-theme="bl"] { --bg-top: #EDF5FD; --bg-bottom: #8FBBEA; }
+.screen.is-labo, .screen.is-labo .eq-catalog-panel { --acc-light: #C4DCF6; --acc-mid: #5C9BE0; --acc-dark: #1F6FC2; --acc-text: #0A2F5C; }
+.am-switch { display: none; }
+.is-labo .am-switch { display: flex; justify-content: center; margin: -4px auto 14px; padding: 4px; gap: 4px; width: max-content; max-width: 100%;
+  background: rgba(255,255,255,.75); border-radius: 999px; box-shadow: inset 0 0 0 2px var(--acc-mid); }
+.am-switch__btn { border: none; background: transparent; cursor: pointer; font-family: var(--font-display); font-weight: 600; font-size: 1rem; color: var(--acc-text);
+  padding: 8px 18px; border-radius: 999px; }
+.am-switch__btn.on { background: var(--acc-dark); color: #fff; cursor: default; }
 
 /* ===== Écrans intérieurs : mêmes couleurs que leurs boutons de menu ===== */
 body[data-theme="b1"] { --bg-top: #F6FBFE; --bg-bottom: #D5EBF6; }
@@ -630,6 +640,17 @@ body[data-theme="g5"] { --bg-top: #F6F7EC; --bg-bottom: #C9CFA6; }
 @keyframes labFlick { from { transform: scale(1, 1) skewX(-2deg); } to { transform: scale(.95, 1.06) skewX(2deg); } }
 .lab-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 4px; }
 .lab-mini { padding: 7px 14px; font-size: .85rem; }
+/* Labo « Ions, acides et bases » : étagère du pH, choix en deux onglets, tableau du pH */
+.lab-scene--ph { max-width: 520px; }
+.lab-tabs { display: flex; gap: 6px; }
+.lab-tab { flex: 1; font-family: var(--font-display); font-weight: 600; font-size: .95rem; padding: 10px 4px; border: none; border-radius: 12px 12px 0 0;
+  background: var(--acc-light); color: var(--acc-text); cursor: pointer; }
+.lab-tab.on { background: var(--acc-dark); color: #fff; }
+.lab-tabpane { display: flex; flex-direction: column; gap: 10px; }
+.lab-tabpane[hidden] { display: none; }
+.lab-pick-note { margin: 0; text-align: center; font-size: .85rem; font-weight: 800; color: var(--ink-soft); }
+.lab-table--ph td { font-size: .78rem; }
+.lab-ph-cell { font-weight: 900; font-size: .8rem; white-space: nowrap; }
 .lab-ion-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lab-ion-btn {
   padding: 12px 6px; border: none; border-radius: 14px; cursor: pointer; background: #fff;

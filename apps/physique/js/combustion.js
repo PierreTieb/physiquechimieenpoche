@@ -1311,7 +1311,7 @@ window.Combustion = (function () {
       S.lit = false; S.why = why;
       for (var i = 0; i < 20; i++) fx.smoke(fuelPt.x, fuelPt.y - 20, { a: 0.24 });
       if (why === 'fuel') msg(comb() <= 0 && S.fuel && S.removeT < 0 ? 'Tout le combustible a brûlé : le feu s\'éteint.' : 'Plus de <b>combustible</b> : le feu s\'éteint.', 'ok');
-      else if (why === 'oxy') msg('Privé de <b>comburant</b> (le dioxygène de l\'air), le feu s\'éteint.', 'ok');
+      else if (why === 'oxy') { S.coolSaid = false; msg('Privé de <b>comburant</b> (le dioxygène de l\'air), le feu s\'éteint… mais le combustible est encore très chaud.', 'ok'); }
       else msg('Refroidi, le feu est privé de <b>chaleur</b> : il s\'éteint.', 'ok');
     }
     var fuelPt = { x: 0, y: 0 };
@@ -1345,18 +1345,27 @@ window.Combustion = (function () {
         else { var tg = fan && S.fuel ? 1.5 : 1; S.oxy += (tg - S.oxy) * Math.min(1, dt * 1.1); }
         if (water) S.heat = Math.max(0, S.heat - dt * 0.5);
         else if (S.lit) S.heat += (1 - S.heat) * Math.min(1, dt * 2);
-        else S.heat = Math.max(0, S.heat - dt * 0.45);
+        else S.heat = Math.max(0, S.heat - dt * (S.why === 'oxy' ? 0.1 : 0.45));   // étouffé : le combustible reste chaud un moment
         if (S.lit) {
-          var fd = fuelDef(S.fuel);
-          if (S.fuel === 'bois') { for (i = 0; i < 5; i++) if (S.logs[i]) S.logs[i] = Math.max(0, S.logs[i] - dt * fd.rate * S.f); }
-          else S.b = Math.min(1, S.b + dt * fd.rate * S.f);
+          var fd = fuelDef(S.fuel), burnK = fd.rate * S.f * (fan && S.oxy > 1.1 ? 1.8 : 1);   // le ventilateur fait brûler plus vite
+          if (S.fuel === 'bois') { for (i = 0; i < 5; i++) if (S.logs[i]) S.logs[i] = Math.max(0, S.logs[i] - dt * burnK); }
+          else S.b = Math.min(1, S.b + dt * burnK);
           cb = comb();
           if (cb <= 0.001) out('fuel');
           else if (S.oxy < 0.05) out('oxy');
           else if (S.heat < 0.03) out('heat');
+        } else if (S.why === 'oxy' && S.fuel && S.removeT < 0) {
+          // l'air revient alors que le combustible est encore chaud : le feu repart
+          if (S.heat > 0.03 && S.oxy > 0.35 && comb() > 0 && !cov) {
+            S.lit = true; S.f = 0.2; S.why = null; S.coolSaid = false;
+            msg('L\'air revient alors que le combustible est encore <b>chaud</b> : le feu se rallume ! Il fallait l\'étouffer plus longtemps.', 'bad');
+          } else if (S.heat <= 0.03 && cov && !S.coolSaid) {
+            S.coolSaid = true;
+            msg('Le combustible a refroidi : le feu ne peut plus repartir, même si l\'air revient.', 'ok');
+          }
         }
       }
-      if (S.lit && fan && S.oxy > 1.2 && !S.fanSaid) { S.fanSaid = true; msg('Le ventilateur apporte plus d\'air, donc plus de <b>comburant</b> : le feu est plus vif !', 'ok'); }
+      if (S.lit && fan && S.oxy > 1.2 && !S.fanSaid) { S.fanSaid = true; msg('Le ventilateur apporte plus d\'air, donc plus de <b>comburant</b> : le feu est plus vif et consomme plus vite le combustible !', 'ok'); }
       if (S.removeT >= 0 && dt) { S.removeT += dt; if (S.removeT > 1.5) { S.fuel = null; S.removeT = -1; S.b = 0; msg('Le combustible a été retiré. Choisis-en un autre.'); } }
       var T = S.lit ? (cb > 0 ? 0.45 + 0.55 * Math.min(1, cb * 1.5) : 0) * clamp(S.oxy, 0, 1.6) * clamp(S.heat * 1.3, 0, 1) : 0;
       S.f += (T - S.f) * Math.min(1, dt * 3);

@@ -580,8 +580,6 @@ window.PhLab = (function () {
 
   // ---------- Instances ----------
   var lesson = createPhLab({ sectionId: 'ph-lab-host', prefix: 'phn', mode: 'free', embedded: true, intro: '' });
-  var bench = createPhLab({ sectionId: 'screen-phlab', prefix: 'pfl', mode: 'free', title: 'Mesurer le pH',
-    intro: 'Choisis un flacon, puis mesure le pH de la solution avec le papier pH.' });
   var test = createPhLab({ sectionId: 'screen-phlab-test', prefix: 'ptr', mode: 'test', title: 'Mesurer le pH' });
   var challenge = createPhLab({ sectionId: 'screen-phlab-ch', prefix: 'pch', mode: 'expert', title: 'Le pH' });
 
@@ -593,8 +591,8 @@ window.PhLab = (function () {
   });
 
   return {
-    SUBS: SUBS, COLORS: COLORS, colorAt: colorAt, phTxt: phTxt, kindOf: kindOf, counts: counts, ionsSVG: ionsSVG,
+    SUBS: SUBS, COLORS: COLORS, STRIP_BLANK: STRIP_BLANK, pipetteSVG: pipetteSVG, colorAt: colorAt, phTxt: phTxt, kindOf: kindOf, counts: counts, ionsSVG: ionsSVG,
     wheelSVG: wheelSVG, protocolHTML: protocolHTML,
-    Ions: Ions, lesson: lesson, bench: bench, test: test, challenge: challenge
+    Ions: Ions, lesson: lesson, test: test, challenge: challenge
   };
 })();

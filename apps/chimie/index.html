@@ -76,7 +76,6 @@
   </section>
 
   <!-- ÉCRANS : LABO DU PAPIER pH (paillasse, entraînement, question du Challenge ; générés par ph-lab.js) -->
-  <section id="screen-phlab" class="screen screen--sandbox screen--k4"></section>
   <section id="screen-phlab-test" class="screen screen--sandbox screen--k4"></section>
   <section id="screen-phlab-ch" class="screen screen--sandbox screen--k4"></section>
 
@@ -130,6 +129,7 @@
   <section id="screen-mode1-1" class="screen screen--sandbox screen--b1">
     <button type="button" class="btn-back" id="btn-back-to-mode1">← Retour</button>
     <h1 class="app-title app-title--small">Construire une molécule</h1>
+    <div class="am-switch" role="group" aria-label="Molécules ou atomes"><button type="button" class="am-switch__btn on" data-am="mol">Molécules</button><button type="button" class="am-switch__btn" data-am="atom">Atomes</button></div>
     <p class="app-subtitle">Construis ta molécule atome par atome et trouve sa formule chimique</p>
 
     <div class="sandbox-layout">
@@ -326,7 +326,8 @@
   <section id="screen-atom-cours" class="screen screen--sandbox screen--g1">
     <button type="button" class="btn-back" id="btn-back-to-mode2">← Retour</button>
     <h1 class="app-title app-title--small">Construire un atome</h1>
-    <p class="app-subtitle">Clique sur des protons, neutrons et électrons pour construire ton atome.</p>
+    <div class="am-switch" role="group" aria-label="Molécules ou atomes"><button type="button" class="am-switch__btn" data-am="mol">Molécules</button><button type="button" class="am-switch__btn on" data-am="atom">Atomes</button></div>
+    <p class="app-subtitle">Clique sur des protons, neutrons et électrons pour construire ton atome. Les ions du cours sont reconnus.</p>
 
     <div class="atom-layout">
       <div class="atom-schema">
@@ -445,6 +446,7 @@
 
   <!-- ÉCRANS : LABO D'IDENTIFICATION DES IONS (contenu généré par lab-app.js) -->
   <section id="screen-lab" class="screen screen--sandbox screen--g5"></section>
+  <section id="screen-ionlab" class="screen screen--sandbox screen--g5"></section>
   <section id="screen-lab-test" class="screen screen--sandbox screen--g5"></section>
 
   <!-- ÉCRANS : QUESTIONS ATOMES, IONS ET LABO DU CHALLENGE (générés par ions-app.js / lab-app.js) -->

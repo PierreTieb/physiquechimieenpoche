@@ -10,7 +10,6 @@ window.App = (function () {
     'screen-ch-qcm': 'yellow',
     'screen-qcm': 'home',
     'screen-ph': 'k4',
-    'screen-phlab': 'k4',
     'screen-phlab-test': 'k4',
     'screen-phlab-ch': 'k4',
     'screen-mode1-1': 'b1',
@@ -28,6 +27,7 @@ window.App = (function () {
     'screen-atom-expert-lab': 'g5',
     'screen-lab': 'g5',
     'screen-lab-test': 'g5',
+    'screen-ionlab': 'g5',
     'screen-states': 'r1',
     'screen-temp': 'r2',
     'screen-piston': 'r4',
@@ -62,12 +62,15 @@ window.App = (function () {
   var MODULE = document.documentElement.getAttribute('data-module') === 'physique' ? 'physique' : 'chimie';
   var TEXTS = {
     chimie: { title: 'Les Bases de la Chimie', sub: 'Tout ce qu\'il faut savoir sur les molécules, la combustion, les atomes et les ions au collège',
-      labo: 'Des paillasses libres pour manipuler les molécules, faire brûler des combustibles et identifier des ions' },
+      labo: 'Des paillasses libres pour construire des atomes et des molécules, faire brûler des combustibles, identifier des ions et mesurer le pH' },
     physique: { title: 'Les Bases de la Physique', sub: 'Tout ce qu\'il faut savoir sur la matière et les mouvements au collège',
       labo: 'Des paillasses libres pour chauffer, refroidir, comprimer la matière et calculer des vitesses' }
   };
 
   var current = 'screen-home', returnTo = 'screen-home', listeners = [];
+  // Écrans partagés entre une leçon et un labo : ouverts depuis le labo, ils prennent la couleur du labo
+  // (le labo « Atomes et molécules » est bleu foncé) et montrent l'interrupteur Molécules / Atomes.
+  var LABO_THEMES = { 'screen-mode1-1': 'bl', 'screen-atom-cours': 'bl' };
 
   function showScreen(id) {
     if (LEGACY_MENUS.indexOf(id) >= 0) id = returnTo;
@@ -75,8 +78,9 @@ window.App = (function () {
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i++) screens[i].classList.remove('active');
     var target = document.getElementById(id);
-    if (target) target.classList.add('active');
-    document.body.setAttribute('data-theme', SCREEN_THEMES[id] || 'home');
+    var labo = returnTo === 'screen-labo' && !!LABO_THEMES[id];
+    if (target) { target.classList.add('active'); target.classList.toggle('is-labo', labo); }
+    document.body.setAttribute('data-theme', (labo && LABO_THEMES[id]) || SCREEN_THEMES[id] || 'home');
     current = id;
     window.scrollTo(0, 0);
     listeners.forEach(function (fn) { fn(id); });
@@ -109,10 +113,9 @@ window.App = (function () {
     ['Températures', 'Chauffe et refroidis des substances, ou ferme le bécher avec un piston', 'r2', 'screen-temp', function () { window.TempLab.start('free', null, { labo: true }); }, 'physique'],
     ['Masse volumique', 'Verse et pèse des substances, prépare un cocktail et fais-y tomber des objets', 't3', 'screen-rholab', function () { window.Masse.Lab.start(); }, 'physique'],
     ['Vitesse', 'Calcule une vitesse, une distance ou un temps de parcours', 'o3', 'screen-vitesse', function () { window.Mouvement.Vitesse.start(); }, 'physique'],
-    ['Molécules', 'Assemble des atomes et découvre la formule de tes molécules', 'b2', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }, 'chimie'],
+    ['Atomes et molécules', 'Assemble des atomes pour former des molécules, ou construis un atome avec ses protons, neutrons et électrons', 'bl', 'screen-mode1-1', function () { if (sandbox) sandbox.clearAll(); }, 'chimie'],
     ['Combustion', 'Allume un combustible avec le silex, attise le feu ou éteins-le : le triangle du feu en action', 'f4', 'screen-cblab', function () { window.Combustion.Lab.start(); }, 'chimie'],
-    ['Tests d\'ions', 'Soude, nitrate d\'argent et flamme', 'k3', 'screen-lab', function () { window.Lab.free.start(); }, 'chimie'],
-    ['Mesurer le pH', 'Mesure le pH de différentes solutions avec du papier pH', 'k4', 'screen-phlab', function () { window.PhLab.bench.start(); }, 'chimie']
+    ['Ions, acides et bases', 'Soude, nitrate d\'argent, flamme et papier pH : identifie des ions et mesure le pH de solutions', 'k3', 'screen-ionlab', function () { window.Lab.bench.start(); }, 'chimie']
   ].filter(function (b) { return b[5] === MODULE; });
   var sandbox = null;
 
@@ -143,6 +146,12 @@ window.App = (function () {
     wire('btn-back-labo', function () { showScreen('screen-home'); });
     BACK_BUTTONS.forEach(function (id) { wire(id, back); });
     buildLabo();
+    // Interrupteur du labo « Atomes et molécules » : passe d'un écran à l'autre sans quitter le labo
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.am-switch__btn');
+      if (!b || b.classList.contains('on')) return;
+      showScreen(b.getAttribute('data-am') === 'atom' ? 'screen-atom-cours' : 'screen-mode1-1');
+    });
 
     // Bac à sable de la paillasse Molécules (celui de « Teste-toi » est
     // initialisé par exercise.js, qui gère aussi son propre écran).

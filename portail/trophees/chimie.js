@@ -26,12 +26,13 @@
     if (cases.every(function (c) { return c.value.trim() === '9'; })) T.unlock('trop');
   }, true);
 
-  // Attention très chaud !! : toutes les couleurs de flamme des ions, vues au bec Bunsen (labos et leçons)
+  // Attention très chaud !! : toutes les couleurs de flamme des ions, vues au bec Bunsen (labos et leçons ;
+  // bench : paillasse « Ions, acides et bases » du labo)
   function flammes() {
     var Lb = window.Lab;
     if (!Lb || !Lb.data) return;
     var vues = [];
-    ['free', 'test', 'expert'].forEach(function (k) {
+    ['free', 'test', 'expert', 'bench'].forEach(function (k) {
       try {
         (Lb[k].state().history || []).forEach(function (h) { if (h.test === 'flame' && h.result) vues = T.ajoute('flammes', h.result); });
       } catch (e) { /* labo pas encore ouvert */ }
