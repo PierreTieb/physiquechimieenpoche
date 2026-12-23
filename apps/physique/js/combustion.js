@@ -376,19 +376,20 @@ window.Combustion = (function () {
     return { x: x + 1, y: top - 11 };
   }
   // Paille de fer dans une coupelle : p (part brûlée, 0 → 1), le front incandescent avance de gauche à droite
-  function drawWool(c, x, base, p, lit, t, w) {
+  // rev : la combustion part de l'extrémité droite au lieu de la gauche
+  function drawWool(c, x, base, p, lit, t, w, rev) {
     w = w || 150;
     var top = dish(c, x, base, w), N = 120, cy = top - 22, rx = w * 0.42, ry = 26;
     c.lineCap = 'round';
     for (var i = 0; i < N; i++) {
       var u = hash(i * 5.3), v = hash(i * 7.9), hx = x + (u - 0.5) * 2 * rx * 0.92, hy = cy + (v - 0.5) * 2 * ry * 0.8 * Math.sqrt(1 - Math.pow((u - 0.5) * 2, 2) * 0.6);
-      var r = 8 + hash(i * 3.1) * 13, a0 = hash(i * 13.7) * TAU, sw = 2.2 + hash(i * 17.3) * 2.8, pos = u;
+      var r = 8 + hash(i * 3.1) * 13, a0 = hash(i * 13.7) * TAU, sw = 2.2 + hash(i * 17.3) * 2.8, pos = rev ? 1 - u : u;
       var burnt = pos < p - 0.06, hot = lit && pos >= p - 0.06 && pos < p + 0.02;
       c.strokeStyle = hot ? (hash(i + Math.floor(t * 14)) > 0.4 ? '#FFC04D' : '#FF6A1E') : burnt ? (i % 2 ? '#2A2D35' : '#3A3F4A') : (i % 3 ? '#A8AFB6' : i % 3 === 1 ? '#8B939B' : '#C3C9CE');
       c.lineWidth = hot ? 2.2 : 1.5;
       c.beginPath(); c.ellipse(hx, hy, r, r * 0.55, hash(i * 2.2) * 0.8, a0, a0 + sw); c.stroke();
     }
-    return { x: x + (clamp(p, 0, 1) - 0.5) * 2 * rx * 0.9, y: cy - 6, cx: x, cy: cy, rx: rx, ry: ry };
+    return { x: x + (clamp(p, 0, 1) - 0.5) * 2 * rx * 0.9 * (rev ? -1 : 1), y: cy - 6, cx: x, cy: cy, rx: rx, ry: ry };
   }
   // Balance électronique, grand afficheur ; renvoie le haut du plateau
   function drawScale(c, x, F, grams) {
@@ -900,7 +901,7 @@ window.Combustion = (function () {
     function fresh(obj, o) {
       o = o || {};
       S = { obj: obj, wax: 60, p: 0, lit: false, f: 0, match: { free: false, x: 0, y: 0, lit: false, life: 0, fade: 0 }, drag: null, cloche: o.cloche ? { y: null, placed: false } : null,
-        closed: false, mClose: 0, closedT: 0, msg: null, m0: 0, gaugesT: o.gauges ? 0 : -1, done5: false, strikeIn: false, spark: null };
+        closed: false, mClose: 0, closedT: 0, msg: null, m0: 0, gaugesT: o.gauges ? 0 : -1, done5: false, strikeIn: false, spark: null, rev: false };
       if (o.gauges) { S.closed = true; S.cloche = { y: null, placed: true }; }   // étape 5 : le feu démarre avec le bouton « Allumer le feu »
       $('cb3-fire').hidden = !o.gauges;
       S.m0 = mass();
@@ -974,7 +975,7 @@ window.Combustion = (function () {
         if (dist(M.x, M.y, L.sx + 1, top) < 28) ignite();
       } else {
         var cy = L.plate - 18 - 22;
-        if (Math.abs(M.x - L.sx) < 82 && Math.abs(M.y - cy) < 44) ignite();
+        if (Math.abs(M.x - L.sx) < 82 && Math.abs(M.y - cy) < 44) { S.rev = M.x > L.sx; ignite(); }   // le feu part du bout touché
       }
     }
     function ignite() {
@@ -1042,7 +1043,7 @@ window.Combustion = (function () {
         fp = drawCandle(c, X, plate, S.wax);
         if (S.f > 0.05) candleFlame(c, fp.x, fp.y, Math.max(0.2, S.f) * 1.2, t);
       } else {
-        var wl = drawWool(c, X, plate, S.p, S.lit && S.p < 1, t, 180);
+        var wl = drawWool(c, X, plate, S.p, S.lit && S.p < 1, t, 180, S.rev);
         if (S.lit && S.p < 1 && dt) {
           var ns = 60 * dt + Math.random();
           for (i = 0; i < Math.floor(ns); i++) fx.spark(wl.x + (Math.random() - 0.5) * 18, wl.y + 8, (Math.random() - 0.5) * 170, -70 - Math.random() * 150, 0.3 + Math.random() * 0.35);
