@@ -880,11 +880,13 @@ window.Combustion = (function () {
   /* =====================================================================
      LEÇON « LA CONSERVATION DE LA MASSE » : la scène (écran screen-cb3)
      Une balance ; une boîte d'allumettes et une allumette à glisser sur le frottoir, puis sur la mèche ou la paille
-     de fer ; une grande cloche, suspendue au-dessus, à descendre sur la balance ; des jauges en grammes (étape 5).
+     de fer ; une cloche, suspendue au-dessus, à descendre sur le plateau de la balance (la balance pèse alors tout le
+     système fermé : fer, cloche et air enfermé) ; des jauges en grammes (étape 5).
      ===================================================================== */
   var MS = (function () {
     var built = false, S = null, fx = FX(), t = 0;
     var CANDLE_HOLD = 40, DISH = 50, FE = 21, GAIN = 8, O2_IN = 16;   // 21 g de fer + 8 g de dioxygène → 29 g d'oxyde de fer
+    var BELL = 350;                                                   // la cloche et l'air qu'elle enferme (dont O2_IN de dioxygène)
     function msg(h, k) { say($('cb3-msg'), h, k); }
     function build() {
       if (built) return;
@@ -907,12 +909,12 @@ window.Combustion = (function () {
     function mass() {
       if (S.closed && S.gaugesT < 0) return S.mClose;
       if (S.obj === 'candle') return CANDLE_HOLD + S.wax;
-      return S.gaugesT >= 0 ? DISH + FE : DISH + FE + GAIN * S.p;
+      return S.gaugesT >= 0 ? DISH + FE + BELL : DISH + FE + GAIN * S.p;
     }
-    // cloche : bas de la cloche à restY quand elle est suspendue, au sol quand elle est posée
+    // cloche : bas de la cloche à restY quand elle est suspendue, sur le plateau de la balance quand elle est posée
     function lay(g) {
       var sx = g.cx;
-      return { sx: sx, box: Math.min(g.W - 52, sx + 205), plate: g.floor - 46 - 13, cw: 248, ch: 262, restY: Math.min(150, g.floor - 190) };
+      return { sx: sx, box: Math.min(g.W - 52, sx + 205), plate: g.floor - 46 - 13, cw: 194, ch: 178, restY: Math.min(150, g.floor - 190) };
     }
     function hitC(p, g, L) { var C = S.cloche; return C && C.y !== null && Math.abs(p.x - L.sx) < L.cw / 2 && p.y < C.y && p.y > C.y - L.ch; }
     function matchHead(g, L) {
@@ -955,14 +957,14 @@ window.Combustion = (function () {
         }
         S.strikeIn = inBox;
         tryLight(g, L);
-      } else if (d.what === 'cloche') S.cloche.y = clamp(p.y - d.oy, L.restY, g.floor);
+      } else if (d.what === 'cloche') S.cloche.y = clamp(p.y - d.oy, L.restY, L.plate);
     }
     function up(p, g) {
       var d = S.drag, L = lay(g);
       S.drag = null;
       if (!d || d.what !== 'cloche') return;
       var C = S.cloche;
-      C.anim = { t: 0, fy: C.y, ty: C.y > g.floor - 90 ? g.floor : L.restY };
+      C.anim = { t: 0, fy: C.y, ty: C.y > L.plate - 70 ? L.plate : L.restY };
     }
     function tryLight(g, L) {
       var M = S.match;
@@ -991,13 +993,16 @@ window.Combustion = (function () {
       if (M.fade && dt) { M.fade += dt; if (M.fade > 0.6) { S.match = { free: false, x: 0, y: 0, lit: false, life: 0, fade: 0 }; if (S.drag && S.drag.what === 'match') S.drag = null; } }
       // cloche
       var C = S.cloche;
-      if (C && C.y === null) C.y = C.placed ? F : L.restY;
+      if (C && C.y === null) C.y = C.placed ? L.plate : L.restY;
       if (C && C.anim) {
         var A = C.anim; A.t += dt;
         C.y = lerp(A.fy, A.ty, ease(A.t / 0.3));
         if (A.t >= 0.3) {
           C.anim = null;
-          if (A.ty === F) { C.placed = true; S.closed = true; S.mClose = DISH + FE + GAIN * S.p; S.closedT = 0; }
+          if (A.ty === L.plate) {
+            C.placed = true; S.closed = true; S.mClose = DISH + FE + GAIN * S.p + BELL; S.closedT = 0;
+            msg('La cloche est posée sur le plateau : la balance pèse maintenant <b>tout</b> ce qui est enfermé, la paille de fer, la cloche et l\'air qu\'elle contient.', '');
+          }
         }
       }
       // étincelle du bouton « Allumer le feu » (étape 5)
