@@ -1388,7 +1388,7 @@ window.Combustion = (function () {
         else if (S.fuel === 'papier') fp = drawPaper(c, X, F, S.b);
         else if (S.fuel === 'carton') fp = drawCarton(c, X, F, S.b);
         else if (S.fuel === 'charbon') fp = drawCharcoal(c, X, F, S.b, S.lit ? k * 1.1 : 0, t);
-        else if (S.fuel === 'fer') { var wl = drawWool(c, X, F, S.b, S.lit, t, 150); fp = { x: wl.x, y: wl.y + 6, w: 20 }; }
+        else if (S.fuel === 'fer') { var wl = drawWool(c, X, F, S.b, S.lit, t, 150, true); fp = { x: wl.x, y: wl.y + 6, w: 20 }; }   // part de la droite, côté silex
         else if (S.fuel === 'alcool') fp = drawLamp(c, X, F, S.b);
         c.restore();
       }
