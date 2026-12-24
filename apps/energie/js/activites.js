@@ -434,7 +434,7 @@
     thermique: '<g class="fx fx--th" fill="none" stroke="#E2453B" stroke-width="4" stroke-linecap="round"><path d="M-30-78q8-8 0-16t0-16"/><path d="M0-84q8-8 0-16t0-16"/><path d="M30-78q8-8 0-16t0-16"/></g>',
     mecanique: '<g class="fx fx--meca" fill="none" stroke="#3F86C8" stroke-width="4.5" stroke-linecap="round"><path d="M-84-20a86 86 0 0 1 22-48M84 20a86 86 0 0 1-22 48"/><path d="M-70-66l8-2-1 9M70 66l-8 2 1-9"/></g>',
     // Éclairs
-    electrique: '<g class="fx fx--ele" fill="#8EA4E6" stroke="#2E4690" stroke-width="2.4" stroke-linejoin="round">' +
+    electrique: '<g class="fx fx--ele" fill="#C9EBB8" stroke="#5E9C46" stroke-width="2.4" stroke-linejoin="round">' +
       [[-104, -58, -18], [108, -52, 16], [-120, 6, -8], [122, 14, 10]].map(function (b) {
         return '<path transform="translate(' + b[0] + ' ' + b[1] + ') rotate(' + b[2] + ')" d="M4-17L-9 2h8l-5 15L11-5H3l6-12z"/>';
       }).join('') + '</g>',

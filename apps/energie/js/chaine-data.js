@@ -5,14 +5,14 @@
 
   // ----- Les 6 formes d'énergie du cours (5e, Chap C.1) -----
   // Couleurs communes à toute l'appli : thermique rouge, lumineuse jaune, mécanique bleu,
-  // chimique mauve, électrique bleu foncé, nucléaire jaune orangé fluo.
-  // (3e, à venir : Ec vert #A8DC8E, Epp orange #F9B26E, Em = bleu de la mécanique.)
+  // chimique mauve, électrique vert, nucléaire jaune orangé fluo.
+  // (3e : Ec bleu foncé #5F7CCB, Epp orange #F9B26E, Em = bleu de la mécanique.)
   var FORMES = {
     thermique:  { nom: 'Énergie thermique',  court: 'Thermique',  fill: '#F4908A', stroke: '#C2423B', ink: '#6E1612' },
     lumineuse:  { nom: 'Énergie lumineuse',  court: 'Lumineuse',  fill: '#FBE48A', stroke: '#C9A43A', ink: '#6B5410' },
     mecanique:  { nom: 'Énergie mécanique',  court: 'Mécanique',  fill: '#9ECDF4', stroke: '#3F86C8', ink: '#143D66' },
     chimique:   { nom: 'Énergie chimique',   court: 'Chimique',   fill: '#DABDED', stroke: '#9463BA', ink: '#4A2366' },
-    electrique: { nom: 'Énergie électrique', court: 'Électrique', fill: '#5F7CCB', stroke: '#2E4690', ink: '#FFFFFF' },
+    electrique: { nom: 'Énergie électrique', court: 'Électrique', fill: '#A8DC8E', stroke: '#5E9C46', ink: '#1E4A22' },
     nucleaire:  { nom: 'Énergie nucléaire',  court: 'Nucléaire',  fill: '#FFB81F', stroke: '#DC7F00', ink: '#5A2E00' }
   };
   var ORDRE_FORMES = ['thermique', 'lumineuse', 'mecanique', 'chimique', 'electrique', 'nucleaire'];

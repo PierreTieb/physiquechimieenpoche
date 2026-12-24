@@ -32,7 +32,7 @@
     { id: 'caoutchouc', nom: 'Caoutchouc très résistant', mu: 0.5, air: true, rail: '#5A5258', bord: '#2E282D' }
   ];
   var COULEURS = {
-    ec: { fill: '#A8DC8E', stroke: '#5E9C46', nom: 'Énergie cinétique', court: 'Ec' },
+    ec: { fill: '#5F7CCB', stroke: '#2E4690', nom: 'Énergie cinétique', court: 'Ec' },
     epp: { fill: '#F9B26E', stroke: '#C9772E', nom: 'Énergie potentielle de pesanteur', court: 'Epp' },
     em: { fill: '#9ECDF4', stroke: '#3F86C8', nom: 'Énergie mécanique', court: 'Em' },
     eth: { fill: '#F4908A', stroke: '#C2423B', nom: 'Énergie thermique', court: 'Thermique' }
